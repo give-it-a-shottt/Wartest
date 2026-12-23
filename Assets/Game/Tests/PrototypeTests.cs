@@ -120,6 +120,24 @@ namespace WayHome.Tests
         }
 
         [UnityTest]
+        public IEnumerator 조준점은_겨눌_때도_가운데_점이_남는다()
+        {
+            FreezeEnemies();
+            var hud = Object.FindObjectsByType<Hud>(FindObjectsInactive.Exclude).Single();
+            yield return null; yield return null;
+            Assert.AreEqual(1f, hud.CrossVisible, .01f);
+            Assert.AreEqual(1f, hud.DotVisible, .01f);
+            rig.inputs.aim = true;
+            yield return new WaitForSeconds(.4f);
+            Assert.AreEqual(0f, hud.CrossVisible, .01f);   // 겨누면 선은 사라지고
+            Assert.AreEqual(1f, hud.DotVisible, .01f);     // 점은 남는다
+            rig.inputs.aim = false;
+            rig.phone.Toggle();
+            yield return null; yield return null;
+            Assert.AreEqual(0f, hud.DotVisible, .01f);     // 쏠 수 없을 때는 숨긴다
+        }
+
+        [UnityTest]
         public IEnumerator 휴대폰을_들면_쏠_수_없고_배터리가_기획대로_준다()
         {
             FreezeEnemies();

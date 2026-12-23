@@ -21,7 +21,7 @@ namespace WayHome
         RectTransform[] cross;
         Image hitMark, vignette, black, barBack, bar;
         Text prompt, speech, card, help, big, small, notice;
-        CanvasGroup crossGroup;
+        CanvasGroup crossGroup, dotGroup;
         public StatusHud Status { get; private set; }
         float speechUntil, hitUntil, hurt, spread, noticeUntil;
         bool helpOpen = true;
@@ -33,6 +33,10 @@ namespace WayHome
             I.speech.text = text;
             I.speechUntil = Time.time + 2f + text.Length * .06f;
         }
+
+        /// <summary>조준점의 네 선과 가운데 점이 보이는 정도 (0~1).</summary>
+        public float CrossVisible => crossGroup.alpha;
+        public float DotVisible => dotGroup.alpha;
 
         public string Speech => Time.time < speechUntil ? speech.text : "";
 
@@ -54,7 +58,17 @@ namespace WayHome
             crossGroup = c.gameObject.AddComponent<CanvasGroup>();
             cross = new RectTransform[4];
             for (int i = 0; i < 4; i++)
-                cross[i] = UiKit.Box(c, "선", Mid, Vector2.zero, i < 2 ? new Vector2(12, 2) : new Vector2(2, 12), new Color(1, 1, 1, .8f)).rectTransform;
+            {
+                // 밝은 담장과 어두운 나무 앞에서 모두 보이도록 흰 선에 검은 테두리를 두른다
+                var line = i < 2 ? new Vector2(12, 3) : new Vector2(3, 12);
+                cross[i] = UiKit.Box(c, "선 테두리", Mid, Vector2.zero, line + Vector2.one * 3f, new Color(0, 0, 0, .92f)).rectTransform;
+                UiKit.Box(cross[i], "선", Mid, Vector2.zero, line, Color.white);
+            }
+            var d = UiKit.Rect(t, "가운데 점", Mid, Vector2.zero, Vector2.one);
+            dotGroup = d.gameObject.AddComponent<CanvasGroup>();
+            var round = DotSprite();
+            UiKit.Box(d, "점 테두리", Mid, Vector2.zero, new Vector2(10, 10), new Color(0, 0, 0, .92f)).sprite = round;
+            UiKit.Box(d, "점", Mid, Vector2.zero, new Vector2(5, 5), Color.white).sprite = round;
             hitMark = UiKit.Box(t, "명중", Mid, Vector2.zero, new Vector2(10, 10), Color.clear);
             hitMark.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
 
@@ -97,7 +111,9 @@ namespace WayHome
             spread = Mathf.Lerp(spread, want, 14f * Time.deltaTime);
             cross[0].anchoredPosition = Vector2.left * spread; cross[1].anchoredPosition = Vector2.right * spread;
             cross[2].anchoredPosition = Vector2.up * spread; cross[3].anchoredPosition = Vector2.down * spread;
-            crossGroup.alpha = playing && !weapon.Lowered && weapon.Current == Weapon.State.Ready ? 1f - weapon.Aim01 : 0f;
+            // 겨누면 선은 사라지고 가운데 점만 남는다
+            dotGroup.alpha = playing && !weapon.Lowered && weapon.Current == Weapon.State.Ready ? 1f : 0f;
+            crossGroup.alpha = dotGroup.alpha * (1f - weapon.Aim01);
             hitMark.enabled = playing && Time.time < hitUntil;
 
             // 다칠수록 화면 가장자리가 붉어진다
@@ -151,6 +167,20 @@ namespace WayHome
             var all = rig.phone.Messages;
             for (int i = all.Count - 1; i >= 0; i--) if (all[i].sender == "엄마" || all[i].sender == "지은") return $"{all[i].sender}\n\n\"{all[i].body}\"";
             return "엄마\n\n\"훈련 끝나면 전화해.\"";
+        }
+
+        static Sprite DotSprite()
+        {
+            const int n = 32;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float dx = x + .5f - n * .5f, dy = y + .5f - n * .5f;
+                    tex.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(n * .5f - Mathf.Sqrt(dx * dx + dy * dy))));
+                }
+            tex.Apply();
+            return Sprite.Create(tex, new UnityEngine.Rect(0, 0, n, n), Vector2.one * .5f);
         }
 
         static Sprite VignetteSprite()
