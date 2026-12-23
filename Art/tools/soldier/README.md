@@ -16,6 +16,8 @@ PY=<아나콘다 python.exe> PY_UV=<xatlas가 깔린 python.exe> bash make.sh 40
 - `art/Models/Soldier.fbx` → `Assets/Game/Art/Models/`
 - `art/Textures/Soldier_Color.png`, `Soldier_Mask.png`, `Soldier_Normal.png` → `Assets/Game/Art/Textures/`
 
+**덮어쓰기 전에 물어본다.** 인물은 다 만든 뒤에 `Art/캐릭터/`의 블렌더 파일에서 손으로 더 고친다. 여기서 다시 만든 파일을 넣으면 그때 고친 것이 사라진다. `Art/tools/edit/README.md`를 먼저 읽는다.
+
 필요한 것: Blender 5.3, Python(numpy, scipy, Pillow, scikit-image), xatlas.
 
 ## 순서

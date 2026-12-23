@@ -7,7 +7,8 @@ namespace WayHome
     public enum SoundId
     {
         PlayerShot, EnemyShot, DryFire, MagazineOut, MagazineIn, HitBody, HitHead, Impact, Whizz,
-        Footstep, Hurt, Bandage, Pickup, PhoneBuzz, PhoneTap, FarBlast
+        Footstep, Hurt, Bandage, Pickup, PhoneBuzz, PhoneTap, FarBlast,
+        Alert, Hum, PowerDown, Boom, Rattle, RadioStatic, Siren, Whistle, Wind, Ringing
     }
 
     /// <summary>프로토타입용 임시 소리. 전부 코드로 합성하며, 총성은 나중에 실제 음원으로 바꾼다.</summary>
@@ -54,6 +55,36 @@ namespace WayHome
             Add(SoundId.PhoneBuzz, 1, .75f, t => (t % .4f < .26f ? 1f : 0f) * (Mathf.Sin(t * 2f * Mathf.PI * 155f) > 0 ? .3f : -.3f), .3f);
             Add(SoundId.PhoneTap, 1, .05f, t => Tone(t, 1250f, 90f) * .5f, 1f);
             Add(SoundId.FarBlast, 3, 2.6f, t => Noise(t, 1.7f) * Mathf.Clamp01(t * 12f) + Thump(t, 52f, 26f, 2.4f) * .8f, .035f);
+
+            // 재난문자 알림은 실제 경보음을 흉내 내지 않고 새로 지었다: 두 음이 엇갈려 세 번 운다
+            Add(SoundId.Alert, 1, 1.05f, t => t % .35f < .27f ? (Square(t, t % .35f < .13f ? 740f : 988f) * .5f + Square(t, 172f) * .22f) : 0f, .42f);
+            Add(SoundId.PowerDown, 1, 1.1f, t => Click(t, 0f, 340f) * 1.3f + Mathf.Sin(2f * Mathf.PI * (120f * t - 48f * t * t)) * Mathf.Exp(-3.2f * t) * .5f, .5f);
+            Add(SoundId.Boom, 2, 3.6f, t => Noise(t, 26f) * .9f + Noise(t, 1.5f) * 1.3f * Mathf.Clamp01(t * 25f) + Thump(t, 78f, 27f, 1.9f) * 1.1f, .085f);
+            Add(SoundId.Rattle, 2, 1.7f, t => Noise(t, 1.9f) * Mathf.Pow(Mathf.Abs(Mathf.Sin(t * 61f + Mathf.Sin(t * 23f) * 1.7f)), 9f) + Tone(t, 2350f, 5f) * .10f, .7f);
+            Add(SoundId.RadioStatic, 3, .9f, t => Noise(t, 0f) * (.35f + .3f * Mathf.Sin(t * 37f) * Mathf.Sin(t * 13f)) * Mathf.Clamp01((.9f - t) * 14f) + (t < .06f ? Square(t, 610f) * .2f : 0f), .5f);
+            Add(SoundId.Whistle, 1, 1.9f, t => (Mathf.Sin(2f * Mathf.PI * (1500f * t - 270f * t * t)) * .55f + Noise(t, 0f) * .22f) * Mathf.Pow(t / 1.9f, 1.6f), .75f);
+            Add(SoundId.Ringing, 1, 5f, t => (Mathf.Sin(2f * Mathf.PI * 3150f * t) + Mathf.Sin(2f * Mathf.PI * 3158f * t) * .6f) * Mathf.Clamp01(t * 9f) * Mathf.Exp(-.75f * t), 1f);
+            // 이어서 도는 소리: 끝과 시작이 맞물리게 주기를 정수로 둔다
+            AddLoop(SoundId.Hum, 2f, t => Mathf.Sin(2f * Mathf.PI * 120f * t) * .6f + Mathf.Sin(2f * Mathf.PI * 240f * t) * .3f + Mathf.Sin(2f * Mathf.PI * 360f * t) * .16f, .012f, .5f);
+            AddLoop(SoundId.Siren, 8f, t => { float w = .5f - .5f * Mathf.Cos(2f * Mathf.PI * t / 8f); return Mathf.Sin(SirenPhase(t)) * .6f + Mathf.Sin(2f * SirenPhase(t)) * .22f * w; }, .02f, .16f);
+            AddLoop(SoundId.Wind, 6f, t => 0f, 1f, .012f);
+        }
+
+        static float Square(float t, float hz) => Mathf.Sin(2f * Mathf.PI * hz * t) > 0f ? 1f : -1f;
+        /// 낮은 음에서 높은 음으로 올라갔다 내려오는 소리의 위상 (8초에 한 번, 정수 바퀴)
+        static float SirenPhase(float t) => 2f * Mathf.PI * (405f * t - 105f * (8f / (2f * Mathf.PI)) * Mathf.Sin(2f * Mathf.PI * t / 8f));
+
+        /// <summary>끊기지 않고 되풀이되는 소리. 앞뒤 0.4초를 겹쳐 이음매를 없앤다.</summary>
+        void AddLoop(SoundId id, float seconds, System.Func<float, float> wave, float noise, float brightness)
+        {
+            int n = (int)(seconds * Rate), fold = (int)(.4f * Rate);
+            var raw = new float[n + fold]; float low = 0f, peak = .001f;
+            for (int i = 0; i < raw.Length; i++) { low += (wave(i % n / (float)Rate) + ((float)rng.NextDouble() * 2f - 1f) * noise - low) * brightness; raw[i] = low; }
+            var data = new float[n];
+            for (int i = 0; i < n; i++) { float k = Mathf.Clamp01(i / (float)fold); data[i] = i < fold ? raw[i] * k + raw[n + i] * (1f - k) : raw[i]; peak = Mathf.Max(peak, Mathf.Abs(data[i])); }
+            for (int i = 0; i < n; i++) data[i] *= .8f / peak;
+            var clip = AudioClip.Create($"{id}", n, 1, Rate, false); clip.SetData(data, 0);
+            clips[id] = new[] { clip };
         }
 
         void OnDestroy() { if (I == this) I = null; }
@@ -93,13 +124,27 @@ namespace WayHome
             if (I != null) I.flat.PlayOneShot(I.Pick(id), volume);
         }
 
-        public static void PlayAt(SoundId id, Vector3 position, float volume)
+        public static void PlayAt(SoundId id, Vector3 position, float volume) => PlayAt(id, position, volume, Random.Range(.93f, 1.07f));
+
+        /// <summary>되풀이되는 소리를 parent 자리에 붙인다. spatial이 0이면 어디서나 똑같이 들린다. 음량은 돌려준 소리로 조절한다.</summary>
+        public static AudioSource Loop(SoundId id, Transform parent, float volume, float minDistance, float spatial = 1f)
+        {
+            if (I == null) return null;
+            var source = new GameObject($"소리: {id}").AddComponent<AudioSource>();
+            source.transform.SetParent(parent, false);
+            source.clip = I.Pick(id); source.loop = true; source.volume = volume; source.spatialBlend = spatial;
+            source.minDistance = minDistance; source.maxDistance = 200f; source.rolloffMode = AudioRolloffMode.Logarithmic; source.dopplerLevel = 0f;
+            source.Play();
+            return source;
+        }
+
+        public static void PlayAt(SoundId id, Vector3 position, float volume, float pitch)
         {
             if (I == null) return;
             var source = I.pool[I.next];
             I.next = (I.next + 1) % I.pool.Length;
             source.transform.position = position;
-            source.pitch = Random.Range(.93f, 1.07f);
+            source.pitch = pitch;
             source.clip = I.Pick(id);
             source.volume = volume;
             source.Play();

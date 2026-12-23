@@ -50,7 +50,7 @@ Material:
     - _Variation: 0.35
     m_Colors:
     - _BandColor: {r: 0, g: 0, b: 0, a: 0}
-    - _Glow: {r: 0, g: 0, b: 0, a: 1}
+    - _Glow: {r: 0, g: 0, b: 0, a: 0}
     - _SplashColor: {r: 0.18999997, g: 0.15499997, b: 0.10999996, a: 1}
     - _Tint: {r: 1.05, g: 1.08, b: 1.15, a: 1}
   m_BuildTextureStacks: []

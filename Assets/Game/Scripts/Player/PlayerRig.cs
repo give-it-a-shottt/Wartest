@@ -16,7 +16,9 @@ namespace WayHome
         public Weapon weapon;
         public Phone phone;
 
-        public bool CanAct => !health.IsDead && GameSession.IsPlaying;
+        /// <summary>이야기가 붙들고 있는 동안(제목 화면)은 움직일 수 없다.</summary>
+        public bool Held { get; set; }
+        public bool CanAct => !Held && !health.IsDead && GameSession.IsPlaying;
         public Vector3 EyePosition => controller.cam.transform.position;
         public Vector3 ChestPosition => transform.position + Vector3.up * (controller.CurrentHeight * .68f);
 

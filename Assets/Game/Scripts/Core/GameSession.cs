@@ -14,22 +14,22 @@ namespace WayHome
         public static bool IsPlaying => Instance == null || Instance.Phase == SessionPhase.Playing;
 
         public PlayerRig rig;
-        public PhoneMessage openingMessage;
 
         public SessionPhase Phase { get; private set; }
         public string LogPath { get; private set; }
         float phaseStart;
         bool hadFocus;
-        [NoAutoStaticsCleanup] static int deathsThisRun;
+        [NoAutoStaticsCleanup] static bool sameRun;     // 저장 지점에서 이어 하면 기록을 이어서 센다
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => deathsThisRun = 0;
+        static void ResetStatics() => sameRun = false;
 
         void Awake()
         {
             Instance = this;
             Time.timeScale = 1f;
-            Telemetry.Current = new Telemetry { deaths = deathsThisRun };
+            if (!sameRun) Telemetry.Current = new Telemetry();
+            sameRun = false;
         }
 
         void OnDestroy() { if (Instance == this) Instance = null; Time.timeScale = 1f; }
@@ -39,10 +39,7 @@ namespace WayHome
             rig.health.Damaged += d => { Telemetry.Current.damageTaken += d.amount; SoundBank.Play2D(SoundId.Hurt, .8f); };
             rig.health.Died += _ => OnDeath();
             LockCursor(true);
-            Invoke(nameof(SendOpening), 5f);
         }
-
-        void SendOpening() { if (!string.IsNullOrEmpty(openingMessage.body)) rig.phone.Receive(openingMessage); }
 
         void Update()
         {
@@ -58,14 +55,15 @@ namespace WayHome
                     break;
                 case SessionPhase.Paused:
                     if (input.pauseDown || input.fireDown) SetPaused(false);
-                    else if (input.restartDown) Restart();
+                    else if (input.reloadDown) Restart(true);
+                    else if (input.restartDown) Restart(false);
                     if (Mathf.Abs(input.move.x) > .5f) input.ChangeSensitivity(1f + Mathf.Sign(input.move.x) * Time.unscaledDeltaTime);
                     break;
                 case SessionPhase.Dead:
-                    if (Time.unscaledTime - phaseStart > 3f) Restart();
+                    if (Time.unscaledTime - phaseStart > 3f) Restart(true);
                     break;
                 case SessionPhase.Complete:
-                    if (input.restartDown) { deathsThisRun = 0; Restart(); }
+                    if (input.restartDown) Restart(false);
                     break;
             }
         }
@@ -80,8 +78,7 @@ namespace WayHome
 
         void OnDeath()
         {
-            deathsThisRun++;
-            Telemetry.Current.deaths = deathsThisRun;
+            Telemetry.Current.deaths++;
             LogPath = Telemetry.Current.Finish("death", rig);
             Enter(SessionPhase.Dead);
         }
@@ -103,8 +100,11 @@ namespace WayHome
             Cursor.visible = !locked;
         }
 
-        void Restart()
+        /// <param name="fromSave">마지막 저장 지점에서 이어 한다. 거짓이면 미션을 처음부터 한다.</param>
+        public void Restart(bool fromSave)
         {
+            sameRun = fromSave;
+            if (!fromSave) { Checkpoint.Last = null; Mission1.StartAt = null; }
             Time.timeScale = 1f;
             var scene = SceneManager.GetActiveScene();
 #if UNITY_EDITOR

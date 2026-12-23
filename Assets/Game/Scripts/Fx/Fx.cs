@@ -10,6 +10,7 @@ namespace WayHome
         public Material particleMaterial;   // 정점 색과 투명도를 쓰는 재질
         public Material softMaterial;       // 움직이는 연기 그림
         public Material flashMaterial;      // 총구 화염 그림 네 장
+        public Material fireMaterial;       // 움직이는 불길 그림
         public Material shellMaterial;
         public Material ammoMaterial;
 
@@ -17,6 +18,9 @@ namespace WayHome
         public static Material AmmoMaterial => I != null ? I.ammoMaterial : null;
 
         ParticleSystem dust, chips, sparks, blood, shells, flash, breath;
+        ParticleSystem fireball, column, debris, haze;
+        Light blastLight;
+        float blastGlow;
         LineRenderer[] tracers;
         float[] tracerAge;
         int nextTracer;
@@ -45,6 +49,15 @@ namespace WayHome
             r.sharedMaterial = shellMaterial; r.enableGPUInstancing = false; var still = shells.textureSheetAnimation; still.enabled = false;
             r.SetActiveVertexStreams(new System.Collections.Generic.List<ParticleSystemVertexStream>   // 면 방향이 있어야 황동이 빛을 받는다
                 { ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Normal, ParticleSystemVertexStream.Tangent, ParticleSystemVertexStream.Color, ParticleSystemVertexStream.UV });
+
+            // 포탄이 떨어질 때: 불덩이, 치솟는 흙먼지, 튀는 조각, 천천히 가라앉는 먼지
+            fireball = Make("폭발 불덩이", new Color(1f, .62f, .30f, 1f), .55f, 6.5f, 5f, -.05f, 2.6f, 4f); fireball.GetComponent<ParticleSystemRenderer>().sharedMaterial = fireMaterial;
+            column = Make("폭발 먼지", new Color(.30f, .25f, .20f, .85f), 7.5f, 9f, 11f, .10f, 3.4f, 1.9f); var wide = column.shape; wide.angle = 34f; wide.radius = .8f;
+            debris = Make("폭발 조각", new Color(.17f, .15f, .13f, 1f), 2.4f, .16f, 17f, 1.7f, 1f); debris.GetComponent<ParticleSystemRenderer>().sharedMaterial = particleMaterial; wide = debris.shape; wide.angle = 52f;
+            haze = Make("천장 먼지", new Color(.40f, .40f, .39f, .13f), 6f, 2.4f, .5f, .035f, 2.2f, .9f); wide = haze.shape; wide.shapeType = ParticleSystemShapeType.Box; wide.scale = new Vector3(1f, 1f, .1f);
+            foreach (var big in new[] { fireball, column }) big.GetComponent<ParticleSystemRenderer>().maxParticleSize = 5f;
+            blastLight = new GameObject("폭발 빛").AddComponent<Light>();
+            blastLight.transform.SetParent(transform); blastLight.color = new Color(1f, .62f, .34f); blastLight.range = 45f; blastLight.intensity = 0f;
 
             tracers = new LineRenderer[24];
             tracerAge = new float[tracers.Length];
@@ -111,6 +124,7 @@ namespace WayHome
         void Update()
         {
             flashLight.intensity = Mathf.MoveTowards(flashLight.intensity, 0f, Time.deltaTime * 420f);
+            if (blastGlow > 0f || blastLight.enabled) { blastGlow = Mathf.MoveTowards(blastGlow, 0f, Time.deltaTime * 2.4f); blastLight.intensity = blastGlow * blastGlow * 900f; blastLight.enabled = blastGlow > 0f; }
             for (int i = 0; i < tracers.Length; i++)
             {
                 if (!tracers[i].enabled) continue;
@@ -126,6 +140,17 @@ namespace WayHome
         {
             ps.transform.SetPositionAndRotation(position, Quaternion.LookRotation(direction == Vector3.zero ? Vector3.up : direction));
             ps.Emit(count);
+        }
+
+        /// 알갱이의 크기와 속도를 이번 한 번만 키워서 뿌린다
+        static void Burst(ParticleSystem ps, Vector3 position, int count, float size, float speed)
+        {
+            var main = ps.main;
+            ParticleSystem.MinMaxCurve wasSize = main.startSize, wasSpeed = main.startSpeed;
+            main.startSize = new ParticleSystem.MinMaxCurve(wasSize.constantMin * size, wasSize.constantMax * size);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(wasSpeed.constantMin * speed, wasSpeed.constantMax * speed);
+            Burst(ps, position, Vector3.up, count);
+            main.startSize = wasSize; main.startSpeed = wasSpeed;
         }
 
         public static void Impact(Vector3 point, Vector3 normal)
@@ -145,6 +170,27 @@ namespace WayHome
             Burst(I.breath, position, forward, 1);
             I.flashLight.transform.position = position;
             I.flashLight.intensity = 8f;
+        }
+
+        /// <summary>포탄 한 발. 소리는 내지 않는다. amount는 알갱이의 수, scale은 불덩이와 먼지 기둥의 크기.</summary>
+        public static void Explosion(Vector3 point, float amount = 1f, float scale = 1f)
+        {
+            if (I == null) return;
+            Burst(I.fireball, point + Vector3.up * .6f, Mathf.RoundToInt(9 * amount), scale, scale);
+            Burst(I.column, point + Vector3.up * .3f, Mathf.RoundToInt(26 * amount), scale, scale);
+            Burst(I.debris, point + Vector3.up * .5f, Mathf.RoundToInt(70 * amount), Mathf.Sqrt(scale), Mathf.Sqrt(scale));
+            I.blastLight.transform.position = point + Vector3.up * 3f * scale; I.blastLight.range = 45f * scale; I.blastGlow = Mathf.Sqrt(scale);
+        }
+
+        /// <summary>흔들린 천장에서 떨어지는 먼지. 넓은 방에 골고루 뿌린다.</summary>
+        public static void CeilingDust(Vector3 center, Vector2 size, int count)
+        {
+            if (I == null) return;
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 at = center + new Vector3(Random.Range(-.5f, .5f) * size.x, 0f, Random.Range(-.5f, .5f) * size.y);
+                Burst(I.haze, at + Vector3.down * .5f, Vector3.down, 1); Burst(I.chips, at, Vector3.down, 4);
+            }
         }
 
         public static void Shell(Vector3 position, Vector3 direction) { if (I != null) Burst(I.shells, position, direction + Vector3.up * .5f, 1); }

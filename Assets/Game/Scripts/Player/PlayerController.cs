@@ -19,7 +19,7 @@ namespace WayHome
         public float CurrentHeight => body.height;
 
         CharacterController body;
-        float pitch, yaw, vertical, stepDistance, recoverPitch;
+        float pitch, yaw, vertical, stepDistance, recoverPitch, shake;
         Vector3 planar;
         Vector2 pendingRecoil;
 
@@ -37,6 +37,11 @@ namespace WayHome
             recoverPitch = 0; pendingRecoil = Vector2.zero;
             ApplyLook();
         }
+
+        public void Teleport(Vector3 position, float newYaw) { Teleport(position); yaw = newYaw; pitch = 0f; ApplyLook(); }
+
+        /// <summary>폭발의 흔들림. 1이면 바로 옆에서 터진 정도다.</summary>
+        public void Shake(float strength) => shake = Mathf.Max(shake, strength);
 
         public void Teleport(Vector3 position)
         {
@@ -73,6 +78,7 @@ namespace WayHome
             float back = Mathf.Min(recoverPitch, recoverPitch * 5f * dt);
             recoverPitch -= back;
             pitch = Mathf.Clamp(pitch + back, -85f, 85f);
+            shake = Mathf.MoveTowards(shake * Mathf.Exp(-1.6f * dt), 0f, .12f * dt);
             ApplyLook();
             cam.fieldOfView = Mathf.Lerp(baseFov, aimFov, Mathf.SmoothStep(0, 1, rig.weapon.Aim01));
         }
@@ -80,8 +86,11 @@ namespace WayHome
         void ApplyLook()
         {
             transform.rotation = Quaternion.Euler(0, yaw, 0);
-            cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
+            float t = Time.time * 17f, s = shake * shake * 5f;
+            cam.transform.localRotation = Quaternion.Euler(pitch + Wobble(t, 0f) * s, Wobble(t, 7f) * s * .7f, Wobble(t, 13f) * s * 1.3f);
         }
+
+        static float Wobble(float t, float row) => (Mathf.PerlinNoise(t, row) - .5f) * 2f;
 
         void UpdateMove(PlayerInputs input)
         {

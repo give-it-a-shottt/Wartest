@@ -15,17 +15,22 @@ namespace WayHome
         static readonly Vector3 HandToMagazine = new Vector3(.050f, -.125f, -.170f);     // 왼손이 총열 덮개에서 탄창으로 가는 길
 
         Vector3 magazineHome, armHome, kick, kickSpeed, lag;
-        float kickAngle, kickAngleSpeed, kickRoll, low, bob, landed;
+        float kickAngle, kickAngleSpeed, kickRoll, low, bob;
         Vector2 sway;
+        Renderer[] parts;
+        bool shown = true;
 
         void Start()
         {
             magazineHome = magazine.localPosition; armHome = leftArm.localPosition;
+            parts = GetComponentsInChildren<Renderer>();
             weapon.Fired += () => { kickSpeed += new Vector3(Random.Range(-.08f, .08f), .10f, -1.15f); kickAngleSpeed -= 62f; kickRoll = Random.Range(-1.4f, 1.4f); };
         }
 
         void LateUpdate()
         {
+            if (shown != weapon.Armed) { shown = weapon.Armed; low = 1.6f; foreach (var r in parts) r.enabled = shown; }   // 집어 든 총은 아래에서 올라온다
+            if (!shown) return;
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
             float aim = Mathf.SmoothStep(0, 1, weapon.Aim01), time = Time.time;

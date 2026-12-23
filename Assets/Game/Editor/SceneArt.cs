@@ -40,7 +40,7 @@ namespace WayHome.EditorTools
                 case "Plaster": m = World(slot, "Plaster", 3.2f, C(.96f, .94f, .86f), band: 1.12f, bandColor: C(.41f, .44f, .36f)); break;
                 case "PlasterBurnt": m = World(slot, "Plaster", 3.2f, C(.72f, .68f, .60f), soot: .42f, splash: .8f); break;
                 case "WoodPaint": m = World(slot, "Plaster", 3.2f, C(.62f, .60f, .50f), smooth: 1.3f); break;
-                case "Ceiling": m = World(slot, "Plaster", 3.2f, C(1.05f, 1.08f, 1.15f), splash: 0, variation: .35f); break;
+                case "Ceiling": m = World(slot, "Plaster", 3.2f, C(1.05f, 1.08f, 1.15f), splash: 0, variation: .35f); m.SetColor("_Glow", Color.clear); break;
                 case "Concrete": m = World(slot, "Concrete", 3f, Color.white, tintAll: 1); break;
                 case "RoofGeo": m = World(slot, "Concrete", 3f, C(.62f, .62f, .60f), tintAll: 1, variation: .55f, dust: .35f); break;
                 case "RoofCap": m = World(slot, "Concrete", 3f, C(.50f, .50f, .49f), tintAll: 1, variation: .5f); break;
@@ -56,6 +56,7 @@ namespace WayHome.EditorTools
                 case "MetalGray": m = World(slot, "Metal", 2f, C(.62f, .66f, .64f), variation: .25f); break;
                 case "MetalAlu": m = World(slot, "Metal", 2f, C(.95f, .96f, .98f), smooth: 1.2f, variation: .3f); break;
                 case "MetalWhite": m = World(slot, "Metal", 2f, C(1.25f, 1.24f, 1.18f), variation: .2f); break;
+                case "LampHousing": m = World(slot, "Metal", 2f, C(1.25f, 1.24f, 1.18f), variation: .2f); m.SetColor("_Glow", Color.clear); break;      // 켜진 형광등이 제 몸체를 비춘다
                 case "MetalSheet": m = World(slot, "Metal", 2f, C(.55f, .62f, .60f), variation: .5f); m.SetFloat("_Cull", 0); break;
                 case "MetalDrum": m = World(slot, "Metal", 2f, C(.22f, .32f, .36f), variation: .6f, splash: .7f); break;
                 case "MetalRust": m = World(slot, "Metal", 2f, C(.50f, .33f, .23f), tintAll: 1, smooth: .6f, splash: 0); break;
@@ -85,11 +86,14 @@ namespace WayHome.EditorTools
                 case "Paper": m = Flat(slot, C(.58f, .56f, .48f), 0, .12f); break;
                 case "TargetPaper": m = Flat(slot, C(.50f, .45f, .34f), 0, .12f); break;
                 case "Tube": m = Flat(slot, C(.68f, .68f, .65f), 0, .6f); break;
+                case "TubeLit": m = Flat(slot, C(.80f, .82f, .82f), 0, .6f, C(3.2f, 3.6f, 3.8f)); break;
+                case "PhoneGlow": m = Flat(slot, C(.02f, .02f, .02f), 0, .9f, C(1.5f, 1.75f, 2.0f)); break;
+                case "Notice": m = Flat(slot, Color.white, 0, .12f); m.SetTexture("_BaseMap", Tex("Notice_Color")); break;
                 case "Rope": m = Flat(slot, C(.30f, .25f, .16f), 0, .1f); break;
                 case "PhoneBody": m = Flat(slot, C(.022f, .023f, .026f), .4f, .62f); break;
                 case "PhoneGlass": m = Flat(slot, C(.004f, .004f, .005f), 0, .95f); break;
                 case "LedGreen": m = Flat(slot, C(.05f, .4f, .12f), 0, .5f, C(.1f, 1.6f, .35f)); break;
-                case "Skin": case "Rifle": case "Arms": case "Soldier": case "EnemyRifle": m = Baked1(slot); break;
+                case "Skin": case "Rifle": case "Arms": case "Soldier": case "Sejin": case "EnemyRifle": m = Baked1(slot); break;
                 default: Debug.LogWarning($"표에 없는 재질: {slot}"); m = Flat(slot, C(.5f, 0, .5f), 0, .2f); break;
             }
             EditorUtility.SetDirty(m);
@@ -139,8 +143,16 @@ namespace WayHome.EditorTools
         {
             var m = New(slot, "Universal Render Pipeline/Lit");
             m.SetColor("_BaseColor", color.gamma); m.SetFloat("_Metallic", metallic); m.SetFloat("_Smoothness", smoothness);
-            if (glow != default) { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", glow); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; }
+            Emit(m, glow);
             return m;
+        }
+
+        /// 스스로 내는 빛. 이 버전의 URP는 RealtimeDirectEmission 표시가 있어야 켠다. 색만 정하면 까맣게 나온다
+        public static void Emit(Material m, Color glow)
+        {
+            bool on = glow.maxColorComponent > 0f;
+            m.SetColor("_EmissionColor", glow); m.globalIlluminationFlags = on ? MaterialGlobalIlluminationFlags.RealtimeDirectEmission : MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+            if (on) m.EnableKeyword("_EMISSION"); else m.DisableKeyword("_EMISSION");
         }
 
         /// 전용 텍스처를 구운 모델 (총, 팔, 병사)
@@ -151,11 +163,10 @@ namespace WayHome.EditorTools
             m.SetTexture("_MetallicGlossMap", Tex(slot + "_Mask")); m.SetTexture("_OcclusionMap", Tex(slot + "_Mask"));
             m.EnableKeyword("_NORMALMAP"); m.EnableKeyword("_METALLICSPECGLOSSMAP"); m.EnableKeyword("_OCCLUSIONMAP");
             m.SetColor("_BaseColor", Color.white); m.SetFloat("_Smoothness", 1); m.SetFloat("_OcclusionStrength", 1);
-            if (slot is "Rifle" or "Arms")               // 어두운 실내에서도 손에 든 것은 윤곽이 보이게 아주 약하게 밝힌다
-            {
-                m.EnableKeyword("_EMISSION"); m.SetTexture("_EmissionMap", Tex(slot + "_Color")); m.SetColor("_EmissionColor", C(.085f, .085f, .095f)); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-            }
-            if (slot == "Soldier")                       // 거친 천이 젖은 듯 번들거리지 않게 햇빛 반사점을 끈다
+            // 아주 약하게 밝힌다. 손에 든 것은 어두운 실내에서도 윤곽이 보이고, 세진은 방에서 되비친 빛을 받은 듯 그늘이 풀린다
+            Color faint = slot switch { "Rifle" or "Arms" => C(.085f, .085f, .095f), "Sejin" => C(.13f, .135f, .13f), _ => Color.black };
+            m.SetTexture("_EmissionMap", faint.maxColorComponent > 0f ? Tex(slot + "_Color") : null); Emit(m, faint);
+            if (slot is "Soldier" or "Sejin")                       // 거친 천이 젖은 듯 번들거리지 않게 햇빛 반사점을 끈다
             {
                 m.SetFloat("_SpecularHighlights", 0); m.EnableKeyword("_SPECULARHIGHLIGHTS_OFF"); m.SetColor("_BaseColor", new Color(1.12f, 1.12f, 1.12f));
             }
@@ -198,7 +209,7 @@ namespace WayHome.EditorTools
         static void Dress(GameObject go, string model, bool fixedInPlace)
         {
             bool probes = ArtImporter.NoLightmap(model) && !model.StartsWith("Ground");
-            foreach (var any in go.GetComponentsInChildren<Renderer>()) any.sharedMaterials = any.sharedMaterials.Select(m => Get(m.name)).ToArray();
+            foreach (var any in go.GetComponentsInChildren<Renderer>()) any.sharedMaterials = any.sharedMaterials.Select(m => Get(model == "BarracksWhole" && m.name == "MetalWhite" ? "LampHousing" : m.name)).ToArray();
             foreach (var r in go.GetComponentsInChildren<MeshRenderer>())
             {
                 if (!fixedInPlace) continue;
@@ -227,6 +238,17 @@ namespace WayHome.EditorTools
                 c.transform.SetParent(parent, false); c.transform.localPosition = position + Vector3.up * 1.5f * scale; c.radius = .19f * scale; c.height = 3.4f * scale;
             }
             return go.transform;
+        }
+
+        /// 이야기에 따라 켜고 끄는 물건: 굽지 않고 주변 탐침의 빛을 받는다. anchor를 주면 그 자리의 빛을 쓴다.
+        public static GameObject Loose(GameObject root, Transform anchor = null)
+        {
+            foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                GameObjectUtility.SetStaticEditorFlags(r.gameObject, 0);
+                r.receiveGI = ReceiveGI.LightProbes; if (anchor != null) r.probeAnchor = anchor;
+            }
+            return root;
         }
 
         /// 보이지 않는 충돌 상자

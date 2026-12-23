@@ -10,29 +10,63 @@ namespace WayHome
         [NoAutoStaticsCleanup] static Hud I;
         public PlayerRig rig;
         public PlayerInteractor interactor;
-        public string startCard = "18:40   동원훈련장\n집까지 41km";
-
         static readonly Vector2 Mid = new Vector2(.5f, .5f);
-        static readonly Color Paper = new Color(.93f, .91f, .85f);
+        static readonly Color Paper = new Color(.93f, .91f, .85f), Amber = new Color(.96f, .70f, .30f);
         const string Controls =
             "이동 WASD   달리기 Shift   앉기 Ctrl\n사격 왼쪽 버튼   조준 오른쪽 버튼\n재장전 R 짧게   탄창 확인 R 길게\n" +
             "휴대폰 Tab   손전등 F\n줍기 E   붕대 H\n일시정지 Esc   도움말 F1   화면 정보 F2";
 
         RectTransform[] cross;
         Image hitMark, vignette, black, barBack, bar;
-        Text prompt, speech, card, help, big, small, notice;
-        CanvasGroup crossGroup, dotGroup;
+        Text prompt, speech, title, help, big, small, notice, hint, objective, objectiveName, saved;
+        CanvasGroup crossGroup, dotGroup, objectiveGroup;
+        Plate[] plates;
         public StatusHud Status { get; private set; }
-        float speechUntil, hitUntil, hurt, spread, noticeUntil;
-        bool helpOpen = true;
-        float helpUntil = 14f;
+        float speechUntil, hitUntil, hurt, spread, noticeUntil, hintUntil, objectiveAt = -99f, savedUntil;
+        bool helpOpen, curtain;
+
+        /// <summary>한 문장을 읽는 데 주는 시간(초)</summary>
+        public static float ReadingTime(string text) => 2f + text.Length * .06f;
 
         public static void Say(string text)
         {
             if (I == null || string.IsNullOrEmpty(text)) return;
             I.speech.text = text;
-            I.speechUntil = Time.time + 2f + text.Length * .06f;
+            I.speechUntil = Time.time + ReadingTime(text);
         }
+
+        /// <summary>왼쪽 위의 목표. 비우면 사라진다. 바뀔 때만 다시 밝아진다.</summary>
+        public static void Objective(string text)
+        {
+            if (I == null || I.objective.text == (text ?? "")) return;
+            I.objective.text = text ?? ""; I.objectiveAt = Time.time;
+            if (!string.IsNullOrEmpty(text)) SoundBank.Play2D(SoundId.PhoneTap, .25f);
+        }
+
+        /// <summary>조작 안내. 대괄호 안의 키는 색을 달리한다. 비우면 사라진다.</summary>
+        public static void Hint(string text, float seconds = 9999f)
+        {
+            if (I == null) return;
+            I.hint.text = (text ?? "").Replace("[", "<color=#F5B34D>[").Replace("]", "]</color>");
+            I.hintUntil = string.IsNullOrEmpty(text) ? 0f : Time.time + seconds;
+        }
+
+        /// <summary>검은 화면 위의 큰 글. 비우면 화면이 서서히 밝아진다.</summary>
+        public static void Title(string text)
+        {
+            if (I == null) return;
+            I.curtain = !string.IsNullOrEmpty(text);
+            if (I.curtain) { I.title.text = text; I.black.color = new Color(.02f, .02f, .025f, 1f); }
+        }
+
+        /// <summary>포격으로 길이 바뀌면 레이더의 지도를 새로 그린다.</summary>
+        public static void Resurvey() { if (I != null) I.Status.Resurvey(); }
+
+        public static void Saved() { if (I != null) I.savedUntil = Time.time + 2.4f; }
+
+        public string ObjectiveText => objective.text;
+        public string HintText => Time.time < hintUntil ? hint.text : "";
+        public bool Dark => black.color.a > .5f;
 
         /// <summary>조준점의 네 선과 가운데 점이 보이는 정도 (0~1).</summary>
         public float CrossVisible => crossGroup.alpha;
@@ -77,13 +111,27 @@ namespace WayHome
             bar = UiKit.Box(barBack.transform, "진행", new Vector2(0, .5f), Vector2.zero, new Vector2(0, 6), Paper);
             speech = UiKit.Shadowed(UiKit.Label(t, "말", new Vector2(.5f, 0), new Vector2(0, 130), new Vector2(1300, 90), 32, TextAnchor.LowerCenter, Paper));
             notice = UiKit.Shadowed(UiKit.Label(t, "알림", Vector2.one, new Vector2(-50, -294), new Vector2(620, 80), 24, TextAnchor.UpperRight, Paper));
-            card = UiKit.Shadowed(UiKit.Label(t, "시작 카드", new Vector2(0, 0), new Vector2(60, 150), new Vector2(900, 130), 40, TextAnchor.LowerLeft, Paper));
-            card.text = startCard;
-            help = UiKit.Shadowed(UiKit.Label(t, "도움말", new Vector2(0, 1), new Vector2(50, -50), new Vector2(800, 260), 23, TextAnchor.UpperLeft, Paper));
+            hint = UiKit.Shadowed(UiKit.Label(t, "조작 안내", new Vector2(.5f, 0), new Vector2(0, 74), new Vector2(1300, 40), 26, TextAnchor.LowerCenter, Paper));
+            hint.supportRichText = true;
+
+            var goal = UiKit.Rect(t, "목표", new Vector2(0, 1), new Vector2(54, -48), new Vector2(900, 90));
+            objectiveGroup = goal.gameObject.AddComponent<CanvasGroup>();
+            var mark = UiKit.Box(goal, "표시", new Vector2(0, 1), new Vector2(8, -13), new Vector2(11, 11), Amber).rectTransform;
+            mark.pivot = Mid; mark.localRotation = Quaternion.Euler(0, 0, 45);
+            objectiveName = UiKit.Shadowed(UiKit.Label(goal, "이름", new Vector2(0, 1), new Vector2(24, 0), new Vector2(200, 26), 20, TextAnchor.MiddleLeft, Amber));
+            objectiveName.text = "목표";
+            objective = UiKit.Shadowed(UiKit.Label(goal, "내용", new Vector2(0, 1), new Vector2(0, -30), new Vector2(900, 40), 29, TextAnchor.UpperLeft, Paper));
+            saved = UiKit.Shadowed(UiKit.Label(goal, "저장", new Vector2(0, 1), new Vector2(0, -88), new Vector2(400, 30), 21, TextAnchor.UpperLeft, new Color(Paper.r, Paper.g, Paper.b, .75f)));
+            saved.text = "저장했다";
+            help = UiKit.Shadowed(UiKit.Label(t, "도움말", new Vector2(0, 1), new Vector2(54, -186), new Vector2(800, 260), 23, TextAnchor.UpperLeft, Paper));
             help.text = Controls;
 
+            plates = new[] { new Plate(objective, .62f, 30f), new Plate(saved, .5f), new Plate(speech), new Plate(notice), new Plate(hint), new Plate(help, .72f), new Plate(prompt, .5f) };
+
             Status = StatusHud.Create(t, rig);
-            black = UiKit.Fill(t, "암전", new Color(.02f, .02f, .025f, 0));
+            black = UiKit.Fill(t, "암전", new Color(.02f, .02f, .025f, 1f));      // 장면이 열릴 때마다 어둠에서 밝아진다
+            title = UiKit.Label(t, "제목", Mid, Vector2.zero, new Vector2(1400, 300), 40, TextAnchor.MiddleCenter, Paper);
+            title.lineSpacing = 1.35f; title.supportRichText = true; title.color = Color.clear;
             big = UiKit.Label(t, "큰 글", Mid, new Vector2(0, 170), new Vector2(1400, 90), 54, TextAnchor.MiddleCenter, Paper);
             small = UiKit.Label(t, "작은 글", Mid, new Vector2(0, -60), new Vector2(1200, 420), 28, TextAnchor.MiddleCenter, Paper);
         }
@@ -96,14 +144,14 @@ namespace WayHome
             rig.weapon.MagazineChecked += Say;
             rig.vitals.Message += Say;
             rig.health.Damaged += _ => hurt = 1f;
-            rig.phone.Received += m => { notice.text = $"휴대폰이 울린다 (Tab)\n{m.sender}"; noticeUntil = Time.time + 5f; };
+            rig.phone.Received += m => { notice.text = $"휴대폰이 울린다 (Tab)\n{m.sender}"; noticeUntil = Time.time + 6f; };
         }
 
         void Update()
         {
             var phase = GameSession.Instance.Phase;
             bool playing = phase == SessionPhase.Playing;
-            if (rig.inputs.helpDown) { helpOpen = !(helpOpen && Time.timeSinceLevelLoad < helpUntil); helpUntil = float.MaxValue; }
+            if (rig.inputs.helpDown) helpOpen = !helpOpen;
 
             // 조준점
             var weapon = rig.weapon;
@@ -129,25 +177,31 @@ namespace WayHome
             speech.enabled = Time.time < speechUntil && playing;
             notice.enabled = Time.time < noticeUntil && playing;
 
-            float age = Time.timeSinceLevelLoad;
-            card.enabled = playing && age < 6f;
-            card.color = new Color(Paper.r, Paper.g, Paper.b, Mathf.Clamp01(age * 1.2f) * Mathf.Clamp01(6f - age));
-            help.enabled = playing && helpOpen && age < helpUntil;
+            hint.enabled = Time.time < hintUntil && playing;
+            help.enabled = playing && helpOpen;
+
+            // 목표는 바뀐 직후에 밝고, 읽을 시간이 지나면 흐려진다. 화면 정보를 끄면(F2) 아예 사라진다
+            float since = Time.time - objectiveAt;
+            float calm = Status.Shown ? .8f : 0f;
+            objectiveGroup.alpha = !playing || objective.text == "" ? 0f : Mathf.Clamp01(since * 3f) * Mathf.Lerp(1f, calm, (since - 7f) / 2f);
+            saved.enabled = Time.time < savedUntil;
+            foreach (var plate in plates) plate.Follow();
 
             UpdateOverlay(phase);
         }
 
         void UpdateOverlay(SessionPhase phase)
         {
-            float target = phase == SessionPhase.Playing ? 0f : phase == SessionPhase.Paused ? .72f : .94f;
+            float target = phase == SessionPhase.Playing ? (curtain ? 1f : 0f) : phase == SessionPhase.Paused ? .72f : .94f;
             float alpha = Mathf.MoveTowards(black.color.a, target, Time.unscaledDeltaTime * (phase == SessionPhase.Paused ? 8f : 1.4f));
             black.color = new Color(.02f, .02f, .025f, alpha);
+            title.color = new Color(Paper.r, Paper.g, Paper.b, Mathf.MoveTowards(title.color.a, curtain && phase == SessionPhase.Playing ? 1f : 0f, Time.unscaledDeltaTime * (curtain ? .9f : 2.5f)));
             big.enabled = small.enabled = phase != SessionPhase.Playing;
             switch (phase)
             {
                 case SessionPhase.Paused:
                     big.text = "일시정지";
-                    small.text = $"왼쪽 버튼 또는 Esc   계속하기\nBackspace   처음부터\nA / D   마우스 감도  {rig.inputs.mouseSensitivity * 100f:0.0}\n\n{Controls}";
+                    small.text = $"왼쪽 버튼 또는 Esc   계속하기\nR   마지막 저장 지점부터\nBackspace   처음부터\nA / D   마우스 감도  {rig.inputs.mouseSensitivity * 100f:0.0}\n\n{Controls}";
                     break;
                 case SessionPhase.Dead:
                     big.text = "";
@@ -155,9 +209,9 @@ namespace WayHome
                     break;
                 case SessionPhase.Complete:
                     var s = Telemetry.Current;
-                    big.text = "훈련장을 벗어났다";
-                    small.text = $"걸린 시간  {Mathf.FloorToInt(s.minutes)}분 {Mathf.FloorToInt(s.minutes * 60) % 60}초\n지나친 적  {s.enemiesLeft}명\n" +
-                                 $"남은 탄약  {s.roundsLeft}발\n배터리  {s.batteryLeft * 100:0}%\n\n[시험용] 명중률 {s.accuracy * 100:0}%   쏜 탄 {s.shots}   사망 {s.deaths}\n\nBackspace   다시 하기";
+                    big.text = "집까지 41km";
+                    small.text = $"미션 1   동원훈련장   끝\n\n걸린 시간  {Mathf.FloorToInt(s.minutes)}분 {Mathf.FloorToInt(s.minutes * 60) % 60}초\n지나친 적  {s.enemiesLeft}명\n" +
+                                 $"남은 탄약  {s.roundsLeft}발\n배터리  {s.batteryLeft * 100:0}%\n\n[시험용] 명중률 {s.accuracy * 100:0}%   쏜 탄 {s.shots}   사망 {s.deaths}\n\nBackspace   처음부터 다시 하기";
                     break;
             }
         }

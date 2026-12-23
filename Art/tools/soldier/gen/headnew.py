@@ -22,6 +22,12 @@ def ear(p):
     d = smin(d, rim, .0025); cut = ellipsoid(q, np.array([-.0015, .002, .0065]), np.array([.0100, .0175, .0085])); d = -smin(-d, cut, .003); trag = ellipsoid(q, np.array([-.0125, -.001, .0015]), np.array([.0045, .0070, .0042])); return smin(d, trag, .003)
 
 
+def mouth(K_, X, Y, Z, f):
+    """입술 뒤에 남은 빈 입안을 살로 메운다: 얼굴 면에서 1.2mm 뒤부터는 속이 꽉 찬 덩어리다. 안 메우면 빈 곳이 입술 선으로 새어 나와 틈이 보인다."""
+    from scipy.interpolate import LinearNDInterpolator
+    v = f["v"]; y0 = f["marks"][[13, 14], 1].mean(); k = (np.abs(v[:, 0] - MID) < .046) & (np.abs(v[:, 1] - y0) < .032); x, y = X[:, 0, 0], Y[0, :, 0]; i, j = np.abs(x - MID) < .037, np.abs(y - y0) < .021; front = LinearNDInterpolator(v[k, :2], v[k, 2])(*np.meshgrid(x[i], y[j], indexing="ij")); at = np.ix_(i, j, np.arange(Z.shape[2])); z = Z[0, 0]; block = np.where(z > .045, z - front[..., None] + .0012, 9.); old = K_[at]; new = np.where(np.isfinite(block), np.minimum(old, np.maximum(block, -.010)), old).astype(np.float32); K_[at] = new; print("메운 입안 칸", int(((old > 0) & (new <= 0)).sum())); return K_
+
+
 def rebuild(d, ax, h, BIG):
     """d: 투구와 머리의 거리장(전체 칸). 목 아래는 그대로 둔다."""
     s = [slice(int(np.searchsorted(a, lo)), int(np.searchsorted(a, hi))) for a, lo, hi in zip(ax, (MID - .135, 1.470, -.125), (MID + .135, 1.735, .180))]; q = d[tuple(s)].copy(); X, Y, Z = np.meshgrid(*[a[i].astype(np.float32) for a, i in zip(ax, s)], indexing="ij"); x = np.abs(X - MID); rim = RIM(np.clip(Z, zpx(640), zpx(985))).astype(np.float32); W_ = q.shape
@@ -30,7 +36,7 @@ def rebuild(d, ax, h, BIG):
     core = nd.gaussian_filter(core[:, 12:-12].astype(np.float32), (3.2, 3.2, 3.2)); hold = step(1.505, 1.486, Y - .10 * np.clip(.02 - Z, 0, .06)); core += .0065 * step(.040, .062, x) * step(-.050, -.030, Z) * step(.052, .030, Z) * step(1.565, 1.600, Y); K_ = core * (1 - hold) + np.where(helmet, BIG, q) * hold
     # 얼굴: 얼굴 면에서 잰 거리. 둘레에서는 머리와 부드럽게 섞는다
     f = np.load("out/face.npz"); v, n, edge = f["v"], f["n"], f["edge"]; near = (Z > .0) & (Y < 1.705) & (Y > 1.505) & (np.abs(np.where(np.abs(K_) < .05, K_, 9)) < .05); P = np.stack([X[near], Y[near], Z[near]], 1); dist, i = cKDTree(v).query(P, k=4, workers=-1); w = 1 / (dist + 2e-4) ** 2; w /= w.sum(1, keepdims=True); sd = (np.einsum("ij,ijk,ijk->i", w, P[:, None] - v[i], n[i])).astype(np.float32); e = (w * edge[i]).sum(1); out = np.sqrt(np.maximum(dist[:, 0] ** 2 - sd ** 2, 0)); sd = np.where(np.abs(sd) > .014, np.sign(sd) * .014, sd)
-    k = step(.002, .017, e - .8 * out); full = K_[near] * (1 - k) + sd * k; full = np.where((dist[:, 0] > .030) & (Y[near] < rim[near]) & (e > .012), np.where(sd > 0, np.maximum(full, .006), full), full); K_[near] = full
+    k = step(.002, .017, e - .8 * out); full = K_[near] * (1 - k) + sd * k; full = np.where((dist[:, 0] > .030) & (Y[near] < rim[near]) & (e > .012), np.where(sd > 0, np.maximum(full, .006), full), full); K_[near] = full; K_ = mouth(K_, X, Y, Z, f)
     P = np.stack([X, Y, Z], -1); side = x > .055; pe = P[side].astype(np.float64); pe[:, 0] = MID + x[side]; a = np.full(W_, 9., np.float32); a[side] = ear(pe); np.savez('out/headonly.npz', d=np.clip(K_, -.03, .03).astype(np.float32), o=np.array([X[0, 0, 0], Y[0, 0, 0], Z[0, 0, 0]]), h=h); K_ = smin(K_, a, .003); H_ = np.where(Y < 1.7, np.maximum(H_, np.where(Y < rim + .010, .0090, .0055) - np.maximum(K_, -.02)), H_)
     new = np.minimum(np.clip(K_, -BIG, BIG), H_); new = np.where(Y > 1.715, q, new); new = (new + new[::-1]) / 2 if abs(ax[0][s[0]][0] + ax[0][s[0]][-1] - 2 * MID) < h * .6 else new; d = d.copy(); d[tuple(s)] = new.astype(np.float32); return d
 

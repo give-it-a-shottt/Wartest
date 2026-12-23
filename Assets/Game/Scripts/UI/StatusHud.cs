@@ -25,7 +25,7 @@ namespace WayHome
 
         PlayerRig rig;
         PhoneView phone;
-        GameObject content;
+        GameObject content, ammoPanel;
         readonly List<Texture2D> textures = new List<Texture2D>();
 
         Image healthBar, healthTrail;
@@ -61,6 +61,8 @@ namespace WayHome
         }
 
         public void Show(bool on) { Shown = on; }
+        /// <summary>길이 바뀌었을 때 레이더의 지도를 새로 그린다.</summary>
+        public void Resurvey() { if (map != null) map.enabled = false; }
 
         // ---------- 만들기 ----------
         void Build(RectTransform root)
@@ -69,13 +71,16 @@ namespace WayHome
             c.anchorMax = Vector2.one;
             content = c.gameObject;
             BuildHealth(c);
-            BuildAmmo(c);
+            var a = UiKit.Rect(c, "탄약 칸", Vector2.zero, Vector2.zero, Vector2.zero);
+            a.anchorMax = Vector2.one; ammoPanel = a.gameObject;
+            BuildAmmo(a);
             BuildRadar(c);
         }
 
         void BuildHealth(Transform t)
         {
             Vector2 corner = Vector2.zero;
+            Plate.Area(t, "체력 칸 바탕", corner, new Vector2(34, 28), new Vector2(332, 108), .5f);
             UiKit.Shadowed(UiKit.Label(t, "체력 이름", corner, new Vector2(60, 74), new Vector2(70, 34), 24, TextAnchor.LowerLeft, Dim)).text = "체력";
             healthText = UiKit.Shadowed(UiKit.Label(t, "체력 값", corner, new Vector2(118, 68), new Vector2(120, 50), 42, TextAnchor.LowerLeft, Paper));
             bandageText = UiKit.Shadowed(UiKit.Label(t, "붕대", corner, new Vector2(190, 74), new Vector2(150, 34), 24, TextAnchor.LowerRight, Dim));
@@ -87,6 +92,7 @@ namespace WayHome
         void BuildAmmo(Transform t)
         {
             var corner = new Vector2(1, 0);
+            Plate.Area(t, "탄약 칸 바탕", corner, new Vector2(-34, 24), new Vector2(252, 172), .5f);
             ammoNote = UiKit.Shadowed(UiKit.Label(t, "탄약 안내", corner, new Vector2(-60, 150), new Vector2(300, 34), 24, TextAnchor.LowerRight, Amber));
             rounds = UiKit.Shadowed(UiKit.Label(t, "탄약", corner, new Vector2(-60, 82), new Vector2(400, 70), 60, TextAnchor.LowerRight, Paper));
             rounds.supportRichText = true;
@@ -208,6 +214,7 @@ namespace WayHome
         void UpdateAmmo()
         {
             var w = rig.weapon;
+            if (ammoPanel.activeSelf != w.Armed) ammoPanel.SetActive(w.Armed);
             ammoNote.text = w.Current == Weapon.State.Reloading ? "재장전 중"
                 : w.RoundsInMagazine > 5 ? "" : w.Reserve > 0 ? "R  재장전" : w.RoundsInMagazine == 0 ? "탄약 없음" : "마지막 탄창";
             if (w.RoundsInMagazine == shownRounds && w.Reserve == shownReserve) return;
@@ -268,7 +275,7 @@ namespace WayHome
             if (phone == null) phone = rig.GetComponentInChildren<PhoneView>(true);
             if (phone != null)
             {
-                if (!map.enabled) { map.texture = Survey(phone.mapCenter, phone.mapSize); map.rectTransform.sizeDelta = phone.mapSize * Scale; map.enabled = true; }
+                if (!map.enabled) { if (map.texture != null) { textures.Remove((Texture2D)map.texture); Destroy(map.texture); } map.texture = Survey(phone.mapCenter, phone.mapSize); map.rectTransform.sizeDelta = phone.mapSize * Scale; map.enabled = true; }
                 map.rectTransform.anchoredPosition = new Vector2(phone.mapCenter.x - me.x, phone.mapCenter.y - me.z) * Scale;
                 goal.gameObject.SetActive(phone.destination != null);
                 if (phone.destination != null) goal.anchoredPosition = Place(phone.destination.position - me, 12f, out _);

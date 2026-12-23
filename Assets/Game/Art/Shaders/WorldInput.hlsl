@@ -1,6 +1,7 @@
 #include "Common.hlsl"
 TEXTURE2D(_BaseMap); TEXTURE2D(_NormalMap); TEXTURE2D(_MaskMap);
 SAMPLER(sampler_BaseMap);
+half4 _RoomGlow;      // 형광등이 켜진 방의 천장에 되비친 빛. PowerLine이 정한다. 재질의 _Glow.a가 0인 천장만 받는다
 CBUFFER_START(UnityPerMaterial)
     float4 _BaseMap_ST;
     half4 _Tint, _BandColor, _SplashColor, _Glow;
@@ -46,5 +47,5 @@ void Surface(Varyings i, bool front, out Skin s)
     albedo = lerp(albedo, half3(.017, .016, .016) * (.6 + m.b), soot); smoothness = lerp(smoothness, .16, soot);
 
     s.albedo = albedo; s.metallic = metallic; s.smoothness = smoothness;
-    s.occlusion = m.g; s.alpha = 1; s.emission = _Glow.rgb;
+    s.occlusion = m.g; s.alpha = 1; s.emission = _Glow.rgb + s.albedo * _RoomGlow.rgb * (1 - _Glow.a);
 }

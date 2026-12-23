@@ -23,7 +23,7 @@ namespace WayHome
         RectTransform playerDot, goalDot;
         Text status, messages, footer, clock;
         float raise;
-        int shownCount = -1;
+        int shownVersion = -1;
 
         void Start()
         {
@@ -64,9 +64,10 @@ namespace WayHome
             messages.supportRichText = true;
         }
 
-        // 지도는 처음에 한 번만 찍는다. 적은 지도에 나오지 않는다.
-        void DrawMap()
+        // 지도는 처음에 찍고, 포격으로 길이 바뀌면 다시 찍는다. 적은 지도에 나오지 않는다.
+        public void DrawMap()
         {
+            if (mapTexture == null) return;      // 아직 화면을 만들기 전이면 Start가 그린다
             var mapCamera = new GameObject("지도 카메라").AddComponent<Camera>();
             mapCamera.transform.SetPositionAndRotation(new Vector3(mapCenter.x, 60, mapCenter.y), Quaternion.Euler(90, 0, 0));
             mapCamera.orthographic = true;
@@ -103,16 +104,16 @@ namespace WayHome
             if (!on) return;
             mapPage.SetActive(!phone.ShowingMessages);
             messagePage.SetActive(phone.ShowingMessages);
-            int minute = 18 * 60 + 40 + Mathf.FloorToInt(Time.timeSinceLevelLoad / 60f);
-            clock.text = $"{minute / 60:00}:{minute % 60:00}";
-            status.text = $"{(phone.LightOn ? "불빛  " : "")}신호 약함  {Mathf.CeilToInt(phone.Battery * 100)}%";
+            clock.text = MissionClock.Now;
+            status.text = $"{(phone.LightOn ? "불빛  " : "")}{phone.Signal}  {Mathf.CeilToInt(phone.Battery * 100)}%";
             status.color = phone.Battery < .2f ? new Color(1f, .5f, .4f) : Ink;
             footer.text = phone.ShowingMessages ? "왼쪽 버튼   지도 보기" : phone.Unread > 0 ? $"왼쪽 버튼   새 메시지 {phone.Unread}" : "왼쪽 버튼   메시지 보기";
 
             Place(playerDot, rig.transform.position);
             playerDot.localRotation = Quaternion.Euler(0, 0, -rig.transform.eulerAngles.y);
+            goalDot.gameObject.SetActive(destination != null);
             if (destination != null) Place(goalDot, destination.position);
-            if (shownCount != phone.Messages.Count) RefreshMessages();
+            if (shownVersion != phone.Version) RefreshMessages();
         }
 
         void Place(RectTransform dot, Vector3 world)
@@ -123,10 +124,11 @@ namespace WayHome
 
         void RefreshMessages()
         {
-            shownCount = rig.phone.Messages.Count;
-            if (shownCount == 0) { messages.text = "\n받은 메시지가 없다."; return; }
+            shownVersion = rig.phone.Version;
+            int count = rig.phone.Messages.Count;
+            if (count == 0) { messages.text = "\n받은 메시지가 없다."; return; }
             var sb = new StringBuilder();
-            for (int i = shownCount - 1; i >= 0; i--)
+            for (int i = count - 1; i >= Mathf.Max(0, count - 5); i--)      // 화면에 들어가는 만큼만, 새것부터
             {
                 var m = rig.phone.Messages[i];
                 sb.Append($"<b>{m.sender}</b>  <size=21><color=#8C9E9E>{m.time}</color></size>\n{m.body}\n\n");

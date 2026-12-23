@@ -10,7 +10,11 @@ namespace WayHome
         float nextFlash, soundAt = -1f, glow;
         Vector3 soundFrom;
 
-        void Start() => nextFlash = Time.time + 4f;
+        /// <summary>이야기에서 직접 하늘을 밝힌다.</summary>
+        public void Glow(float level) { if (!enabled) sky.intensity = level; else glow = level; }
+
+        void OnEnable() => nextFlash = Time.time + 4f;
+        void OnDisable() { soundAt = -1f; glow = 0f; if (sky != null) sky.intensity = 0f; }
 
         void Update()
         {

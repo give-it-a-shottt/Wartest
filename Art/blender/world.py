@@ -138,15 +138,16 @@ def window(w, h, r, broken):
 
 
 def barracks():
-    r = np.random.default_rng(5); P = []
+    """뼈대 하나와, 포격 전후로 달라지는 부분(창, 천장판, 형광등, 북쪽 문) 두 벌."""
+    r = np.random.default_rng(5); P = []; whole, hurt = [], []
     L, W, H = 20.0, 12.0, 3.0
     wins = [(-7.36 + i * 3.68 - 1.04, -7.36 + i * 3.68 + 1.04, 1.1, 2.2) for i in range(5)]
     for s in (-1, 1):
         w = slab_wall(L - .3, H, .3, wins, "Plaster"); P.append(move(w, (6 * s, 0, 0)))
         for z0, z1, y0, y1 in wins:
             zc = (z0 + z1) / 2
-            for o in window(z1 - z0, y1 - y0, r, True):
-                P.append(move(o, (6 * s, 1.65, zc), (0, 0 if s > 0 else 180, 0)))
+            for part, broken in ((hurt, True), (whole, False)):
+                for o in window(z1 - z0, y1 - y0, r, broken): part.append(move(o, (6 * s, 1.65, zc), (0, 0 if s > 0 else 180, 0)))
             P.append(cube((6 * s + .20 * s, 1.075, zc), (.16, .05, 2.28), "Concrete", .008, (0, 0, -4 * s)))
             P.append(cube((6 * s - .17 * s, 1.085, zc), (.10, .03, 2.20), "WoodPaint", .006))
         for pc, ps in (((6.17 * s, .14, 0), (.10, .28, L + .4)), ((6.165 * s, 2.93, 0), (.06, .10, L + .3))): P.append(cube(pc, ps, "Concrete", .012))
@@ -165,11 +166,11 @@ def barracks():
         for x in (-1.2, 1.2): P.append(cube((x * .985, 1.15, 10 * s), (.06, 2.3, .34), "MetalGreen", .006))
         P.append(cube((0, 2.28, 10 * s), (2.4, .06, .34), "MetalGreen", .006))
         # 열려 있는 철문 두 짝
-        for q, an in ((-1, 104), (1, 97)):
+        for q, an, part in ((-1, 104, P if s < 0 else hurt), (1, 97, P if s < 0 else hurt)) + (((-1, 0, whole), (1, 0, whole)) if s > 0 else ()):
             D = [cube((.58, 1.12, 0), (1.14, 2.2, .045), "MetalGreen", .006)]
             for y, h in ((.62, .8), (1.62, .7)): D += [cube((.58, y, k), (.86, h, .012), "MetalGreen", .005) for k in (-.026, .026)]
             D += [cube((1.05, 1.05, k), (.03, .16, .05), "MetalAlu", .006) for k in (-.05, .05)]
-            for o in D: P.append(move(o, (1.2 * q, .03, (10 + .10 * 1) * s if s > 0 else -10.10), (0, (0 if q < 0 else 180) + q * s * an, 0)))
+            for o in D: part.append(move(o, (1.2 * q, .03, (10.10 if an else 10.0) * s), (0, (0 if q < 0 else 180) + q * s * an, 0)))
         lou = [cube((0, 3.55 + i * .07, 10.16 * s), (.62, .045, .03), "MetalAlu", .003, (30 * s, 0, 0)) for i in range(6)]
         P += lou + [cube((0, 3.73, 10.155 * s), (.70, .50, .02), "Dark", .004)]
     P.append(cube((0, 2.86, -10.18), (2.0, .34, .03), "SignGreen", .004)); P.append(text("제 2 생 활 관", .20, (0, 2.86, -10.20), "SignWhite"))
@@ -201,20 +202,23 @@ def barracks():
     miss = {(2, 5), (3, 5), (7, 11), (1, 13), (6, 3)}
     for i in range(9):
         for j in range(15):
-            if (i, j) in miss: continue
-            P.append(cube((-5.2 + i * 1.3, 2.935 + r.uniform(0, .004), -9.1 + j * 1.3), (1.285, .02, 1.285), "Ceiling", 0))
-    P.append(cube((-2.5, 2.10, -2.6), (1.28, .02, 1.28), "Ceiling", 0, (38, 12, 64)))                 # 한쪽만 매달린 천장판
-    P.append(cube((-1.2, .06, -2.9), (1.0, .02, 1.2), "Ceiling", 0, (4, 33, 2)))
+            (whole if (i, j) in miss else P).append(cube((-5.2 + i * 1.3, 2.935 + r.uniform(0, .004), -9.1 + j * 1.3), (1.285, .02, 1.285), "Ceiling", 0))
+    hurt.append(cube((-2.5, 2.10, -2.6), (1.28, .02, 1.28), "Ceiling", 0, (38, 12, 64)))                 # 한쪽만 매달린 천장판
+    hurt.append(cube((-1.2, .06, -2.9), (1.0, .02, 1.2), "Ceiling", 0, (4, 33, 2)))
     for i in range(10): P.append(cube((-5.85 + i * 1.3, 2.925, 0), (.03, .02, 19.6), "WoodPaint", 0))
     for j in range(16): P.append(cube((0, 2.924, -9.75 + j * 1.3), (11.6, .02, .03), "WoodPaint", 0))
-    for i, (x, z, tilt) in enumerate(((-2, -7, 0), (2, -7, 0), (-2, -2, 0), (2, -2, 21), (2, 3, 0), (-2, 7, 0), (2, 7, 0))):
-        for o in (cube((0, 0, 0), (.30, .05, 1.26), "MetalWhite", .008), cube((-.07, -.045, 0), (.032, .032, 1.18), "Tube", .012, segs=2), cube((.07, -.045, 0), (.032, .032, 1.18), "Tube", .012, segs=2)):
-            P.append(move(o, (x, 2.885 - tilt * .011, z), (tilt, 0, 0)))
+    for x, z, tilt in ((-2, -7, 0), (2, -7, 0), (-2, -2, 0), (2, -2, 21), (2, 3, 0), (-2, 3, 0), (-2, 7, 0), (2, 7, 0)):
+        for part, tube_, lean in ((hurt, "Tube", tilt), (whole, "TubeLit", 0)):
+            for o in (cube((0, 0, 0), (.30, .05, 1.26), "MetalWhite", .008), cube((-.07, -.045, 0), (.032, .032, 1.18), tube_, .012, segs=2), cube((.07, -.045, 0), (.032, .032, 1.18), tube_, .012, segs=2)):
+                part.append(move(o, (x, 2.885 - lean * .011, z), (lean, 0, 0)))
+    # 비상 조명등: 북쪽 문 위
+    P += [cube((0, 2.60, 9.79), (.34, .16, .09), "MetalWhite", .01), cube((.13, 2.555, 9.74), (.014, .014, .006), "LedGreen", 0)]
+    for x in (-.09, .09): P.append(move(spin([(0, .03), (.052, .028), (.060, 0), (.060, -.02), (0, -.02)], "GlassLamp", 16), (x, 2.61, 9.735), (-90, 0, 0)))
     for x in (-5.8, 5.8):
         P.append(cube((x, .10, 0), (.03, .14, 19.4), "WoodDark", .004)); P.append(pipe([(x * 1.0, 2.55, -9.7), (x, 2.55, 9.7)], .014, "MetalWhite", 6))
     P.append(cube((2.6, 1.55, 9.82), (1.6, .95, .03), "WoodPaint", .006)); P.append(cube((2.6, 1.55, 9.80), (1.5, .85, .02), "SignGreen", .003))
     for i in range(7): P.append(cube((2.05 + (i % 4) * .37 + r.normal(0, .02), 1.75 - (i // 4) * .40, 9.785 - .002 * i), (.21, .297, .002), "Paper", 0, (0, 0, r.normal(0, 3))))
-    done("Barracks", P)
+    done("Barracks", P); done("BarracksWhole", whole); done("BarracksHurt", hurt)
 
 
 def bed():
@@ -568,13 +572,50 @@ def smallthings():
     done("Phone", P)
 
 
-ALL = dict(barracks=barracks, bed=bed, locker=locker, ruin=ruin, rubble=rubble, sandbags=sandbags, drum=drum, crate=crate, ammo=ammo_crate, coil=coil,
+def radio():
+    """등에 메는 무전기. 상표와 모델명은 넣지 않는다. 앞면이 -z."""
+    P = [cube((0, .165, 0), (.27, .33, .10), "MetalGreen", .010, segs=3), cube((0, .335, 0), (.25, .012, .085), "MetalGreen", .004), cube((0, .235, -.052), (.235, .165, .008), "Dark", .003)]
+    P += [cube((-.045, .275, -.057), (.11, .040, .004), "GlassDark", .001)] + [cube((-.085 + .026 * i, .275, -.0592), (.014, .024, .0006), "LedGreen", 0) for i in range(4)]
+    for x, y, q in ((.075, .272, .019), (.075, .205, .015), (.030, .205, .012), (-.012, .205, .012)):
+        P.append(move(spin([(0, .024), (q * .82, .023), (q * .95, .018), (q, 0), (0, 0)], "Dark", 18), (x, y, -.056), (-90, 0, 0))); P.append(cube((x, y + q * .55, -.0805), (.0022, q * .6, .001), "SignWhite", 0))
+    for i in range(6): P.append(cube((-.072, .185 + i * .009, -.0572), (.062, .003, .002), "MetalGray", 0))
+    P += [cube((0, .075, -.051), (.22, .095, .006), "MetalGreen", .004)] + [cube((x, .125, -.056), (.026, .035, .010), "MetalGray", .003) for x in (-.09, .09)] + [cube((.02, .075, -.0545), (.085, .034, .001), "SignYellow", 0)]
+    P.append(text("통신반 2", .019, (.02, .075, -.0556), "SignBlack"))
+    P += [bar((-.105, .335, .01), (-.105, .375, .01), .011, "Dark", 14), bar((-.105, .375, .01), (-.112, .98, .02), .0032, "Dark", 8)]
+    # 송수화기와 꼬인 줄: 앞에 내려놓았다
+    P += [cube((.13, .021, -.205), (.050, .036, .20), "Dark", .012, (0, 24, 0), 3), cube((.098, .018, -.280), (.058, .036, .055), "Dark", .014, (0, 24, 0), 3), cube((.163, .018, -.130), (.058, .036, .055), "Dark", .014, (0, 24, 0), 3)]
+    a, b = np.array((.105, .115, -.056)), np.array((.175, .022, -.115)); pts = []
+    for i in range(161):
+        t = i / 160; c = a + (b - a) * t + np.array((.055 * math.sin(math.pi * t), -.055 * math.sin(math.pi * t), -.03 * math.sin(math.pi * t))); w = 2 * math.pi * t * 20; pts.append((c[0] + .008 * math.cos(w), max(.010, c[1] + .008 * math.sin(w)), c[2] + .003 * math.sin(w)))
+    P.append(pipe(pts, .0022, "Dark", 5)); done("Radio", P, 50)
+
+
+def backpack():
+    """침대 옆에 세워 둔 전투 배낭. 앞면이 -z, 바닥이 0."""
+    P = []; r = np.random.default_rng(12)
+    def bag(s, c, seed, rot=(0, 0, 0), mat="OliveCloth"):
+        o = cushion(s, seed, .010); o.data.materials.clear(); o.data.materials.append(slot(mat))
+        m = o.modifiers.new("s", "SUBSURF"); m.levels = 1; apply_mods(o); me = o.data             # 당겨지고 눌린 천 주름
+        v = np.array([q.co for q in me.vertices], np.float32); n = np.array([q.normal for q in me.vertices], np.float32); q = v + seed
+        fold = 1 - np.abs(lumps(q * np.array([1, 1, .4], np.float32), .42, seed))
+        v += n * (np.clip(fold, 0, 1) ** 3 * .010 - .004)[:, None]; me.vertices.foreach_set("co", v.ravel()); me.update(); P.append(move(o, c, rot))
+    bag((.40, .52, .24), (0, .265, 0), 41); bag((.42, .16, .27), (0, .535, -.005), 42, (6, 0, 0)); bag((.26, .24, .11), (0, .20, -.155), 43); bag((.12, .26, .15), (-.235, .21, -.01), 44); bag((.12, .26, .15), (.235, .21, -.01), 45)
+    bag((.50, .15, .15), (0, .69, .0), 46, (0, 3, 0), "Blanket")
+    for x in (-.11, .11):
+        P.append(side([(-.128, .615), (-.150, .53), (-.136, .44), (-.128, .36), (-.120, .36), (-.128, .44), (-.140, .53), (-.120, .615)], .013, "Dark", .002, x)); P.append(cube((x, .455, -.142), (.036, .026, .012), "MetalGray", .004, (-6, 0, 0)))
+        P.append(pipe([(x, .60, -.05), (x, .655, -.078), (x, .71, -.080), (x, .762, -.045), (x, .772, .0), (x, .758, .05), (x, .70, .081), (x, .62, .06)], .0075, "Dark", 6))
+        P.append(pipe([(x, .52, .11), (x * 1.1, .50, .19), (x * 1.25, .32, .20), (x * 1.1, .10, .12)], .017, "OliveCloth", 8))
+    P.append(pipe([(-.05, .60, .10), (-.03, .66, .13), (.03, .66, .13), (.05, .60, .10)], .010, "Dark", 6))
+    o = join("Backpack", P); m = o.modifiers.new("d", "DECIMATE"); m.ratio = .30; apply_mods(o); done("Backpack", [o], 60, .2)
+
+
+ALL = dict(radio=radio, backpack=backpack, barracks=barracks, bed=bed, locker=locker, ruin=ruin, rubble=rubble, sandbags=sandbags, drum=drum, crate=crate, ammo=ammo_crate, coil=coil,
            shed=shed, target=target, truck=truck, guardpost=guardpost, gate=gate, pole=pole, small=smallthings)
 
 PV = dict(Plaster="Plaster", PlasterBurnt="Plaster", Concrete="Concrete", Block="Block", Rubble="Dirt", RubbleBurnt="Dirt", RoofGeo="Concrete", Roof="Roof", RoofCap="Concrete", RoofBurnt="Metal", Wood="Wood", WoodGreen="Wood", WoodDark="Wood", WoodBurnt="Wood",
-          MetalGreen="Metal", MetalGray="Metal", MetalDrum="Metal", MetalSheet="Metal", MetalRust="Metal", MetalWhite="Metal", MetalAlu="Metal", Canvas="Canvas", Burlap="Burlap", Terrazzo="Terrazzo", Ceiling="Plaster", WoodPaint="Plaster", Mattress="Canvas", Blanket="Canvas")
+          MetalGreen="Metal", MetalGray="Metal", MetalDrum="Metal", MetalSheet="Metal", MetalRust="Metal", OliveCloth="Canvas", MetalWhite="Metal", MetalAlu="Metal", Canvas="Canvas", Burlap="Burlap", Terrazzo="Terrazzo", Ceiling="Plaster", WoodPaint="Plaster", Mattress="Canvas", Blanket="Canvas")
 TILE = dict(Plaster=3.2, Concrete=3, Block=1.6, Dirt=4, Roof=2.08, Wood=1.2, Metal=2, Canvas=.8, Burlap=.5, Terrazzo=2)
-TINT = dict(MetalGreen=(.20, .24, .14), MetalDrum=(.42, .22, .12), MetalGray=(.55, .57, .55), Canvas=(.42, .43, .28), Blanket=(.30, .33, .22), WoodGreen=(.55, .65, .40), WoodBurnt=(.12, .11, .10), PlasterBurnt=(.38, .34, .30), RubbleBurnt=(.45, .4, .36), MetalRust=(.45, .28, .18), Mattress=(.9, .88, .8), WoodDark=(.35, .28, .22), RoofBurnt=(.35, .3, .28))
+TINT = dict(OliveCloth=(.38, .42, .27), MetalGreen=(.20, .24, .14), MetalDrum=(.42, .22, .12), MetalGray=(.55, .57, .55), Canvas=(.42, .43, .28), Blanket=(.30, .33, .22), WoodGreen=(.55, .65, .40), WoodBurnt=(.12, .11, .10), PlasterBurnt=(.38, .34, .30), RubbleBurnt=(.45, .4, .36), MetalRust=(.45, .28, .18), Mattress=(.9, .88, .8), WoodDark=(.35, .28, .22), RoofBurnt=(.35, .3, .28))
 
 
 def preview():

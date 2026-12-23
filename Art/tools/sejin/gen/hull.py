@@ -1,0 +1,10 @@
+"""hull.py : 바지의 덩어리를 원화 8방향의 윤곽으로 깎는다. AI에게 덩어리까지 맡기면 온몸을 상상해 버려서, 세부만 맡기려고 쓴다 → out/pants_hull.npz, out/pants_2_vox.npy"""
+from fig import *; from skimage.measure import marching_cubes; import sys
+TURN, SHIFT = dict(FR=-12, BR=6, BL=0, FL=10), dict(FR=-18, BR=-24, BL=36, FL=24); TOP, BOT = int(H * .535), int(H * .895); h = .003
+ax = [np.arange(-.33, .33, h), np.arange((FLOOR - BOT) * PX, (FLOOR - TOP) * PX, h), np.arange(-.24, .24, h)]; X, Y, Z = np.meshgrid(*ax, indexing="ij"); d = np.full(X.shape, -1., np.float32)
+for n in YAW:
+    a = np.asarray(Image.open(os.path.join(S, "rgba4p", n + ".png")))[..., 3] > 127; a = nd.zoom(a.astype(np.float32), .75, order=1)[:H, :W] > .5; lab, k = nd.label(a[TOP:BOT]); size = np.bincount(lab.ravel()); size[0] = 0; b = np.zeros(a.shape, bool); b[TOP:BOT] = nd.binary_opening(size[lab] > size.max() * .2, iterations=3); b[:1352] = b[1352]; b[BOT:] = b[BOT - 4]
+    s = (nd.distance_transform_edt(~b) - nd.distance_transform_edt(b)) * PX; p = np.stack([X.ravel(), Y.ravel(), Z.ravel()], 1).astype(np.float32); x, y, _ = to_px(p, YAW[n] + TURN.get(n, 0)); v = nd.map_coordinates(s.astype(np.float32), [y, x + SHIFT.get(n, 0)], order=1, mode="nearest").reshape(X.shape); d = np.maximum(d, v); print(n, "남은 부피 L", round(float((d < 0).sum() * h ** 3 * 1000), 1), flush=True)
+soft = nd.gaussian_filter(d, (4.5, 1.5, 4.5)); soft[:, 0] = soft[:, -1] = .01; v, f, _, _ = marching_cubes(np.pad(soft, 1, constant_values=.02), .0015); v = (v - 1) * h + [ax[0][0], ax[1][0], ax[2][0]]; np.savez("out/pants_hull.npz", v=v.astype(np.float32), f=f.astype(np.int32)); print("덩어리", len(f), v.min(0).round(3), v.max(0).round(3))
+# TRELLIS의 64칸 정육면체로: 가장 긴 변이 1
+c = (v.min(0) + v.max(0)) / 2; s = 1 / (v.max(0) - v.min(0)).max(); _, p = scatter(v.astype(np.float32), f, 9.); q = (p - c) * s; m = np.stack([-q[:, 0], -q[:, 2], q[:, 1]], 1); i = np.unique(np.clip(np.floor((m + .5) * 64), 0, 63).astype(np.int32), axis=0); np.save("out/pants_2_vox.npy", i); np.savez("out/pants_2_fit.npz", c=c, s=s); print("칸", len(i), i.min(0), i.max(0))

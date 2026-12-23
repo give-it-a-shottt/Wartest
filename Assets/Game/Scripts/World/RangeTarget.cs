@@ -8,8 +8,10 @@ namespace WayHome
         public Transform plate;
         float down = -1f;
         public bool IsDown => down >= 0f;
+        /// <summary>서 있던 표적이 맞아 넘어갈 때.</summary>
+        public event System.Action Knocked;
 
-        public void Hit() { if (!IsDown) down = 0f; }
+        public void Hit() { if (IsDown) return; down = 0f; Knocked?.Invoke(); }
 
         void Update()
         {

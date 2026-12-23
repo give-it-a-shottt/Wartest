@@ -23,6 +23,8 @@ namespace WayHome
         public event Action<DamageInfo> Died;
 
         public void Init(float max) { Max = max; Current = max; }
+        /// <summary>저장 지점에서 되살릴 때 쓴다.</summary>
+        public void Set(float value) => Current = Mathf.Clamp(value, 1f, Max);
 
         public void Apply(DamageInfo info)
         {

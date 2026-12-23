@@ -20,8 +20,11 @@ namespace WayHome
         public float Aim01 { get; private set; }
         public WeaponSpec Spec => balance.oldRifle;
 
-        /// <summary>휴대폰, 붕대, 달리기 때문에 총을 내린 상태.</summary>
-        public bool Lowered => rig.phone.IsOpen || rig.vitals.IsBandaging || rig.controller.IsSprinting;
+        /// <summary>총을 가지고 있는가. 미션 1은 맨손으로 시작한다.</summary>
+        public bool Armed { get; private set; } = true;
+
+        /// <summary>총이 없거나, 휴대폰, 붕대, 달리기 때문에 총을 내린 상태.</summary>
+        public bool Lowered => !Armed || rig.phone.IsOpen || rig.vitals.IsBandaging || rig.controller.IsSprinting;
 
         public event Action Fired;
         public event Action<bool> HitEnemy;   // true = 머리
@@ -32,9 +35,14 @@ namespace WayHome
 
         void Awake() => RoundsInMagazine = Spec.magazineSize;
 
+        /// <summary>총을 손에 든다. 탄약은 정해 준 만큼만 있다.</summary>
+        public void Give(int magazine, int reserve) { Armed = true; Current = State.Ready; RoundsInMagazine = magazine; Reserve = reserve; }
+        /// <summary>맨손이 된다.</summary>
+        public void TakeAway() { Armed = false; Current = State.Ready; RoundsInMagazine = Reserve = 0; Aim01 = 0f; }
+
         void Update()
         {
-            if (!rig.CanAct) { reloadHeldSince = -1f; return; }
+            if (!rig.CanAct || !Armed) { reloadHeldSince = -1f; return; }
             var input = rig.inputs;
 
             UpdateState();
@@ -83,7 +91,7 @@ namespace WayHome
 
         public bool TryReload()
         {
-            if (Current != State.Ready || Reserve <= 0 || RoundsInMagazine >= Spec.magazineSize) return false;
+            if (!Armed || Current != State.Ready || Reserve <= 0 || RoundsInMagazine >= Spec.magazineSize) return false;
             Begin(State.Reloading, Spec.reloadSeconds);
             magazineSwapped = false;
             SoundBank.Play2D(SoundId.MagazineOut, .8f);
@@ -92,7 +100,7 @@ namespace WayHome
 
         public bool TryCheckMagazine()
         {
-            if (Current != State.Ready) return false;
+            if (!Armed || Current != State.Ready) return false;
             Begin(State.Checking, Spec.checkSeconds);
             SoundBank.Play2D(SoundId.MagazineOut, .5f);
             return true;
@@ -102,7 +110,7 @@ namespace WayHome
 
         public bool Fire()
         {
-            if (Current != State.Ready || RoundsInMagazine <= 0) return false;
+            if (!Armed || Current != State.Ready || RoundsInMagazine <= 0) return false;
             nextShot = Time.time + 60f / Spec.roundsPerMinute;
             RoundsInMagazine--;
 

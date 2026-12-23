@@ -17,7 +17,7 @@ namespace WayHome.EditorTools
             if (!Mine) return;
             var t = (TextureImporter)assetImporter;
             bool close = Name.StartsWith("Rifle") || Name.StartsWith("Arms");
-            t.maxTextureSize = close || Name is "DuskSky" or "Soldier" ? 4096 : 2048;
+            t.maxTextureSize = close || Name is "DuskSky" or "Soldier" or "Sejin_Color" ? 4096 : 2048;
             t.anisoLevel = 8;
             t.textureCompression = TextureImporterCompression.CompressedHQ;
             if (Name.EndsWith("_Normal")) { t.textureType = TextureImporterType.NormalMap; return; }
@@ -37,7 +37,7 @@ namespace WayHome.EditorTools
         {
             if (!Mine) return;
             var m = (ModelImporter)assetImporter;
-            bool rigged = Name == "Soldier";
+            bool rigged = Name is "Soldier" or "Sejin";
             m.importAnimation = false; m.importCameras = false; m.importLights = false; m.importVisibility = false; m.importBlendShapes = false;
             m.animationType = ModelImporterAnimationType.None;
             if (rigged) { m.animationType = ModelImporterAnimationType.Generic; m.avatarSetup = ModelImporterAvatarSetup.NoAvatar; m.optimizeGameObjects = false; }
@@ -50,6 +50,6 @@ namespace WayHome.EditorTools
 
         /// 빛을 굽지 않고 탐침으로 받는 모델과, 이미 겹치지 않는 UV가 있는 땅
         internal static bool NoLightmap(string n) => n.StartsWith("Grass") || n.StartsWith("Pine") || n.StartsWith("Oak") || n.StartsWith("Ground") || n.StartsWith("Rifle") || n.StartsWith("Arms")
-            || n is "RangeNumbers" or "Magazine" or "Phone" or "Bandage" or "PowerBank" or "Wires" or "Coil" or "Stones" or "EnemyRifle" or "Target";
+            || n is "RangeNumbers" or "Magazine" or "Phone" or "Bandage" or "PowerBank" or "Wires" or "Coil" or "Stones" or "EnemyRifle" or "Target" or "BarracksHurt" or "Radio" or "Backpack";
     }
 }

@@ -13,7 +13,7 @@ namespace WayHome
 
         [System.NonSerialized] public Vector2 move, look;
         [System.NonSerialized] public bool fire, fireDown, aim, sprint, crouch, reload;
-        [System.NonSerialized] public bool phoneDown, lightDown, interactDown, bandageDown, pauseDown, restartDown, helpDown, hudDown;
+        [System.NonSerialized] public bool phoneDown, lightDown, interactDown, bandageDown, pauseDown, restartDown, helpDown, hudDown, reloadDown;
 
         bool swallowFire;
         InputActionMap map;
@@ -65,7 +65,7 @@ namespace WayHome
             phoneDown = aPhone.WasPressedThisFrame(); lightDown = aLight.WasPressedThisFrame();
             interactDown = aInteract.WasPressedThisFrame(); bandageDown = aBandage.WasPressedThisFrame();
             pauseDown = aPause.WasPressedThisFrame(); restartDown = aRestart.WasPressedThisFrame(); helpDown = aHelp.WasPressedThisFrame();
-            hudDown = aHud.WasPressedThisFrame();
+            hudDown = aHud.WasPressedThisFrame(); reloadDown = aReload.WasPressedThisFrame();
         }
 
         /// <summary>메뉴를 닫은 클릭이 그대로 발사로 이어지지 않게, 버튼을 뗄 때까지 무시한다.</summary>

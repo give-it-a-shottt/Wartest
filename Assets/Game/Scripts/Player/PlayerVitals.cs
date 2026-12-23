@@ -53,5 +53,6 @@ namespace WayHome
         }
 
         public void AddBandages(int count) => Bandages += count;
+        public void SetBandages(int count) { Bandages = count; IsBandaging = false; }
     }
 }

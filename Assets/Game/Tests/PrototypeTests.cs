@@ -20,9 +20,24 @@ namespace WayHome.Tests
         PlayerRig rig;
         readonly System.Collections.Generic.HashSet<EnemyAI> noticed = new System.Collections.Generic.HashSet<EnemyAI>();
 
+        /// 규칙만 보는 시험은 포격이 끝난 세상에서, 이야기를 멈추고, 사격장에 총을 들고 서서 시작한다. 적은 아직 잠들어 있다.
         [UnitySetUp]
         public IEnumerator Load()
         {
+            Checkpoint.Last = null;
+            yield return Open(MissionStep.Attack);
+            Mission1.Instance.StopStory();
+            Mission1.Instance.enemies.SetActive(false);
+            rig.weapon.Give(30, 0);
+            rig.controller.Teleport(new Vector3(0, .05f, -2), 0f);
+            yield return null;
+        }
+
+        IEnumerator Open(MissionStep? step)
+        {
+            // 그래픽 장치 없이 빠르게 돌릴 때는 화면 그리기 오류가 난다. 규칙과 상관없으니 넘긴다
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) LogAssert.ignoreFailingMessages = true;
+            Mission1.StartAt = step;
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
             rig = PlayerRig.Instance;
             rig.inputs.simulated = true;
@@ -35,12 +50,13 @@ namespace WayHome.Tests
         public IEnumerator Clean()
         {
             Time.timeScale = 1f;
+            Mission1.StartAt = null; Checkpoint.Last = null;
             string log = GameSession.Instance != null ? GameSession.Instance.LogPath : null;
             if (!string.IsNullOrEmpty(log) && File.Exists(log)) File.Delete(log);   // 테스트 기록이 실제 플레이 기록과 섞이지 않게
             yield return null;
         }
 
-        static void WakeEnemies() => Object.FindObjectsByType<StoryTrigger>(FindObjectsInactive.Exclude).First(t => t.activate != null).activate.SetActive(true);
+        static void WakeEnemies() => Mission1.Instance.enemies.SetActive(true);
         static void FreezeEnemies() { WakeEnemies(); foreach (var e in EnemyAI.All.ToArray()) e.enabled = false; }
 
         /// 적 한 명을 시험 위치에 세우고 나머지는 멈춘다.
@@ -186,15 +202,20 @@ namespace WayHome.Tests
         }
 
         [UnityTest]
-        public IEnumerator 숙이고_서쪽으로_돌면_들키지_않고_도착한다()
+        public IEnumerator 숙이고_서쪽으로_돌면_들키지_않고_도착한다([Values(1, 2, 3)] int seed)
         {
+            Random.InitState(seed);
+            Checkpoint.Last = null;
+            yield return Open(MissionStep.Attack);
             Time.timeScale = 4f;
             foreach (var p in new[] { new Vector3(6.3f, 0, 3), new Vector3(5, 0, 10), new Vector3(4.5f, 0, 24.5f), new Vector3(-10, 0, 24.8f), new Vector3(-15, 0, 26), new Vector3(-28.5f, 0, 31), new Vector3(-28.5f, 0, 92.5f), new Vector3(-28.5f, 0, 107) })
                 yield return Walk(p, true, 60f);
+            Assert.AreEqual(MissionStep.Hill, Mission1.Instance.Step);
+            Assert.AreEqual(100f, rig.health.Current);
+            for (float until = Time.time + 60f; GameSession.IsPlaying && Time.time < until;) yield return null;      // 답장을 쓰지 못하고 끝난다
             Debug.Log($"[측정] 우회 완료: {GameSession.Instance.Phase}, 교전한 적 {EnemyAI.All.Count(e => e.State == EnemyState.Combat)}명, {Telemetry.Current.minutes:0.0}분");
             Assert.AreEqual(SessionPhase.Complete, GameSession.Instance.Phase);
             Assert.AreEqual(0, EnemyAI.All.Count(e => e.State == EnemyState.Combat));
-            Assert.AreEqual(100f, rig.health.Current);
             Assert.IsTrue(File.Exists(GameSession.Instance.LogPath));
         }
 
@@ -217,13 +238,193 @@ namespace WayHome.Tests
         }
 
         [UnityTest]
-        public IEnumerator 사격장에서_연습하는_동안에는_적이_없다()
+        public IEnumerator 표적_세_개를_맞히면_포격이_떨어지고_그때_적이_나온다()
         {
-            for (int i = 0; i < 5; i++) { rig.weapon.Fire(); yield return new WaitForSeconds(.15f); }
-            Assert.AreEqual(0, EnemyAI.All.Count);
-            rig.controller.Teleport(new Vector3(6, .05f, 20));
-            yield return new WaitForSeconds(.3f);
+            Checkpoint.Last = null;
+            yield return Open(MissionStep.Range);
+            var mission = Mission1.Instance;
+            Assert.AreEqual(0, rig.weapon.TotalRounds);
+            Assert.IsTrue(Closed(new Vector3(-10, 1, 25.3f), new Vector3(-14, 1, 25.3f)), "포격 전인데 서쪽 벽이 뚫려 있음");
+            Assert.IsTrue(Closed(new Vector3(11, 1, 26), new Vector3(11, 1, 31)), "포격 전인데 막사 서쪽 길이 열려 있음");
+            Assert.IsTrue(Closed(new Vector3(29, 1, 26), new Vector3(29, 1, 31)), "포격 전인데 막사 동쪽 길이 열려 있음");
+            Assert.IsTrue(Closed(new Vector3(20, 1, 45), new Vector3(20, 1, 47.5f)), "포격 전인데 막사 북쪽 문이 열려 있음");
+            mission.crate.Interact(rig);
+            Assert.AreEqual(30, rig.weapon.Reserve);
+            Assert.IsTrue(rig.weapon.TryReload());
+            yield return new WaitForSeconds(3.2f);
+            foreach (var t in mission.targets.Take(3)) t.Hit();
+            yield return new WaitForSeconds(1f);
+            Assert.AreEqual(0, EnemyAI.All.Count, "연습하는 동안에 적이 있음");
+            for (float until = Time.time + 40f; mission.Step == MissionStep.Range && Time.time < until;) yield return null;
+            Assert.AreEqual(MissionStep.Attack, mission.Step);
             Assert.AreEqual(8, EnemyAI.All.Count);
+            Assert.IsFalse(Closed(new Vector3(-10, 1, 25.3f), new Vector3(-14, 1, 25.3f)), "포격 뒤에도 서쪽 벽이 막혀 있음");
+            Assert.IsFalse(Closed(new Vector3(11, 1, 26.6f), new Vector3(11, 1, 31)), "포격 뒤에도 막사 서쪽 길이 막혀 있음");
+            Assert.IsFalse(Closed(new Vector3(20, 1, 45), new Vector3(20, 1, 47.5f)), "포격 뒤에도 막사 북쪽 문이 막혀 있음");
+        }
+
+        static bool Closed(Vector3 from, Vector3 to) => Physics.Linecast(from, to, Layers.WorldMask, QueryTriggerInteraction.Ignore);
+
+        [UnityTest]
+        public IEnumerator 맨손으로_시작하고_총을_챙겨야_쏠_수_있다()
+        {
+            Checkpoint.Last = null;
+            yield return Open(null);
+            var hud = Object.FindObjectsByType<Hud>(FindObjectsInactive.Exclude).Single();
+            Assert.IsFalse(rig.weapon.Armed);
+            Assert.IsTrue(rig.Held, "제목이 나오는 동안 움직일 수 있음");
+            Assert.IsFalse(rig.weapon.Fire());
+            Assert.IsFalse(rig.weapon.TryReload());
+            Mission1.Instance.StopStory();
+            yield return new WaitForSeconds(1.5f);
+            Assert.AreEqual(0f, hud.DotVisible, "총이 없는데 조준점이 보임");
+            Mission1.Instance.rifle.GetComponent<RiflePickup>().Interact(rig);
+            Assert.IsTrue(rig.weapon.Armed);
+            Assert.AreEqual(0, rig.weapon.TotalRounds, "탄약은 사격장에서 받아야 함");
+            yield return new WaitForSeconds(.4f);
+            Assert.AreEqual(1f, hud.DotVisible, .01f);
+        }
+
+        /// 세진은 두 마디를 하고 문으로 나간다. 벽을 지나가거나 길에 멈춰 서지 않는다.
+        [UnityTest]
+        public IEnumerator 세진은_말을_마치면_문으로_걸어_나간다()
+        {
+            Checkpoint.Last = null;
+            yield return Open(null);
+            Time.timeScale = 3f;
+            var sejin = Mission1.Instance.sejin;
+            Assert.IsTrue(sejin.gameObject.activeInHierarchy, "세진이 생활관에 없음");
+            Vector3 last = sejin.transform.position, from = last;
+            for (float until = Time.time + 25f; (sejin.transform.position - from).magnitude < .3f;) { Assert.Less(Time.time, until, "세진이 나가지 않음"); yield return null; }
+            for (float until = Time.time + 40f; sejin.gameObject.activeSelf;)
+            {
+                Assert.Less(Time.time, until, $"세진이 {last}에 멈춰 섬");
+                yield return null;
+                Vector3 now = sejin.transform.position;
+                foreach (var hit in Physics.RaycastAll(last + Vector3.up, now - last, (now - last).magnitude, Layers.WorldMask, QueryTriggerInteraction.Ignore))
+                    Assert.IsTrue(hit.transform.IsChildOf(sejin.transform), $"세진이 {now}에서 {hit.transform.name}을(를) 지나감");
+                last = now;
+            }
+            Assert.Less(last.z, 26f, "세진이 생활관 안에서 사라짐");
+            Mission1.Instance.StopStory();
+        }
+
+        /// 말하는 동안 세진은 플레이어의 눈을 본다. 옆으로 비켜서도 고개가 따라온다.
+        [UnityTest]
+        public IEnumerator 세진은_말하는_동안_플레이어를_본다()
+        {
+            Checkpoint.Last = null;
+            yield return Open(null);
+            var sejin = Mission1.Instance.sejin; var rig = PlayerRig.Instance;
+            for (float until = Time.time + 15f; sejin.figure.gaze == null;) { Assert.Less(Time.time, until, "세진이 말을 걸지 않음"); yield return null; }
+            foreach (float side in new[] { 0f, 1.3f, -1.1f })
+            {
+                rig.controller.Teleport(sejin.transform.position + sejin.transform.rotation * new Vector3(side, .05f, 1.7f));
+                yield return new WaitForSeconds(1.2f);
+                Vector3 to = rig.EyePosition - (sejin.figure.head.position + Vector3.up * .09f);
+                Assert.Less(Vector3.Angle(sejin.figure.Facing, to), 9f, $"옆으로 {side}m 비켜선 플레이어를 보지 않음");
+            }
+            Mission1.Instance.StopStory();
+        }
+
+        /// 색만 정하고 스위치를 켜지 않으면 형광등과 휴대폰 화면이 까맣게 나온다.
+        [UnityTest]
+        public IEnumerator 빛나는_재질은_켜져_있고_정전되면_형광등이_꺼진다()
+        {
+            Checkpoint.Last = null;
+            yield return Open(null);
+            foreach (var m in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include).SelectMany(r => r.sharedMaterials).Where(m => m != null && m.HasProperty("_EmissionColor")).Distinct())
+                if (m.GetColor("_EmissionColor").maxColorComponent > 0f) Assert.IsTrue(m.IsKeywordEnabled("_EMISSION"), $"{m.name} 재질이 빛나지 않음");
+            var power = Mission1.Instance.power;
+            float Tubes() => power.fixtures.SelectMany(r => r.sharedMaterials).Where(m => m.name.StartsWith("TubeLit")).Max(m => m.GetColor("_EmissionColor").maxColorComponent);
+            Assert.AreEqual(2, power.fixtures.Length, "두 막사의 형광등이 함께 꺼져야 함");
+            Assert.Greater(Tubes(), 1f, "형광등이 켜져 있지 않음");
+            power.Fail();
+            for (float until = Time.time + 8f; power.On;) { Assert.Less(Time.time, until, "정전이 끝나지 않음"); yield return null; }
+            Assert.AreEqual(0f, Tubes(), "정전 뒤에도 형광등이 켜져 있음");
+            Mission1.Instance.StopStory();
+        }
+
+        /// 사람 대신 처음부터 끝까지 해 본다. 휴대폰을 읽고, 총을 줍고, 표적을 쏘고, 포격 뒤에 서쪽으로 돌아 산에 닿는다.
+        [UnityTest, Timeout(240000)]
+        public IEnumerator 처음부터_끝까지_이어진다()
+        {
+            Checkpoint.Last = null;
+            yield return Open(null);
+            Time.timeScale = 4f;
+            var mission = Mission1.Instance; float began = Time.time;
+            IEnumerator Until(System.Func<bool> done, float limit, string what)
+            {
+                for (float until = Time.time + limit; !done();) { if (Time.time > until) Assert.Fail($"{what}: {limit}초 안에 일어나지 않음. 목표 '{Object.FindObjectsByType<Hud>(FindObjectsInactive.Exclude).Single().ObjectiveText}'"); yield return null; }
+            }
+            yield return Until(() => rig.phone.Messages.Count == 1, 40f, "엄마의 메시지");
+            Assert.AreEqual("엄마", rig.phone.Messages[0].sender);
+            rig.phone.Toggle(); yield return new WaitForSeconds(2f); rig.phone.Toggle();
+            yield return new WaitForSeconds(4f);
+            mission.rifle.GetComponent<RiflePickup>().Interact(rig);
+            yield return Until(() => rig.phone.Messages.Any(m => m.sender == "긴급재난문자"), 15f, "재난문자");
+            Assert.IsTrue(mission.power.On);
+            yield return Until(() => !mission.power.On, 25f, "정전");
+            yield return Until(() => rig.phone.Messages.Any(m => m.sender == "세진"), 20f, "세진의 메시지");
+            foreach (var p in new[] { new Vector3(20, 0, 30), new Vector3(20, 0, 24), new Vector3(11, 0, 20), new Vector3(5.5f, 0, 19.5f), new Vector3(6, 0, 4), new Vector3(6.2f, 0, 2.1f) }) yield return Walk(p, false, 40f);
+            Assert.AreEqual(MissionStep.Range, mission.Step);
+            Assert.AreEqual(MissionStep.Range, Checkpoint.Last.step);
+            mission.crate.Interact(rig);
+            yield return new WaitForSeconds(1f);
+            Assert.IsTrue(rig.weapon.TryReload());
+            yield return new WaitForSeconds(4f);
+            yield return Walk(new Vector3(0, 0, 1.6f), false, 40f);
+            foreach (var t in mission.targets.Take(3))
+            {
+                rig.inputs.aim = true;
+                yield return new WaitForSeconds(.5f);
+                for (int i = 0; i < 6 && !t.IsDown; i++) { rig.controller.LookAt(t.transform.position + Vector3.up * .95f); Physics.SyncTransforms(); rig.weapon.Fire(); yield return new WaitForSeconds(.4f); }
+            }
+            rig.inputs.aim = false;
+            yield return Until(() => mission.Step == MissionStep.Attack, 45f, "포격");
+            foreach (var p in new[] { new Vector3(5.8f, 0, 1.6f), new Vector3(5.8f, 0, 6), new Vector3(4.5f, 0, 24.5f), new Vector3(-10, 0, 24.8f), new Vector3(-15, 0, 26), new Vector3(-28.5f, 0, 31), new Vector3(-28.5f, 0, 92.5f), new Vector3(-28.5f, 0, 104) }) yield return Walk(p, true, 70f);
+            Assert.IsTrue(rig.phone.Messages.Any(m => m.sender == "지은"), "지은의 메시지가 오지 않음");
+            yield return Until(() => mission.Step == MissionStep.Hill, 10f, "뒷산");
+            yield return new WaitForSeconds(6f);
+            if (!rig.phone.IsOpen) rig.phone.Toggle();
+            yield return Until(() => GameSession.Instance.Phase == SessionPhase.Complete, 60f, "결말");
+            var last = rig.phone.Messages[rig.phone.Messages.Count - 1];
+            Assert.AreEqual("나 → 엄마", last.sender); Assert.AreEqual("전송 안 됨", last.time);
+            Debug.Log($"[측정] 적에게 들킨 횟수 {noticed.Count}, 체력 {rig.health.Current:0}");
+            Debug.Log($"[측정] 처음부터 끝까지 {(Time.time - began) / 60f:0.0}분(헤매지 않고 글을 바로 넘길 때의 최소 시간), 시각 {MissionClock.Now}, 남은 탄 {rig.weapon.TotalRounds}");
+        }
+
+        [UnityTest]
+        public IEnumerator 죽으면_마지막_저장_지점에서_이어진다()
+        {
+            Checkpoint.Last = null;
+            yield return Open(MissionStep.Attack);
+            var mission = Mission1.Instance;
+            var victim = EnemyAI.All.OrderBy(e => (e.transform.position - new Vector3(11, 0, 43)).sqrMagnitude).First();
+            victim.Health.Apply(new DamageInfo { amount = 999, direction = Vector3.forward });
+            foreach (var e in EnemyAI.All.ToArray()) e.enabled = false;
+            Object.FindObjectsByType<BandagePickup>(FindObjectsInactive.Exclude).Single().Interact(rig);
+            rig.weapon.Give(12, 40); rig.health.Apply(new DamageInfo { amount = 25 });
+            rig.controller.Teleport(new Vector3(8.5f, .05f, 51f), 20f);
+            for (float until = Time.time + 8f; mission.Step != MissionStep.Yard && Time.time < until;) yield return null;
+            Assert.AreEqual(MissionStep.Yard, mission.Step);
+            rig.weapon.Give(0, 0);      // 저장한 뒤에 쓴 탄약은 되돌아온다
+            var old = rig;
+            rig.health.Apply(new DamageInfo { amount = 999 });
+            string log = GameSession.Instance.LogPath; if (File.Exists(log)) File.Delete(log);
+            yield return new WaitForSecondsRealtime(3.8f);
+            Assert.IsTrue(old == null, "장면이 다시 시작되지 않음");
+            rig = PlayerRig.Instance; rig.inputs.simulated = true;
+            GameSession.Instance.SetPaused(false);
+            Assert.AreEqual(MissionStep.Yard, Mission1.Instance.Step);
+            Assert.Less(Vector3.Distance(rig.transform.position, new Vector3(8.5f, .05f, 51f)), 1f);
+            Assert.AreEqual(75f, rig.health.Current, 1f);
+            Assert.AreEqual(12, rig.weapon.RoundsInMagazine); Assert.AreEqual(40, rig.weapon.Reserve);
+            Assert.AreEqual(3, rig.vitals.Bandages);
+            Assert.AreEqual(7, EnemyAI.All.Count, "쓰러진 적이 다시 나타남");
+            Assert.AreEqual(0, Object.FindObjectsByType<BandagePickup>(FindObjectsInactive.Exclude).Length, "이미 챙긴 붕대가 다시 있음");
+            Assert.IsTrue(EnemyAI.All.All(e => Vector3.Distance(e.transform.position, rig.transform.position) > 9f), "저장 지점 바로 옆에 적이 있음");
+            Assert.AreEqual(1, Telemetry.Current.deaths); Assert.AreEqual(1, Telemetry.Current.kills);
         }
 
         /// 이길 수 있는지, 탄약이 얼마나 드는지 재는 자동 플레이. 사람보다 단순하게 서서 쏜다.
@@ -231,6 +432,8 @@ namespace WayHome.Tests
         public IEnumerator 측정용_자동_전투([Values(1, 2, 3)] int seed)
         {
             Random.InitState(seed);
+            Checkpoint.Last = null;
+            yield return Open(MissionStep.Attack);
             EnemyAI last = null;
             float ready = 0f;
             Time.timeScale = 3f;
@@ -358,21 +561,6 @@ namespace WayHome.Tests
                 Assert.AreEqual(NavMeshPathStatus.PathComplete, path.status, via.ToString());
             }
             yield return null;
-        }
-
-        [UnityTest]
-        public IEnumerator 죽으면_다시_시작하고_사망_횟수가_남는다()
-        {
-            FreezeEnemies();
-            rig.health.Apply(new DamageInfo { amount = 999 });
-            Assert.AreEqual(SessionPhase.Dead, GameSession.Instance.Phase);
-            string log = GameSession.Instance.LogPath;
-            Assert.IsTrue(File.Exists(log)); File.Delete(log);
-            var old = rig;
-            yield return new WaitForSecondsRealtime(3.6f);
-            Assert.IsTrue(old == null, "장면이 다시 시작되지 않음");
-            Assert.AreEqual(100f, PlayerRig.Instance.health.Current);
-            Assert.GreaterOrEqual(Telemetry.Current.deaths, 1);
         }
     }
 }

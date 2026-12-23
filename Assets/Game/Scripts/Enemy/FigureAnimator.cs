@@ -13,6 +13,7 @@ namespace WayHome
         public Transform hips, spine, torso, neck, head, gun;
         public Limb armR, armL, legR, legL;
         public Ragdoll ragdoll;
+        [Tooltip("총이 없는 사람. 팔을 늘어뜨리고 걸을 때 흔든다.")] public bool unarmed;
         [HideInInspector] public float crouch;
         [HideInInspector] public float speed;
         [HideInInspector] public float aimPitch;
@@ -20,6 +21,10 @@ namespace WayHome
         [HideInInspector] public bool aiming;
         /// <summary>두리번거리는 정도.</summary>
         [HideInInspector] public float lookAround;
+        /// <summary>눈길을 주는 곳. 비우면 앞을 본다.</summary>
+        [HideInInspector] public Transform gaze;
+        /// <summary>얼굴이 향한 쪽.</summary>
+        public Vector3 Facing => head.rotation * Quaternion.Inverse(jHead.rest) * Vector3.forward;
 
         class Joint
         {
@@ -28,12 +33,12 @@ namespace WayHome
         }
         class Chain
         {
-            public Joint a, b, c; public float lengthA, lengthB; public Quaternion undoA, undoB; public Vector3 pole;
+            public Joint a, b, c; public float lengthA, lengthB; public Quaternion undoA, undoB; public Vector3 pole, restLower;
             public Chain(Limb l, Transform figure, Vector3 fallbackPole)
             {
                 a = new Joint(l.upper, figure); b = new Joint(l.lower, figure); c = new Joint(l.end, figure);
                 Vector3 ab = b.restPosition - a.restPosition, bc = c.restPosition - b.restPosition, ac = (c.restPosition - a.restPosition).normalized;
-                lengthA = ab.magnitude; lengthB = bc.magnitude;
+                lengthA = ab.magnitude; lengthB = bc.magnitude; restLower = bc.normalized;
                 pole = Vector3.ProjectOnPlane(ab, ac);
                 if (pole.magnitude < .03f) pole = fallbackPole;
                 pole.Normalize();
@@ -51,7 +56,7 @@ namespace WayHome
         Quaternion gripR, gripL; Vector3 handR, handL;
         float phase, crouchNow, aimNow, walk, turn, flinch, recoil, seed, moveYaw;
         Vector3 lastPosition; float lastYaw;
-        Vector2 flinchDirection;
+        Vector2 flinchDirection, eyes; float attention;     // 고개를 돌린 각도(좌우, 위아래)와 눈길을 준 정도
         bool dead;
 
         public void Flinch() { flinch = 1f; flinchDirection = Random.insideUnitCircle; }
@@ -60,11 +65,15 @@ namespace WayHome
         void Awake()
         {
             var t = transform;
-            jHips = new Joint(hips, t); jSpine = new Joint(spine, t); jTorso = new Joint(torso, t); jNeck = new Joint(neck, t); jHead = new Joint(head, t); jGun = new Joint(gun, t);
+            jHips = new Joint(hips, t); jSpine = new Joint(spine, t); jTorso = new Joint(torso, t); jNeck = new Joint(neck, t); jHead = new Joint(head, t);
             cArmR = new Chain(armR, t, ElbowR); cArmL = new Chain(armL, t, ElbowL); cLegR = new Chain(legR, t, Vector3.forward); cLegL = new Chain(legL, t, Vector3.forward);
-            Quaternion g = Quaternion.Inverse(jGun.rest);
-            handR = g * (cArmR.c.restPosition - jGun.restPosition); handL = g * (cArmL.c.restPosition - jGun.restPosition);
-            gripR = g * cArmR.c.rest; gripL = g * cArmL.c.rest;
+            if (!unarmed)
+            {
+                jGun = new Joint(gun, t);
+                Quaternion g = Quaternion.Inverse(jGun.rest);
+                handR = g * (cArmR.c.restPosition - jGun.restPosition); handL = g * (cArmL.c.restPosition - jGun.restPosition);
+                gripR = g * cArmR.c.rest; gripL = g * cArmL.c.rest;
+            }
             seed = Random.value * 100f; phase = Random.value;
             lastPosition = t.position; lastYaw = t.eulerAngles.y;
         }
@@ -94,6 +103,10 @@ namespace WayHome
             turn = Mathf.MoveTowards(turn, speed < .3f ? Mathf.Clamp01(yawRate / 90f) : 0f, dt / .2f);
             flinch = Mathf.MoveTowards(flinch, 0f, dt / .35f); recoil = Mathf.MoveTowards(recoil, 0f, dt / .09f);
 
+            Vector2 seen = eyes; bool sees = gaze != null && Toward(gaze.position, out seen);
+            eyes = attention > 0f ? Vector2.Lerp(eyes, seen, 1f - Mathf.Exp(-9f * dt)) : seen;
+            attention = Mathf.MoveTowards(attention, sees ? 1f : 0f, dt / .45f);
+
             float run = Mathf.InverseLerp(1.4f, 4.2f, speed), cycle = Mathf.Lerp(1.25f, 2.5f, run);
             phase = Mathf.Repeat(phase + (speed / cycle + turn * 1.3f * (1f - walk)) * dt, 1f);
             Pose(Mathf.SmoothStep(0, 1, crouchNow), Mathf.SmoothStep(0, 1, aimNow), run, cycle);
@@ -120,7 +133,17 @@ namespace WayHome
             // ---- 머리: 겨눌 때는 조준선에 눈을 맞추고, 평소에는 고개를 세우고 두리번거린다
             float glance = (Mathf.PerlinNoise(time * .23f, seed) - .5f) * 110f * lookAround;
             Quaternion look = Quaternion.Euler(Mathf.Lerp(-7f + lean * .15f, share + 1f, aim), Mathf.Lerp(glance, 0f, aim), Mathf.Lerp(-5f, 1.5f, aim));
+            if (attention > 0f)     // 누군가를 볼 때는 고개를 기울이지 않고 눈을 맞춘다. 아주 조금씩 움직여야 살아 있어 보인다
+                look = Quaternion.Slerp(look, Quaternion.Euler(eyes.y + Mathf.Sin(time * 1.3f) * .9f, eyes.x + Mathf.Sin(time * .83f) * 1.3f, Mathf.Sin(time * .47f) * 1.6f), Mathf.SmoothStep(0, 1, attention) * (1f - aim));
             Turn(jNeck, Quaternion.Slerp(chest, look, .5f)); Turn(jHead, look);
+
+            if (unarmed)
+            {
+                float swing = Mathf.Cos(phase * Mathf.PI * 2f) * Mathf.Lerp(17f, 40f, run) * walk;      // 팔은 반대쪽 발과 함께 나간다
+                Hang(cArmR, -swing, 1f, run * walk, breath); Hang(cArmL, swing, -1f, run * walk, breath);
+                Leg(cLegR, phase, low, 0f, run, cycle, true); Leg(cLegL, Mathf.Repeat(phase + .5f, 1f), low, 0f, run, cycle, false);
+                return;
+            }
 
             // ---- 총: 개머리판이 어깨에 닿은 채로 회전한다
             Quaternion ready = Quaternion.Euler(38f + breath * .8f + bounce * 2f * walk, -30f + step * 5f * walk, 6f);
@@ -134,6 +157,19 @@ namespace WayHome
 
             // ---- 다리
             Leg(cLegR, phase, low, aim, run, cycle, true); Leg(cLegL, Mathf.Repeat(phase + .5f, 1f), low, aim, run, cycle, false);
+        }
+
+        /// 늘어뜨린 팔. swing은 앞으로 나가는 각도
+        void Hang(Chain arm, float swing, float side, float bend, float breath)
+        {
+            Quaternion q = Quaternion.Euler(-swing - 4f - 14f * bend, 0f, side * (8f + breath * .4f));
+            Vector3 from = InFigure(arm.a.bone.position), down = q * Vector3.down;
+            float reach = (arm.lengthA + arm.lengthB) * Mathf.Lerp(.978f - Mathf.Max(0f, swing) * .0012f, .80f, bend);
+            Vector3 elbow = q * new Vector3(side * .35f, 0f, -1f);
+            Reach(arm, from + down * reach, elbow, arm.c.rest);
+            // 손은 아래팔이 돌아간 만큼 함께 돈다
+            Vector3 lower = Quaternion.Inverse(transform.rotation) * (arm.c.bone.position - arm.b.bone.position);
+            arm.c.bone.rotation = transform.rotation * Quaternion.FromToRotation(arm.restLower, lower) * arm.c.rest;
         }
 
         void Leg(Chain leg, float p, float low, float aim, float run, float cycle, bool right)
@@ -156,6 +192,15 @@ namespace WayHome
             at = Vector3.Lerp(at, kneel, low * (1f - walk)); pitch = Mathf.Lerp(pitch, right ? 58f : 0f, low * (1f - walk));
             Vector3 knee = new Vector3(side * Mathf.Lerp(.12f, .22f, low), right ? -.25f * low : 0f, 1f);
             Reach(leg, at, knee, Quaternion.Euler(pitch, toe, 0) * leg.c.rest);
+        }
+
+        /// 고개를 돌려 볼 수 있는 각도. 등 뒤에 있는 것은 보지 못한다
+        bool Toward(Vector3 target, out Vector2 angles)
+        {
+            Vector3 to = Quaternion.Inverse(transform.rotation) * (target - head.position) + Vector3.down * .09f;      // 눈은 목뼈 끝보다 조금 위에 있다
+            float yaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, pitch = -Mathf.Atan2(to.y, new Vector2(to.x, to.z).magnitude) * Mathf.Rad2Deg;
+            angles = new Vector2(Mathf.Clamp(yaw, -65f, 65f), Mathf.Clamp(pitch, -25f, 30f));
+            return Mathf.Abs(yaw) < 110f;
         }
 
         Vector3 InFigure(Vector3 world) => transform.InverseTransformPoint(world);

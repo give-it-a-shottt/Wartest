@@ -40,6 +40,15 @@ namespace WayHome
         int patrolIndex, roundsLeft, bursts;
 
         PlayerRig Player => PlayerRig.Instance;
+        bool blind;
+
+        /// <summary>플레이어를 놓치고 순찰로 돌아간다. 그 뒤로는 찾지 않는다.</summary>
+        public void LoseTrack()
+        {
+            blind = true; seesPlayer = false;
+            if (State == EnemyState.Dead) return;
+            ShooterLimit.Release(this); figure.crouch = 0; Calm();
+        }
 
         void Awake()
         {
@@ -106,7 +115,7 @@ namespace WayHome
             Vector3 target = Player.EyePosition;
             Vector3 to = target - eyes.position;
             distance = to.magnitude;
-            if (Player.health.IsDead || distance > viewDistance * (Player.phone.LightOn ? 1.3f : 1f)) return false;
+            if (blind || Player.health.IsDead || distance > viewDistance * (Player.phone.LightOn ? 1.3f : 1f)) return false;
             float angle = State == EnemyState.Combat ? 170f : viewAngle;
             if (distance > 1.6f && Vector3.Angle(Flat(transform.forward), Flat(to)) > angle * .5f) return false;
             return !Physics.Linecast(eyes.position, target, Layers.WorldMask, QueryTriggerInteraction.Ignore)
@@ -115,7 +124,7 @@ namespace WayHome
 
         void OnNoise(Vector3 position, float radius)
         {
-            if (State == EnemyState.Dead || agent == null || (position - transform.position).sqrMagnitude > radius * radius) return;
+            if (blind || State == EnemyState.Dead || agent == null || (position - transform.position).sqrMagnitude > radius * radius) return;
             if (State == EnemyState.Combat) { if (!seesPlayer && radius > 20f) lastKnown = position; return; }
             // 소리로는 대강의 위치만 안다
             Vector2 blur = Random.insideUnitCircle * Mathf.Clamp(radius * .08f, .5f, 4f);
