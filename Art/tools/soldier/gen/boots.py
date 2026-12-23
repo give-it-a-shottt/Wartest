@@ -1,0 +1,6 @@
+"""군화 한 짝씩 원화의 자리와 크기에 맞춘다 → out/boots_fit.npz"""
+from align import *; from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+u, f = load("boots_1"); k = (FLOOR - 2055) * PX / (u[:, 1].max() - u[:, 1].min()); u[:, 1] = (u[:, 1] - u[:, 1].min()) * k; a = alpha("F")[2110:2368]; b = alpha("B")[2110:2368]; side = (u[f].mean(1)[:, 0] > .03); V, F, n = [], [], 0; bad = 0
+for s, m in ((1, side), (-1, ~side)):
+    ids, inv = np.unique(f[m], return_inverse=True); q = u[ids].copy(); g = inv.reshape(-1, 3); low = q[:, 1] < (FLOOR - 2110) * PX; xs = np.nonzero(a[:, :768].any(0) if s > 0 else a[:, 768:].any(0))[0] + (0 if s > 0 else 768); x0, x1 = sorted((-(xs[0] - 768) * PX, -(xs[-1] - 768) * PX)); z0, z1 = (-.117, .170) if s > 0 else (-.123, .164); lo, hi = (np.percentile(q[low], c, axis=0) for c in (.1, 99.9)); print(s, "배율 x %.3f y %.3f z %.3f" % ((x1 - x0) / (hi[0] - lo[0]), k, (z1 - z0) / (hi[2] - lo[2])), "x", round(x0, 3), round(x1, 3)); q[:, 0] = x0 + (q[:, 0] - lo[0]) * (x1 - x0) / (hi[0] - lo[0]); q[:, 2] = z0 + (q[:, 2] - lo[2]) * (z1 - z0) / (hi[2] - lo[2]); V.append(q); F.append(g + n); n += len(q)
+v, f = np.concatenate(V), np.concatenate(F); np.savez_compressed("out/boots_fit.npz", v=v.astype(np.float32), f=f)

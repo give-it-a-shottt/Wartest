@@ -1,0 +1,3 @@
+from soldier import *
+def make(name, v, f, mat="body"):
+    me = bpy.data.meshes.new(name); me.vertices.add(len(v)); me.vertices.foreach_set("co", np.stack([-v[:, 0], -v[:, 2], v[:, 1]], 1).astype(np.float32).ravel()); f = np.asarray(f); k = f.shape[1]; me.loops.add(f.size); me.loops.foreach_set("vertex_index", f.ravel().astype(np.int32)); me.polygons.add(len(f)); me.polygons.foreach_set("loop_start", np.arange(0, f.size, k, dtype=np.int32)); me.update(calc_edges=True); bad = me.validate(); assert not bad or len(f) > 200000, (name, '겹친 면', len(f) - len(me.polygons)); o = link(bpy.data.objects.new(name, me)); me.materials.append(slot(mat)); me.shade_smooth(); return o

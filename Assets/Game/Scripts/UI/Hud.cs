@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace WayHome
 {
-    /// <summary>화면 표시. 체력과 탄약 숫자는 일부러 보여 주지 않는다.</summary>
+    /// <summary>화면 표시. 체력, 탄창, 레이더는 StatusHud가 그린다.</summary>
     public class Hud : MonoBehaviour
     {
         [NoAutoStaticsCleanup] static Hud I;
@@ -16,12 +16,13 @@ namespace WayHome
         static readonly Color Paper = new Color(.93f, .91f, .85f);
         const string Controls =
             "이동 WASD   달리기 Shift   앉기 Ctrl\n사격 왼쪽 버튼   조준 오른쪽 버튼\n재장전 R 짧게   탄창 확인 R 길게\n" +
-            "휴대폰 Tab   손전등 F\n줍기 E   붕대 H\n일시정지 Esc   도움말 F1";
+            "휴대폰 Tab   손전등 F\n줍기 E   붕대 H\n일시정지 Esc   도움말 F1   화면 정보 F2";
 
         RectTransform[] cross;
         Image hitMark, vignette, black, barBack, bar;
         Text prompt, speech, card, help, big, small, notice;
         CanvasGroup crossGroup;
+        public StatusHud Status { get; private set; }
         float speechUntil, hitUntil, hurt, spread, noticeUntil;
         bool helpOpen = true;
         float helpUntil = 14f;
@@ -61,12 +62,13 @@ namespace WayHome
             barBack = UiKit.Box(t, "진행 바탕", Mid, new Vector2(0, -130), new Vector2(260, 6), new Color(0, 0, 0, .5f));
             bar = UiKit.Box(barBack.transform, "진행", new Vector2(0, .5f), Vector2.zero, new Vector2(0, 6), Paper);
             speech = UiKit.Shadowed(UiKit.Label(t, "말", new Vector2(.5f, 0), new Vector2(0, 130), new Vector2(1300, 90), 32, TextAnchor.LowerCenter, Paper));
-            notice = UiKit.Shadowed(UiKit.Label(t, "알림", new Vector2(1, 0), new Vector2(-50, 60), new Vector2(620, 80), 24, TextAnchor.LowerRight, Paper));
-            card = UiKit.Shadowed(UiKit.Label(t, "시작 카드", new Vector2(0, 0), new Vector2(80, 90), new Vector2(900, 130), 40, TextAnchor.LowerLeft, Paper));
+            notice = UiKit.Shadowed(UiKit.Label(t, "알림", Vector2.one, new Vector2(-50, -294), new Vector2(620, 80), 24, TextAnchor.UpperRight, Paper));
+            card = UiKit.Shadowed(UiKit.Label(t, "시작 카드", new Vector2(0, 0), new Vector2(60, 150), new Vector2(900, 130), 40, TextAnchor.LowerLeft, Paper));
             card.text = startCard;
             help = UiKit.Shadowed(UiKit.Label(t, "도움말", new Vector2(0, 1), new Vector2(50, -50), new Vector2(800, 260), 23, TextAnchor.UpperLeft, Paper));
             help.text = Controls;
 
+            Status = StatusHud.Create(t, rig);
             black = UiKit.Fill(t, "암전", new Color(.02f, .02f, .025f, 0));
             big = UiKit.Label(t, "큰 글", Mid, new Vector2(0, 170), new Vector2(1400, 90), 54, TextAnchor.MiddleCenter, Paper);
             small = UiKit.Label(t, "작은 글", Mid, new Vector2(0, -60), new Vector2(1200, 420), 28, TextAnchor.MiddleCenter, Paper);
@@ -98,7 +100,7 @@ namespace WayHome
             crossGroup.alpha = playing && !weapon.Lowered && weapon.Current == Weapon.State.Ready ? 1f - weapon.Aim01 : 0f;
             hitMark.enabled = playing && Time.time < hitUntil;
 
-            // 체력은 테두리로만
+            // 다칠수록 화면 가장자리가 붉어진다
             hurt = Mathf.MoveTowards(hurt, 0f, Time.deltaTime * 1.3f);
             float missing = 1f - rig.health.Current / rig.health.Max;
             float pulse = missing > .6f ? Mathf.Sin(Time.time * 5f) * .08f : 0f;

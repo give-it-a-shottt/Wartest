@@ -13,11 +13,11 @@ namespace WayHome
 
         [System.NonSerialized] public Vector2 move, look;
         [System.NonSerialized] public bool fire, fireDown, aim, sprint, crouch, reload;
-        [System.NonSerialized] public bool phoneDown, lightDown, interactDown, bandageDown, pauseDown, restartDown, helpDown;
+        [System.NonSerialized] public bool phoneDown, lightDown, interactDown, bandageDown, pauseDown, restartDown, helpDown, hudDown;
 
         bool swallowFire;
         InputActionMap map;
-        InputAction aMove, aMouse, aStick, aFire, aAim, aSprint, aCrouch, aReload, aPhone, aLight, aInteract, aBandage, aPause, aRestart, aHelp;
+        InputAction aMove, aMouse, aStick, aFire, aAim, aSprint, aCrouch, aReload, aPhone, aLight, aInteract, aBandage, aPause, aRestart, aHelp, aHud;
 
         void Awake()
         {
@@ -40,6 +40,7 @@ namespace WayHome
             aPause = Button("Pause", "<Keyboard>/escape", "<Gamepad>/start");
             aRestart = Button("Restart", "<Keyboard>/backspace", "<Gamepad>/buttonNorth");
             aHelp = Button("Help", "<Keyboard>/f1", "<Gamepad>/dpad/left");
+            aHud = Button("Status", "<Keyboard>/f2", "<Gamepad>/dpad/right");
         }
 
         InputAction Button(string name, string key, string pad)
@@ -64,6 +65,7 @@ namespace WayHome
             phoneDown = aPhone.WasPressedThisFrame(); lightDown = aLight.WasPressedThisFrame();
             interactDown = aInteract.WasPressedThisFrame(); bandageDown = aBandage.WasPressedThisFrame();
             pauseDown = aPause.WasPressedThisFrame(); restartDown = aRestart.WasPressedThisFrame(); helpDown = aHelp.WasPressedThisFrame();
+            hudDown = aHud.WasPressedThisFrame();
         }
 
         /// <summary>메뉴를 닫은 클릭이 그대로 발사로 이어지지 않게, 버튼을 뗄 때까지 무시한다.</summary>

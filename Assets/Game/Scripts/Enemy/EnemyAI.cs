@@ -24,6 +24,8 @@ namespace WayHome
         public Health Health { get; private set; }
         /// <summary>의심 정도. 1이 되면 발각.</summary>
         public float Suspicion { get; private set; }
+        /// <summary>마지막으로 총을 쏜 시각. 총소리가 나면 레이더에 잡힌다.</summary>
+        public float LastFired { get; private set; } = -999f;
         [NoAutoStaticsCleanup] public static readonly List<EnemyAI> All = new List<EnemyAI>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -281,6 +283,7 @@ namespace WayHome
 
         void FireRound()
         {
+            LastFired = Time.time;
             Vector3 origin = muzzle.position, chest = Player.ChestPosition;
             Vector3 aim = (chest - origin).normalized;
             bool hit = Random.value < spec.accuracy;

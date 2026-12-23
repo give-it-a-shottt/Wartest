@@ -1,0 +1,3 @@
+import numpy as np; L = np.load("out/low.npz"); v, f = L["v"], L["f"]; e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1); u, c = np.unique(e, axis=0, return_counts=True); print("열린 모서리", (c == 1).sum(), "세 면 이상", (c > 2).sum()); b = u[c == 1]; print(v[b].mean(1)[:40].round(3)); t = v[f]; n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); a = np.linalg.norm(n, axis=1); n = -n / a[:, None]; top = t.mean(1)[:, 1] > 1.775; print("꼭대기 면 방향", n[top, 1].min().round(2), top.sum()); w = v[f][top]; print(np.c_[w.mean(1)[n[top, 1] < .5], n[top][n[top, 1] < .5]].round(3))
+from collections import Counter
+d = np.load("out/whole.npz"); vv = d["v"]; k = (vv[:, 1] > 1.775); print("정밀 꼭대기 점", k.sum(), vv[k].max(0))

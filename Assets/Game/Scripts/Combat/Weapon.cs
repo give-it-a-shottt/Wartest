@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace WayHome
 {
-    /// <summary>플레이어 소총. 남은 탄약은 숫자로 보여 주지 않고 탄창 확인으로만 알려 준다.</summary>
+    /// <summary>플레이어 소총. 화면 정보를 끄면(F2) 남은 탄약은 탄창 확인으로만 알 수 있다.</summary>
     public class Weapon : MonoBehaviour
     {
         public enum State { Ready, Reloading, Checking }

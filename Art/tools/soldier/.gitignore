@@ -1,0 +1,18 @@
+# 다시 만들 수 있는 결과는 보관하지 않는다
+/art/
+/pv/*
+!/pv/cache/
+/rgba4/F_head.png
+/gen/*.log
+__pycache__/
+/gen/out/*
+!/gen/out/fit.npz
+!/gen/out/torso_fit.npz
+!/gen/out/bust_fit.npz
+!/gen/out/head_fit.npz
+!/gen/out/head_face.npz
+!/gen/out/boots_fit.npz
+!/gen/out/handR.npz
+!/gen/out/handL.npz
+!/gen/out/joints_A.npz
+!/gen/out/marks.npz

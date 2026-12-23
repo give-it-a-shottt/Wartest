@@ -255,6 +255,49 @@ namespace WayHome.Tests
         }
 
         [UnityTest]
+        public IEnumerator 화면_정보가_체력과_탄약을_따라간다()
+        {
+            FreezeEnemies();
+            var status = Object.FindObjectsByType<StatusHud>(FindObjectsInactive.Exclude).Single();
+            status.Show(true);
+            rig.weapon.AddRounds(45);
+            for (int i = 0; i < 6; i++) { rig.weapon.Fire(); yield return null; }
+            rig.health.Apply(new DamageInfo { amount = 36 });
+            yield return null; yield return null;
+            StringAssert.Contains(">24<", status.RoundsText);
+            StringAssert.Contains("/ 45", status.RoundsText);
+            Assert.AreEqual("64", status.HealthText);
+            rig.weapon.TryReload();
+            yield return new WaitForSeconds(2.8f);
+            StringAssert.Contains(">30<", status.RoundsText);
+            StringAssert.Contains("/ 39", status.RoundsText);
+        }
+
+        [UnityTest]
+        public IEnumerator 레이더에는_본_적만_나오고_잠시_뒤_사라진다()
+        {
+            var e = Stage(new Vector3(-20, .05f, 56), new Vector3(-20, 0, 72));
+            e.viewDistance = 0f; e.patrolPoints = null; e.enabled = true;   // 눈먼 적을 가만히 세워 둔다
+            var status = Object.FindObjectsByType<StatusHud>(FindObjectsInactive.Exclude).Single();
+            rig.controller.LookAt(new Vector3(-20, 1.5f, 40));   // 등을 돌린다
+            yield return new WaitForSeconds(.4f);
+            Assert.IsFalse(status.Knows(e), "보지 않은 적이 레이더에 나옴");
+            rig.controller.LookAt(e.eyes.position);
+            yield return new WaitForSeconds(.4f);
+            Assert.IsTrue(status.Knows(e), "보고 있는 적이 레이더에 없음");
+            rig.controller.LookAt(new Vector3(-20, 1.5f, 40));
+            yield return new WaitForSeconds(2f);
+            Assert.IsTrue(status.Knows(e), "본 적을 너무 빨리 잊음");
+            yield return new WaitForSeconds(2.6f);
+            Assert.IsFalse(status.Knows(e), "사라져야 할 적이 남아 있음");
+            rig.controller.LookAt(e.eyes.position);
+            yield return new WaitForSeconds(.4f);
+            e.Health.Apply(new DamageInfo { amount = 999, direction = Vector3.forward });
+            yield return new WaitForSeconds(.3f);
+            Assert.IsFalse(status.Knows(e), "쓰러진 적이 레이더에 남음");
+        }
+
+        [UnityTest]
         public IEnumerator 키보드와_마우스가_조작에_연결된다()
         {
             var settings = InputSystem.settings;
