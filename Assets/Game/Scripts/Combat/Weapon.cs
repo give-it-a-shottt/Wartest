@@ -1,0 +1,180 @@
+using System;
+using UnityEngine;
+
+namespace WayHome
+{
+    /// <summary>플레이어 소총. 남은 탄약은 숫자로 보여 주지 않고 탄창 확인으로만 알려 준다.</summary>
+    public class Weapon : MonoBehaviour
+    {
+        public enum State { Ready, Reloading, Checking }
+
+        public GameBalance balance;
+        public PlayerRig rig;
+        public Transform muzzle;
+
+        public State Current { get; private set; }
+        public int RoundsInMagazine { get; private set; }
+        public int Reserve { get; private set; }
+        public int TotalRounds => RoundsInMagazine + Reserve;
+        public float StateProgress => stateLength <= 0f ? 0f : Mathf.Clamp01((Time.time - stateStart) / stateLength);
+        public float Aim01 { get; private set; }
+        public WeaponSpec Spec => balance.oldRifle;
+
+        /// <summary>휴대폰, 붕대, 달리기 때문에 총을 내린 상태.</summary>
+        public bool Lowered => rig.phone.IsOpen || rig.vitals.IsBandaging || rig.controller.IsSprinting;
+
+        public event Action Fired;
+        public event Action<bool> HitEnemy;   // true = 머리
+        public event Action<string> MagazineChecked;
+
+        float nextShot, stateStart, stateLength, reloadHeldSince = -1f;
+        bool magazineSwapped;
+
+        void Awake() => RoundsInMagazine = Spec.magazineSize;
+
+        void Update()
+        {
+            if (!rig.CanAct) { reloadHeldSince = -1f; return; }
+            var input = rig.inputs;
+
+            UpdateState();
+            bool aiming = input.aim && !Lowered && Current == State.Ready;
+            Aim01 = Mathf.MoveTowards(Aim01, aiming ? 1f : 0f, Time.deltaTime / 0.16f);
+            HandleReloadKey(input);
+
+            if (Lowered || Current != State.Ready) return;
+            if (RoundsInMagazine == 0)
+            {
+                if (input.fireDown) SoundBank.Play2D(SoundId.DryFire, .7f);
+                return;
+            }
+            if (input.fire && Time.time >= nextShot) Fire();
+        }
+
+        // R을 짧게 누르면 재장전, 길게 누르면 탄창 확인
+        void HandleReloadKey(PlayerInputs input)
+        {
+            if (Current != State.Ready || Lowered) { reloadHeldSince = -1f; return; }
+            if (input.reload)
+            {
+                if (reloadHeldSince < 0f) reloadHeldSince = Time.time;
+                else if (reloadHeldSince > 0f && Time.time - reloadHeldSince >= 0.35f) { reloadHeldSince = -1f; TryCheckMagazine(); }
+            }
+            else if (reloadHeldSince >= 0f) { reloadHeldSince = -1f; TryReload(); }
+        }
+
+        void UpdateState()
+        {
+            if (Current == State.Ready) return;
+            if (Current == State.Reloading && !magazineSwapped && StateProgress >= 0.7f)
+            {
+                magazineSwapped = true;
+                int moved = Mathf.Min(Spec.magazineSize - RoundsInMagazine, Reserve);
+                RoundsInMagazine += moved;
+                Reserve -= moved;
+                SoundBank.Play2D(SoundId.MagazineIn, .8f);
+            }
+            if (StateProgress >= 1f)
+            {
+                if (Current == State.Checking) MagazineChecked?.Invoke(DescribeAmmo());
+                Current = State.Ready;
+            }
+        }
+
+        public bool TryReload()
+        {
+            if (Current != State.Ready || Reserve <= 0 || RoundsInMagazine >= Spec.magazineSize) return false;
+            Begin(State.Reloading, Spec.reloadSeconds);
+            magazineSwapped = false;
+            SoundBank.Play2D(SoundId.MagazineOut, .8f);
+            return true;
+        }
+
+        public bool TryCheckMagazine()
+        {
+            if (Current != State.Ready) return false;
+            Begin(State.Checking, Spec.checkSeconds);
+            SoundBank.Play2D(SoundId.MagazineOut, .5f);
+            return true;
+        }
+
+        void Begin(State state, float seconds) { Current = state; stateStart = Time.time; stateLength = seconds; }
+
+        public bool Fire()
+        {
+            if (Current != State.Ready || RoundsInMagazine <= 0) return false;
+            nextShot = Time.time + 60f / Spec.roundsPerMinute;
+            RoundsInMagazine--;
+
+            var cam = rig.controller.cam.transform;
+            float spread = Mathf.Lerp(Spec.hipSpread, Spec.aimSpread, Aim01);
+            if (rig.controller.IsMoving) spread *= 1.4f;
+            Vector2 offset = UnityEngine.Random.insideUnitCircle * spread;
+            Vector3 direction = Quaternion.AngleAxis(offset.x, cam.up) * Quaternion.AngleAxis(offset.y, cam.right) * cam.forward;
+
+            Vector3 end = cam.position + direction * Spec.range;
+            bool hitEnemy = false, head = false;
+            if (Physics.Raycast(cam.position, direction, out var hit, Spec.range, Layers.PlayerShotMask, QueryTriggerInteraction.Ignore))
+            {
+                end = hit.point;
+                var zone = hit.collider.GetComponent<HitZone>();
+                if (zone != null && !zone.owner.IsDead)
+                {
+                    hitEnemy = true;
+                    head = zone.isHead;
+                    zone.owner.Apply(new DamageInfo
+                    {
+                        amount = Spec.bodyDamage * (head ? Spec.headMultiplier : 1f), headshot = head,
+                        point = hit.point, direction = direction, sourcePosition = cam.position
+                    });
+                    Fx.Blood(hit.point, hit.normal);
+                    SoundBank.Play2D(head ? SoundId.HitHead : SoundId.HitBody, .55f);
+                }
+                else
+                {
+                    Fx.Impact(hit.point, hit.normal);
+                    SoundBank.PlayAt(SoundId.Impact, hit.point, .6f);
+                    hit.collider.GetComponentInParent<RangeTarget>()?.Hit();
+                    Noise.Emit(hit.point, 6f);
+                }
+            }
+
+            Fx.MuzzleFlash(muzzle.position, muzzle.forward);
+            Fx.Tracer(muzzle.position, end);
+            Fx.Shell(cam.position + cam.right * .16f - cam.up * .1f + cam.forward * .3f, cam.right);
+            SoundBank.Play2D(SoundId.PlayerShot, .9f);
+            Noise.Emit(rig.transform.position, 45f);
+
+            float steady = Mathf.Lerp(1f, .72f, Aim01) * (rig.controller.IsCrouching ? .8f : 1f);
+            rig.controller.AddRecoil(Spec.recoilPitch * steady, UnityEngine.Random.Range(-1f, 1f) * Spec.recoilYaw * steady);
+
+            Telemetry.Shot(hitEnemy, head);
+            Fired?.Invoke();
+            if (hitEnemy) HitEnemy?.Invoke(head);
+            return true;
+        }
+
+        /// <returns>실제로 주운 양</returns>
+        public int AddRounds(int amount)
+        {
+            int taken = Mathf.Clamp(amount, 0, Mathf.Max(0, balance.maxCarriedRounds - TotalRounds));
+            Reserve += taken;
+            return taken;
+        }
+
+        public string DescribeAmmo()
+        {
+            float ratio = RoundsInMagazine / (float)Spec.magazineSize;
+            string mag = RoundsInMagazine == 0 ? "비었다"
+                : RoundsInMagazine <= 5 ? "몇 발 안 남았다"
+                : ratio < .35f ? "얼마 없다"
+                : ratio < .65f ? "절반쯤 남았다"
+                : ratio < .95f ? "꽤 남았다" : "가득 찼다";
+            string reserve = Reserve == 0 ? "여분은 없다"
+                : Reserve < 10 ? "여분은 한 줌뿐이다"
+                : Reserve < Spec.magazineSize ? "여분은 한 탄창이 안 된다"
+                : $"여분은 {Reserve / Spec.magazineSize}탄창쯤 된다";
+            return $"탄창이 {mag}. {reserve}.";
+        }
+    }
+}

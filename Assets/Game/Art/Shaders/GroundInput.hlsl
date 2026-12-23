@@ -1,0 +1,63 @@
+#include "Common.hlsl"
+TEXTURE2D(_BaseMap); TEXTURE2D(_DirtNormal); TEXTURE2D(_DirtMask);
+TEXTURE2D(_GrassMap); TEXTURE2D(_GrassNormal); TEXTURE2D(_GrassMask);
+TEXTURE2D(_RoadMap); TEXTURE2D(_RoadNormal); TEXTURE2D(_RoadMask);
+TEXTURE2D(_Control);
+SAMPLER(sampler_BaseMap); SAMPLER(sampler_Control);
+CBUFFER_START(UnityPerMaterial)
+    float4 _BaseMap_ST;
+    float4 _Area, _Meters;
+    half _Cull;
+CBUFFER_END
+
+float3 Displace(float3 p, float2 uv) { return p; }
+void Cut(Varyings i) { }
+
+void Surface(Varyings i, bool front, out Skin s)
+{
+    float2 xz = i.positionWS.xz;
+    float2 at = (xz - _Area.xy) / _Area.zw;
+    // 가파른 비탈에서 무늬가 늘어지지 않게 높이만큼 더 나아간다
+    float2 slope = i.normalWS.xz; float steep = length(slope);
+    xz -= slope / max(steep, .001) * i.positionWS.y * smoothstep(.15, .45, steep);
+    float2 a = xz / _Meters.x, b = xz / _Meters.y, r = xz / _Meters.z;
+    // 땅의 종류는 위에서 내려다본 지도라서 가파른 벽에서는 아래로 흘러내린 듯 늘어진다. 벽을 따라 경계를 흩뜨린다
+    float cliff = smoothstep(.45, .75, steep);
+    float2 face = float2(dot(i.positionWS.xz, float2(-slope.y, slope.x) / max(steep, .001)), i.positionWS.y);
+    at += (float2(SAMPLE_TEXTURE2D(_DirtMask, sampler_BaseMap, face * .19).b, SAMPLE_TEXTURE2D(_DirtMask, sampler_BaseMap, face * .43 + .3).b) - .5) * 4.5 * cliff / _Area.zw;
+    half4 k = SAMPLE_TEXTURE2D(_Control, sampler_Control, at);
+    k.a *= 1 - cliff;
+    half4 dm = SAMPLE_TEXTURE2D(_DirtMask, sampler_BaseMap, a), gm = SAMPLE_TEXTURE2D(_GrassMask, sampler_BaseMap, b), rm = SAMPLE_TEXTURE2D(_RoadMask, sampler_BaseMap, r);
+    half4 big = SAMPLE_TEXTURE2D(_DirtMask, sampler_BaseMap, xz * .021), mid = SAMPLE_TEXTURE2D(_GrassMask, sampler_BaseMap, xz * .083);
+
+    // 높이가 높은 재질이 위로 드러나게 섞는다
+    half3 w = half3((1 - k.r) * (1 - k.g), k.r * (1 - k.g), k.g) + 1e-3;
+    half3 h = half3(dm.b, gm.b * .9 + .1, rm.b * .5 + .35) * .55 + w;
+    half top = max(h.x, max(h.y, h.z)) - .22;
+    w = max(h - top, 0) * step(.004, w); w /= dot(w, 1);
+
+    half3 dirt = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, a).rgb;
+    half3 grass = SAMPLE_TEXTURE2D(_GrassMap, sampler_BaseMap, b).rgb;
+    half3 road = SAMPLE_TEXTURE2D(_RoadMap, sampler_BaseMap, r).rgb;
+    half away = saturate(distance(i.positionWS, _WorldSpaceCameraPos) / 45);
+    dirt = lerp(dirt, SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, a * .27 + .4).rgb, .25 + .35 * away);
+    grass = lerp(grass, SAMPLE_TEXTURE2D(_GrassMap, sampler_BaseMap, b * .23 + .2).rgb, .3 + .4 * away) * lerp(half3(.82, .85, .8), half3(1.5, 1.32, 1.02), mid.b);
+    half3 albedo = (dirt * w.x + grass * w.y + road * w.z) * (.72 + .56 * big.b);
+    half smoothness = dm.a * w.x + gm.a * w.y + rm.a * w.z;
+    half height = dm.b * w.x + gm.b * w.y + (rm.b * .6 + .25) * w.z;
+    half ao = dm.g * w.x + gm.g * w.y + rm.g * w.z;
+    half3 n = ReadNormal(SAMPLE_TEXTURE2D(_DirtNormal, sampler_BaseMap, a), 1) * w.x + ReadNormal(SAMPLE_TEXTURE2D(_GrassNormal, sampler_BaseMap, b), .9) * w.y + ReadNormal(SAMPLE_TEXTURE2D(_RoadNormal, sampler_BaseMap, r), 1) * w.z;
+
+    albedo *= 1 - .84 * k.b * saturate(.55 + big.b);
+    // 젖으면 어두워지고, 많이 젖은 낮은 곳에는 물이 고인다
+    half wet = k.a;
+    half puddle = smoothstep(.02, .16, wet * 1.12 - height * .75 - .14);
+    albedo *= lerp(1, .46, saturate(wet * 1.3)); albedo = lerp(albedo, half3(.030, .025, .018), puddle * .8);
+    smoothness = lerp(lerp(smoothness, .55, saturate(wet)), .97, puddle);
+    n = lerp(n, half3(0, 0, 1), puddle * .97);
+
+    float3 up = i.normalWS;
+    float3 t = normalize(float3(1, 0, 0) - up * up.x), bt = normalize(float3(0, 0, 1) - up * up.z);
+    s.normalWS = normalize(n.x * t + n.y * bt + n.z * up);
+    s.albedo = albedo; s.metallic = 0; s.smoothness = smoothness; s.occlusion = lerp(ao, 1, puddle); s.alpha = 1; s.emission = 0;
+}

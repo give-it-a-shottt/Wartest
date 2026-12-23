@@ -1,0 +1,1 @@
+{ "name": "WayHome", "rootNamespace": "WayHome", "references": ["Unity.InputSystem", "UnityEngine.UI"], "autoReferenced": true }

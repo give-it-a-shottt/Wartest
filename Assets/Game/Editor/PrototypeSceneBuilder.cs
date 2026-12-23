@@ -1,0 +1,638 @@
+using Unity.Scripting.LifecycleManagement;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace WayHome.EditorTools
+{
+    /// <summary>
+    /// 1단계 프로토타입 장면(미션 1의 회색 상자 맵)을 코드로 만든다.
+    /// 메뉴: The Way Home > 프로토타입 장면 다시 만들기. 장면을 손으로 고친 내용은 사라진다.
+    /// </summary>
+    public static class PrototypeSceneBuilder
+    {
+        const string Root = "Assets/Game";
+        public const string ScenePath = Root + "/Scenes/Prototype.unity";
+
+        [NoAutoStaticsCleanup] static readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
+        [NoAutoStaticsCleanup] static Transform level;
+
+        [MenuItem("The Way Home/바로 플레이 %#p", priority = 0)]
+        static void PlayNow()
+        {
+            if (EditorApplication.isPlaying || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            EditorSceneManager.OpenScene(ScenePath);
+            EditorApplication.isPaused = false;   // 일시정지 버튼이 켜져 있으면 첫 화면에서 멈춘다
+            EditorApplication.ExecuteMenuItem("Window/General/Game");
+            EditorApplication.EnterPlaymode();
+        }
+
+        /// 에디터를 켰을 때 Unity 기본 빈 장면이 열려 있으면 게임 장면으로 바꾼다. 한 번 켤 때 한 번만 한다.
+        [InitializeOnLoadMethod]
+        static void OpenOnFirstLoad()
+        {
+            const string key = "wayhome.openedPrototype";
+            if (Application.isBatchMode || SessionState.GetBool(key, false)) return;
+            SessionState.SetBool(key, true);
+            EditorApplication.delayCall += ReplaceSampleScene;
+        }
+
+        static void ReplaceSampleScene()
+        {
+            var scene = EditorSceneManager.GetActiveScene();
+            if (EditorApplication.isPlayingOrWillChangePlaymode || EditorSceneManager.sceneCount > 1 || scene.isDirty
+                || scene.path != "Assets/Scenes/SampleScene.unity" || !File.Exists(ScenePath)) return;
+            EditorSceneManager.OpenScene(ScenePath);
+            EditorApplication.isPaused = false;
+        }
+
+        [MenuItem("The Way Home/프로토타입 장면 다시 만들기", priority = 40)]
+        static void BuildFromMenu()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            if (File.Exists(ScenePath) && !EditorUtility.DisplayDialog("프로토타입 장면", "Prototype 장면을 새로 만듭니다. 이 장면을 손으로 고친 내용은 사라집니다.", "새로 만들기", "취소")) return;
+            Build();
+        }
+
+        [MenuItem("The Way Home/프로토타입 장면 열기", priority = 20)]
+        static void Open()
+        {
+            if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) EditorSceneManager.OpenScene(ScenePath);
+        }
+
+        [MenuItem("The Way Home/플레이 기록 폴더 열기", priority = 21)]
+        static void OpenLogs() { Directory.CreateDirectory(Telemetry.Folder); EditorUtility.RevealInFinder(Telemetry.Folder); }
+
+        public static void Build()
+        {
+            foreach (var d in new[] { "Scenes", "Materials", "Balance" }) Directory.CreateDirectory($"{Root}/{d}");
+            AssetDatabase.Refresh();
+            materials.Clear();
+            SceneArt.Begin();
+
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var balance = LoadOrCreate<GameBalance>($"{Root}/Balance/GameBalance.asset");
+
+            var systems = new GameObject("시스템");
+            systems.AddComponent<RuntimeNavMesh>();
+            var fx = systems.AddComponent<Fx>();
+            fx.particleMaterial = Sprite("입자");
+            fx.softMaterial = SceneArt.Particle("입자 먼지", "Fx_Smoke", 0, 0, .25f);
+            fx.flashMaterial = SceneArt.Particle("입자 화염", "Fx_Flash", 14f, .8f, 0);
+            fx.shellMaterial = Mat("탄피", new Color(.50f, .36f, .14f), .85f, .45f);
+            fx.ammoMaterial = Mat("탄약", new Color(.78f, .6f, .2f), .3f, .4f, new Color(.22f, .15f, .03f));
+            systems.AddComponent<SoundBank>();
+
+            level = new GameObject("맵").transform;
+            BuildEnvironment();
+            BuildGround();
+            BuildRange();
+            BuildBarracks();
+            BuildYard();
+            BuildGateAndHill();
+
+            var rig = BuildPlayer(balance);
+            var goal = new GameObject("도착 지점").transform;
+            goal.position = new Vector3(0, 1.5f, 106);
+            var goalBox = goal.gameObject.AddComponent<BoxCollider>();
+            goalBox.isTrigger = true; goalBox.size = new Vector3(64, 4, 5);
+            goal.gameObject.AddComponent<StoryTrigger>().isGoal = true;
+
+            Trigger("독백: 사격장 출구", new Vector3(10, 1.5f, 20), new Vector3(4, 3, 6), "오른쪽은 막사, 그 너머가 정문이다. 발소리를 줄이자.", default);
+            Trigger("메시지: 연병장", new Vector3(0, 1.5f, 51), new Vector3(64, 3, 2), null,
+                new PhoneMessage { sender = "지은", time = "18:52", body = "오빠 뉴스 봤어?? 전화가 안 돼. 이거 보면 답장해." });
+            Trigger("독백: 배수로", new Vector3(-28, 1.5f, 40), new Vector3(7, 3, 2), "이쪽 담은 낮다. 숙이고 가면 안 보일 것이다.", default);
+
+            var session = systems.AddComponent<GameSession>();
+            session.rig = rig;
+            session.openingMessage = new PhoneMessage { sender = "엄마", time = "18:41", body = "훈련 잘 받고 있니. 밥은 먹었고?" };
+
+            var hud = new GameObject("화면 표시").AddComponent<Hud>();
+            hud.rig = rig;
+            hud.interactor = rig.GetComponent<PlayerInteractor>();
+            rig.GetComponentInChildren<PhoneView>().destination = goal;
+
+            // 사격 연습이 끝나고 사격장을 나서는 순간 전쟁이 시작된다
+            var enemies = BuildEnemies(balance);
+            Trigger("개전: 동쪽 출구", new Vector3(6, 1.5f, 20), new Vector3(3, 3, 7), null, default).activate = enemies;
+            Trigger("개전: 무너진 서벽", new Vector3(-11, 1.5f, 25.4f), new Vector3(3, 3, 5), "포격이다. 서쪽 벽이 무너졌다.", default).activate = enemies;
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            if (System.Environment.GetEnvironmentVariable("WAYHOME_NO_BAKE") == null && !SceneArt.Bake(ScenePath)) Debug.LogError("빛 굽기에 실패했습니다.");
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"프로토타입 장면을 만들었습니다: {ScenePath}");
+        }
+
+        // ---------------------------------------------------------------- 환경
+        // 하늘 그림(Art/blender/sky.py)에 그려진 해의 방향과 같아야 한다
+        static readonly Vector3 SunAngles = new Vector3(11f, 104f, 0);
+
+        static void BuildEnvironment()
+        {
+            var sky = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Root}/Art/Textures/DuskSky.exr");
+            var skybox = Asset("노을 하늘", "Skybox/Panoramic");
+            skybox.SetTexture("_MainTex", sky); skybox.SetFloat("_Exposure", 1f); skybox.SetFloat("_Rotation", 0); skybox.SetColor("_Tint", new Color(.5f, .5f, .5f, .5f));
+            EditorUtility.SetDirty(skybox);
+            RenderSettings.skybox = skybox;
+            RenderSettings.ambientMode = AmbientMode.Skybox;
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogDensity = .0062f;
+            RenderSettings.fogColor = new Color(.36f, .315f, .27f).gamma;
+
+            var sun = new GameObject("저녁 해").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.color = new Color(1f, .67f, .36f).gamma;
+            sun.intensity = 2.7f;
+            sun.shadows = LightShadows.Soft; sun.shadowStrength = 1;
+            sun.lightmapBakeType = LightmapBakeType.Mixed;
+            sun.transform.rotation = Quaternion.Euler(SunAngles);
+            RenderSettings.sun = sun;
+
+            var war = new GameObject("먼 포격");
+            war.transform.position = new Vector3(0, 10, 60);
+            var blast = new GameObject("섬광").AddComponent<Light>();
+            blast.transform.SetParent(war.transform);
+            blast.type = LightType.Directional; blast.color = new Color(1f, .62f, .38f); blast.intensity = 0;
+            war.AddComponent<DistantWar>().sky = blast;
+
+            string path = $"{Root}/Balance/PrototypeLook.asset";
+            AssetDatabase.DeleteAsset(path);
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, path);
+            var tone = profile.Add<Tonemapping>(true); tone.mode.value = TonemappingMode.ACES;
+            var color = profile.Add<ColorAdjustments>(true); color.postExposure.value = .8f; color.contrast.value = 2f; color.saturation.value = -14f;
+            var bloom = profile.Add<Bloom>(true); bloom.intensity.value = .35f; bloom.threshold.value = 1.1f; bloom.scatter.value = .72f;
+            var vig = profile.Add<Vignette>(true); vig.intensity.value = .26f; vig.smoothness.value = .45f;
+            var white = profile.Add<WhiteBalance>(true); white.temperature.value = 9f; white.tint.value = 2f;
+            var grain = profile.Add<FilmGrain>(true); grain.type.value = FilmGrainLookup.Medium1; grain.intensity.value = .22f; grain.response.value = .8f;
+            foreach (var c in profile.components) AssetDatabase.AddObjectToAsset(c, profile);
+            EditorUtility.SetDirty(profile);
+            var volume = new GameObject("화면 색감").AddComponent<Volume>();
+            volume.isGlobal = true; volume.priority = 10; volume.sharedProfile = profile;
+            SceneArt.Probes(level);
+        }
+
+        static void BuildGround()
+        {
+            SceneArt.Nature(level);
+            Solid("땅", new Vector3(0, -.5f, 52), new Vector3(72, 1, 150));
+            SceneArt.Wall("서쪽 담", level, new Vector3(-32, 0, -10), new Vector3(-32, 0, 90), 3, .4f, "Block", true);
+            SceneArt.Wall("동쪽 담", level, new Vector3(32, 0, -10), new Vector3(32, 0, 90), 3, .4f, "Block", true);
+            SceneArt.Wall("남쪽 담", level, new Vector3(-32, 0, -10), new Vector3(32, 0, -10), 3, .4f, "Block", true);
+            foreach (float z in new[] { -4f, 22f, 48f, 74f })
+            {
+                SceneArt.Place("Pole", level, new Vector3(30.6f, 0, z), 0);
+                Post("전봇대 판정", new Vector3(30.6f, 2, z), .16f, 4);
+            }
+        }
+
+        static void BuildRange()
+        {
+            SceneArt.Place("RangeShed", level, new Vector3(-2, 0, 0)); SceneArt.Place("RangeNumbers", level, new Vector3(-2, 0, 0));
+            Solid("사대", new Vector3(-3.25f, .5f, 3), new Vector3(15.5f, 1, .7f));
+            foreach (float x in new[] { -11.5f, -4f, 3.5f }) { Solid("사대 기둥", new Vector3(x, 1.5f, 3.2f), new Vector3(.2f, 3, .2f)); Solid("사대 뒷기둥", new Vector3(x, 1.5f, -3.2f), new Vector3(.15f, 3, .15f)); }
+            // 서쪽 벽은 포격으로 한 칸 뚫려 있다: 싸우지 않고 지나갈 길
+            SceneArt.Wall("사격장 서벽", level, new Vector3(-12, 0, -6.5f), new Vector3(-12, 0, 23.5f), 2.6f, .3f, "Block", false, 3.75f);
+            SceneArt.Wall("사격장 서벽 끝", level, new Vector3(-12, 0, 27), new Vector3(-12, 0, 32), 2.6f, .3f, "Block", false, 5);
+            SceneArt.Place("RubbleA", level, new Vector3(-13.6f, -.02f, 24.6f), 24);
+            SceneArt.Place("RubbleB", level, new Vector3(-11.6f, -.10f, 25.6f), 95);
+            Solid("무너진 벽", new Vector3(-13.6f, .18f, 24.6f), new Vector3(2, .36f, 1.2f), 24);
+            SceneArt.Wall("사격장 동벽", level, new Vector3(8, 0, -6), new Vector3(8, 0, 17), 2.6f, .3f, "Block", false, 3.85f);
+            SceneArt.Wall("사격장 동벽 끝", level, new Vector3(8, 0, 22), new Vector3(8, 0, 32), 2.6f, .3f, "Block", false, 5);
+            Solid("흙 둔덕", new Vector3(-2, 1.6f, 32), new Vector3(20, 3.2f, 3));
+            Solid("흙 둔덕 위", new Vector3(-2, 3.4f, 32.4f), new Vector3(18, 1.2f, 2));
+
+            foreach (var p in new[] { new Vector3(-6, 0, 13), new Vector3(0, 0, 13), new Vector3(-9, 0, 20), new Vector3(-2, 0, 20), new Vector3(-5, 0, 28), new Vector3(3, 0, 28) })
+            {
+                var t = new GameObject("표적").transform;
+                t.SetParent(level); t.position = p;
+                var plate = new GameObject("판").transform;
+                plate.SetParent(t, false);
+                SceneArt.Place("Target", plate, Vector3.zero, 0, 1, false);
+                SceneArt.Solid("몸", plate, new Vector3(0, .95f, 0), new Vector3(.5f, .8f, .05f));
+                SceneArt.Solid("머리", plate, new Vector3(0, 1.48f, 0), new Vector3(.24f, .3f, .05f));
+                t.gameObject.AddComponent<RangeTarget>().plate = plate;
+            }
+            Crate(new Vector3(7.2f, 0, -1.5f));
+        }
+
+        static void BuildBarracks()
+        {
+            // 들어갈 수 있는 막사: x 14~26, z 26~46. 보이는 것은 모델, 부딪히는 것은 상자다.
+            Vector3 c = new Vector3(20, 0, 36);
+            SceneArt.Place("Barracks", level, c);
+            Solid("막사 남벽 좌", c + new Vector3(-3.6f, 1.5f, -10), new Vector3(4.8f, 3, .3f));
+            Solid("막사 남벽 우", c + new Vector3(3.6f, 1.5f, -10), new Vector3(4.8f, 3, .3f));
+            Solid("막사 북벽 좌", c + new Vector3(-3.6f, 1.5f, 10), new Vector3(4.8f, 3, .3f));
+            Solid("막사 북벽 우", c + new Vector3(3.6f, 1.5f, 10), new Vector3(4.8f, 3, .3f));
+            foreach (float z in new[] { -10f, 10f }) Solid("문 위", c + new Vector3(0, 2.65f, z), new Vector3(2.4f, .7f, .3f));
+            foreach (int side in new[] { -1, 1 })
+            {
+                Solid("창 아래", c + new Vector3(6 * side, .55f, 0), new Vector3(.3f, 1.1f, 20));
+                Solid("창 위", c + new Vector3(6 * side, 2.6f, 0), new Vector3(.3f, .8f, 20));
+                for (int i = 0; i <= 5; i++) Solid("창 사이", c + new Vector3(6 * side, 1.65f, -9.2f + i * 3.68f), new Vector3(.3f, 1.1f, 1.6f));
+            }
+            Solid("막사 지붕", c + Vector3.up * 3.1f, new Vector3(13, .25f, 21));
+            for (int i = 0; i < 4; i++)
+                foreach (int side in new[] { -1, 1 })
+                {
+                    Vector3 p = c + new Vector3(4.6f * side, 0, -7f + i * 4.2f);
+                    SceneArt.Place("Bed", level, p, side > 0 ? 0 : 180);
+                    SceneArt.Place("Locker", level, p + new Vector3(.75f * side, 0, 1.2f), side > 0 ? 0 : 180);
+                    Solid("철제 침대", p + Vector3.up * .3f, new Vector3(1.9f, .6f, .9f));
+                    Solid("관물대", p + new Vector3(.75f * side, .95f, 1.2f), new Vector3(.5f, 1.9f, .9f));
+                }
+
+            var bandage = Solid("붕대", c + new Vector3(-4.2f, .72f, -7f), new Vector3(.28f, .16f, .2f));
+            SceneArt.Place("Bandage", bandage.transform, Vector3.zero, 24, 1, false);
+            bandage.AddComponent<BandagePickup>();
+            var charger = Solid("보조 배터리", c + new Vector3(4.2f, .50f, 1.4f), new Vector3(.2f, .10f, .32f));
+            SceneArt.Place("PowerBank", charger.transform, Vector3.zero, -20, 1.25f, false);
+            charger.AddComponent<ChargePoint>();
+
+            var lamp = new GameObject("비상등").AddComponent<Light>();
+            lamp.transform.SetParent(level); lamp.transform.position = c + new Vector3(0, 2.62f, 2);
+            lamp.type = LightType.Point; lamp.color = new Color(1f, .78f, .55f); lamp.range = 13; lamp.shadows = LightShadows.Soft;
+            var f = lamp.gameObject.AddComponent<Flicker>(); f.baseIntensity = 7; f.amount = .2f; f.speed = 4;
+
+            Sandbags(new Vector3(11, 0, 26), 2.6f, 0);
+            Sandbags(new Vector3(28.5f, 0, 25), 3f, 0);
+            Sandbags(new Vector3(11, 0, 46), 2.6f, 0);
+            Drums(new Vector3(27.5f, 0, 17));
+            CrateBox(new Vector3(24, 0, 20), 1.3f);
+            CrateBox(new Vector3(14.5f, 0, 14), 1.2f);
+
+            // 불타는 막사
+            SceneArt.Place("BarracksRuin", level, new Vector3(-17, 0, 42));
+            Solid("무너진 막사", new Vector3(-17, 1.4f, 42), new Vector3(14, 2.8f, 12));
+            Fire(new Vector3(-14, 1.9f, 39.5f));
+            Fire(new Vector3(-20, 1.9f, 44));
+        }
+
+        static void BuildYard()
+        {
+            // 정문까지 이어지는 낮은 담: 숙이면 가려진다
+            SceneArt.Wall("낮은 담 남쪽", level, new Vector3(-25, 0, 34), new Vector3(-25, 0, 50), 1.36f, .3f, "Block", false, 4);
+            SceneArt.Wall("낮은 담 가운데", level, new Vector3(-25, 0, 51), new Vector3(-25, 0, 69), 1.36f, .3f, "Block", false, 4.5f);
+            SceneArt.Wall("낮은 담 북쪽", level, new Vector3(-25, 0, 71.5f), new Vector3(-25, 0, 90.1f), 1.36f, .3f, "Block", false, 4.65f);
+            CrateBox(new Vector3(-23.6f, 0, 70.2f), 1.5f);
+
+            Truck(new Vector3(-9, 0, 64), 18);
+            Truck(new Vector3(17, 0, 80), -65);
+            Sandbags(new Vector3(4, 0, 57), 3.4f, 0);
+            Sandbags(new Vector3(-15, 0, 58), 3f, 12);
+            Sandbags(new Vector3(15, 0, 64), 3f, -10);
+            Sandbags(new Vector3(-2, 0, 72), 3.2f, 5);
+            Sandbags(new Vector3(9, 0, 72), 2.8f, 0);
+            Sandbags(new Vector3(-14, 0, 75), 3f, -8);
+            Sandbags(new Vector3(24, 0, 70), 3f, 15);
+            Sandbags(new Vector3(-7, 0, 84), 3f, 0);
+            CrateBox(new Vector3(1, 0, 63), 1.35f);
+            CrateBox(new Vector3(2.3f, 0, 63.4f), 1.1f);
+            CrateBox(new Vector3(22, 0, 58), 1.35f);
+            Drums(new Vector3(-6, 0, 77));
+            Drums(new Vector3(12, 0, 60));
+        }
+
+        static void BuildGateAndHill()
+        {
+            SceneArt.Wall("정문 담 동쪽", level, new Vector3(4, 0, 90), new Vector3(32, 0, 90), 3, .4f, "Block", true);
+            SceneArt.Wall("정문 담 서쪽", level, new Vector3(-26.5f, 0, 90), new Vector3(-4, 0, 90), 3, .4f, "Block", true);
+            SceneArt.Wall("담 끝", level, new Vector3(-32, 0, 90), new Vector3(-30.4f, 0, 90), 3, .4f, "Block");
+            foreach (int s in new[] { -1, 1 })
+            {
+                SceneArt.Block("정문 기둥", level, new Vector3(4.2f * s, 1.8f, 90), new Vector3(.8f, 3.6f, .8f), "Concrete", true, .03f);
+                SceneArt.Block("기둥 머리", level, new Vector3(4.2f * s, 3.66f, 90), new Vector3(.96f, .14f, .96f), "Concrete", false, .02f);
+                SceneArt.Place("Gate", level, new Vector3(3.78f * s, 0, 89.9f), 90 - 6 * s);
+                Solid("철문 판정", new Vector3(3.78f * s, 1.1f, 88.1f), new Vector3(.1f, 2.2f, 3.6f), 0);
+            }
+            SceneArt.Place("Guardpost", level, new Vector3(7.5f, 0, 86.5f));
+            Solid("초소", new Vector3(7.5f, 1.3f, 86.5f), new Vector3(2.4f, 2.6f, 2.4f));
+            Sandbags(new Vector3(0, 0, 86.5f), 3f, 0);
+
+            foreach (int s in new[] { -1, 1 }) Solid("산길 경계", new Vector3(33 * s, 2, 104), new Vector3(2, 4, 28));
+            Solid("산비탈", new Vector3(0, 3, 119), new Vector3(68, 10, 10), 0, -28);
+        }
+
+        // ---------------------------------------------------------------- 소품
+        static void Sandbags(Vector3 p, float width, float yaw)
+        {
+            var root = new GameObject("모래주머니").transform;
+            root.SetParent(level); root.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0));
+            var hit = root.gameObject.AddComponent<BoxCollider>();
+            hit.center = Vector3.up * .65f; hit.size = new Vector3(width, 1.3f, .7f);
+            var model = SceneArt.Place((int)(Mathf.Abs(p.x) + p.z) % 2 == 0 ? "SandbagA" : "SandbagB", root, Vector3.zero, (int)p.z % 2 * 180);
+            root.localScale = new Vector3(width / 3f, 1, 1); hit.size = new Vector3(3, 1.3f, .7f);
+        }
+
+        static void CrateBox(Vector3 p, float size)
+        {
+            float yaw = p.x * 13 % 30;
+            Solid("나무 상자", p + Vector3.up * size * .5f, Vector3.one * size, yaw);
+            SceneArt.Place("Crate", level, p, yaw, size);
+        }
+
+        static void Crate(Vector3 p)
+        {
+            var go = Solid("탄약 상자", p + Vector3.up * .25f, new Vector3(.8f, .5f, .5f));
+            SceneArt.Place("AmmoCrate", go.transform, Vector3.down * .25f);
+            go.AddComponent<AmmoCrate>();
+        }
+
+        static void Drums(Vector3 p)
+        {
+            foreach (var o in new[] { Vector3.zero, new Vector3(.75f, 0, .1f), new Vector3(.35f, 0, .7f) })
+            {
+                SceneArt.Place("Drum", level, p + o, (p.x + o.x) * 97 % 360);
+                Post("드럼통", p + o + Vector3.up * .62f, .33f, 1.24f);
+            }
+        }
+
+        static void Truck(Vector3 p, float yaw)
+        {
+            var t = new GameObject("군용 트럭").transform;
+            t.SetParent(level); t.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0));
+            SceneArt.Place("Truck", t, Vector3.zero);
+            SceneArt.Solid("차체", t, new Vector3(0, .85f, 0), new Vector3(2.2f, .35f, 6.6f));
+            SceneArt.Solid("운전석", t, new Vector3(0, 1.75f, 2.2f), new Vector3(2.2f, 1.5f, 1.7f));
+            SceneArt.Solid("앞부분", t, new Vector3(0, 1.3f, 3.4f), new Vector3(1.8f, .8f, 1));
+            SceneArt.Solid("적재함", t, new Vector3(0, 2f, -1.1f), new Vector3(2.3f, 1.9f, 4.4f));
+            foreach (float z in new[] { 2.6f, -.9f, -2.3f })
+                foreach (int s in new[] { -1, 1 }) SceneArt.Solid("바퀴", t, new Vector3(1.02f * s, .48f, z), new Vector3(.34f, .96f, .96f));
+        }
+
+        static GameObject Solid(string name, Vector3 position, Vector3 size, float yaw = 0, float pitch = 0) => SceneArt.Solid(name, level, position, size, yaw, pitch);
+
+        static void Post(string name, Vector3 position, float radius, float height)
+        {
+            var c = new GameObject(name).AddComponent<CapsuleCollider>();
+            c.transform.SetParent(level); c.transform.position = position; c.radius = radius; c.height = height;
+        }
+
+        static void Fire(Vector3 p)
+        {
+            var root = new GameObject("불").transform;
+            root.SetParent(level); root.position = p;
+            var light = new GameObject("불빛").AddComponent<Light>();
+            light.transform.SetParent(root, false); light.transform.localPosition = Vector3.up * 1.2f;
+            light.type = LightType.Point; light.color = new Color(1f, .5f, .2f); light.range = 9;
+            light.gameObject.AddComponent<Flicker>().baseIntensity = 22;
+
+            // 불길: 서 있는 그림 몇 장이 엇갈려 타오른다
+            var fire = Particles(root, "불길", SceneArt.Particle("입자 불길", "Fx_Fire", 5.5f, .55f, .35f), 8, true);
+            var m = fire.main; m.startLifetime = new ParticleSystem.MinMaxCurve(2.4f, 3.4f); m.startSize = new ParticleSystem.MinMaxCurve(1.6f, 3.1f); m.startSpeed = 0; m.startColor = Color.white; m.flipRotation = 0;
+            var e = fire.emission; e.rateOverTime = 3.2f;
+            var sh = fire.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(2.2f, .1f, 1.4f);
+            var r = fire.GetComponent<ParticleSystemRenderer>(); r.renderMode = ParticleSystemRenderMode.VerticalBillboard; r.pivot = new Vector3(0, .44f, 0); r.flip = new Vector3(.5f, 0, 0);
+            Fade(fire, .18f, .72f, 1f);
+
+            // 연기: 피어오르며 커지고 바람에 밀린다
+            var smoke = Particles(root, "연기", SceneArt.Particle("입자 연기", "Fx_Smoke", 0, 0, 1.2f), 8, false);
+            m = smoke.main; m.startLifetime = new ParticleSystem.MinMaxCurve(11f, 15f); m.startSize = new ParticleSystem.MinMaxCurve(6f, 9f); m.startSpeed = new ParticleSystem.MinMaxCurve(1.5f, 2.3f); m.startRotation = new ParticleSystem.MinMaxCurve(-.5f, .5f);
+            m.startColor = new ParticleSystem.MinMaxGradient(new Color(.040f, .037f, .035f, .80f), new Color(.075f, .070f, .066f, .70f)); m.maxParticles = 120;
+            e = smoke.emission; e.rateOverTime = 4.2f;
+            sh = smoke.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 7; sh.radius = .8f; sh.rotation = new Vector3(-90, 0, 0); sh.position = Vector3.up * 1.3f;
+            Grow(smoke, .26f, 1.35f); Fade(smoke, .06f, .45f, 1f);
+            var wind = smoke.velocityOverLifetime; wind.enabled = true; wind.space = ParticleSystemSimulationSpace.World; wind.x = new ParticleSystem.MinMaxCurve(1, AnimationCurve.EaseInOut(0, .1f, 1, 1.9f)); wind.y = new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0, 0, 1, .4f)); wind.z = new ParticleSystem.MinMaxCurve(1, AnimationCurve.EaseInOut(0, 0, 1, .7f));
+            var spin = smoke.rotationOverLifetime; spin.enabled = true; spin.z = new ParticleSystem.MinMaxCurve(-.10f, .10f);
+
+            // 불티
+            var ember = Particles(root, "불티", SceneArt.Particle("입자 불티", "Fx_Flash", 9f, 1, 0), 0, false);
+            m = ember.main; m.startLifetime = new ParticleSystem.MinMaxCurve(1.5f, 4f); m.startSize = new ParticleSystem.MinMaxCurve(.02f, .05f); m.startSpeed = new ParticleSystem.MinMaxCurve(1f, 2.6f); m.startColor = new Color(1f, .55f, .22f); m.gravityModifier = -.03f;
+            e = ember.emission; e.rateOverTime = 9;
+            sh = ember.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 20; sh.radius = .9f; sh.rotation = new Vector3(-90, 0, 0);
+            var noise = ember.noise; noise.enabled = true; noise.strength = .8f; noise.frequency = .7f;
+            Fade(ember, .05f, .6f, 1f);
+        }
+
+        /// frames: 한 변의 그림 수(0이면 한 장만 쓴다). loop: 아무 그림에서나 시작한다
+        static ParticleSystem Particles(Transform parent, string name, Material material, int frames, bool loop)
+        {
+            var ps = new GameObject(name).AddComponent<ParticleSystem>();
+            ps.transform.SetParent(parent, false);
+            var m = ps.main; m.prewarm = true; m.loop = true; m.simulationSpace = ParticleSystemSimulationSpace.World; m.duration = 5;
+            var r = ps.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = material; r.shadowCastingMode = ShadowCastingMode.Off; r.maxParticleSize = 5; r.sortMode = ParticleSystemSortMode.OldestInFront;
+            Fx.Animate(ps, frames == 0 ? 2 : frames, frames != 0, loop);
+            return ps;
+        }
+
+        static void Fade(ParticleSystem ps, float rise, float fall, float top)
+        {
+            var c = ps.colorOverLifetime; c.enabled = true; var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(top, rise), new GradientAlphaKey(top, fall), new GradientAlphaKey(0, 1) });
+            c.color = g;
+        }
+
+        static void Grow(ParticleSystem ps, float from, float to)
+        {
+            var s = ps.sizeOverLifetime; s.enabled = true; s.size = new ParticleSystem.MinMaxCurve(1, new AnimationCurve(new Keyframe(0, from, 0, 2.2f), new Keyframe(1, to, .5f, 0)));
+        }
+
+        static StoryTrigger Trigger(string name, Vector3 p, Vector3 size, string thought, PhoneMessage message)
+        {
+            var go = new GameObject(name);
+            go.transform.position = p;
+            var box = go.AddComponent<BoxCollider>(); box.isTrigger = true; box.size = size;
+            var t = go.AddComponent<StoryTrigger>(); t.thought = thought; t.message = message;
+            return t;
+        }
+
+        // ---------------------------------------------------------------- 인물
+        static PlayerRig BuildPlayer(GameBalance balance)
+        {
+            var go = new GameObject("플레이어") { layer = Layers.Player };
+            go.transform.position = new Vector3(0, .05f, -2);
+            var body = go.AddComponent<CharacterController>();
+            body.height = 1.8f; body.radius = .32f; body.center = Vector3.up * .9f; body.stepOffset = .38f; body.skinWidth = .04f;
+
+            var rig = go.AddComponent<PlayerRig>();
+            rig.inputs = go.AddComponent<PlayerInputs>();
+            rig.health = go.AddComponent<Health>();
+            rig.vitals = go.AddComponent<PlayerVitals>(); rig.vitals.rig = rig; rig.vitals.balance = balance;
+            rig.controller = go.AddComponent<PlayerController>(); rig.controller.rig = rig;
+            go.AddComponent<PlayerInteractor>().rig = rig;
+
+            var cam = new GameObject("카메라") { tag = "MainCamera" }.AddComponent<Camera>();
+            cam.transform.SetParent(go.transform, false); cam.transform.localPosition = Vector3.up * 1.66f;
+            cam.nearClipPlane = .02f; cam.farClipPlane = 420; cam.fieldOfView = 62;
+            cam.clearFlags = CameraClearFlags.Skybox;
+            cam.gameObject.AddComponent<AudioListener>();
+            var extra = cam.gameObject.AddComponent<UniversalAdditionalCameraData>();
+            extra.renderPostProcessing = true; extra.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            rig.controller.cam = cam;
+
+            var lamp = new GameObject("손전등").AddComponent<Light>();
+            lamp.transform.SetParent(cam.transform, false); lamp.transform.localPosition = new Vector3(-.15f, -.12f, .1f);
+            lamp.type = LightType.Spot; lamp.spotAngle = 58; lamp.innerSpotAngle = 22; lamp.range = 30; lamp.intensity = 90;
+            lamp.color = new Color(.88f, .94f, 1f); lamp.shadows = LightShadows.Soft; lamp.enabled = false;
+            rig.phone = go.AddComponent<Phone>(); rig.phone.rig = rig; rig.phone.balance = balance; rig.phone.flashlight = lamp;
+
+            rig.weapon = go.AddComponent<Weapon>(); rig.weapon.rig = rig; rig.weapon.balance = balance;
+            BuildRifleView(cam.transform, rig);
+            BuildPhoneView(cam.transform, rig);
+            return rig;
+        }
+
+        static void BuildRifleView(Transform cam, PlayerRig rig)
+        {
+            var root = new GameObject("소총").transform;
+            root.SetParent(cam, false); root.localPosition = new Vector3(.17f, -.2f, .36f);
+            // 모델의 원점은 총열 중심선과 몸통 앞면이 만나는 곳, 앞이 +z
+            var gun = SceneArt.Place("Rifle", root, Vector3.zero, 0, 1, false);
+            Transform mag = null;
+            foreach (var r in gun.GetComponentsInChildren<MeshRenderer>())
+            {
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                if (r.name == "Magazine") mag = r.transform;
+            }
+            var muzzle = new GameObject("총구").transform;
+            muzzle.SetParent(root, false); muzzle.localPosition = new Vector3(0, 0, .55f);
+            rig.weapon.muzzle = muzzle;
+            var view = root.gameObject.AddComponent<WeaponView>();
+            view.rig = rig; view.weapon = rig.weapon; view.magazine = mag; view.leftArm = Arms(root, "ArmR", "ArmL")[1];
+        }
+
+        /// 1인칭 팔 모델에서 필요한 팔만 남긴다. 그림자는 만들지 않는다
+        static Transform[] Arms(Transform parent, params string[] keep)
+        {
+            var go = SceneArt.Place("Arms", parent, Vector3.zero, 0, 1, false);
+            var found = new Transform[keep.Length];
+            foreach (var r in go.GetComponentsInChildren<MeshRenderer>())
+            {
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                int i = System.Array.IndexOf(keep, r.name);
+                if (i >= 0) found[i] = r.transform; else r.gameObject.SetActive(false);
+            }
+            return found;
+        }
+
+        static void BuildPhoneView(Transform cam, PlayerRig rig)
+        {
+            var root = new GameObject("휴대폰").transform;
+            root.SetParent(cam, false); root.localPosition = new Vector3(-.1f, -.42f, .28f);
+            foreach (var r in SceneArt.Place("Phone", root, new Vector3(0, 0, .005f), 0, 1, false).GetComponentsInChildren<MeshRenderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
+            Arms(root, "ArmPhone");
+            var screen = new GameObject("화면 위치").transform;
+            screen.SetParent(root, false);
+            var view = root.gameObject.AddComponent<PhoneView>();
+            view.rig = rig; view.screenAnchor = screen;
+        }
+
+        static GameObject BuildEnemies(GameBalance balance)
+        {
+            var root = new GameObject("적").transform;
+            // 막사 옆 3명
+            Enemy(root, balance, EnemyKind.Rifleman, new Vector3(11, 0, 43), 0, new Vector3(11, 0, 44), new Vector3(11, 0, 31));
+            Enemy(root, balance, EnemyKind.Rifleman, new Vector3(20, 0, 43), 180, new Vector3(20, 0, 42), new Vector3(20, 0, 30));
+            Enemy(root, balance, EnemyKind.Rifleman, new Vector3(29, 0, 40), 180, new Vector3(29, 0, 44), new Vector3(29, 0, 29));
+            // 정문 앞 5명
+            Enemy(root, balance, EnemyKind.Rifleman, new Vector3(2, 0, 88), 180, new Vector3(3, 0, 88), new Vector3(-3, 0, 88));
+            Enemy(root, balance, EnemyKind.Rifleman, new Vector3(6, 0, 77), 200, new Vector3(6, 0, 78), new Vector3(13, 0, 70));
+            Enemy(root, balance, EnemyKind.Rifleman, new Vector3(-5, 0, 70), 170, new Vector3(-5, 0, 74), new Vector3(3, 0, 67));
+            Enemy(root, balance, EnemyKind.Rifleman, new Vector3(20, 0, 66), 190, new Vector3(20, 0, 66), new Vector3(20, 0, 74));
+            Enemy(root, balance, EnemyKind.Rifleman, new Vector3(-11, 0, 80), 160, new Vector3(-11, 0, 81), new Vector3(-10, 0, 87));
+            root.gameObject.SetActive(false);
+            return root.gameObject;
+        }
+
+        static void Enemy(Transform parent, GameBalance balance, EnemyKind kind, Vector3 position, float yaw, params Vector3[] patrol)
+        {
+            var root = new GameObject(balance.Get(kind).displayName) { layer = Layers.Enemy }.transform;
+            root.SetParent(parent); root.SetPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
+            var health = root.gameObject.AddComponent<Health>();
+
+            var figure = SceneArt.Place("Soldier", root, Vector3.zero, 0, 1, false).transform; figure.name = "몸";
+            var bones = new Dictionary<string, Transform>();
+            foreach (var t in figure.GetComponentsInChildren<Transform>()) { t.gameObject.layer = Layers.Enemy; bones[t.name] = t; }
+            Transform Bone(string n) => bones.TryGetValue(n, out var t) ? t : throw new System.Exception($"병사 모델에 뼈가 없다: {n}");
+            // 뼈의 축은 제각각이라, 몸과 같은 방향을 보는 칸을 따로 만들어 판정과 눈을 단다
+            Transform Node(Transform bone, string n, Vector3 at) { var t = new GameObject(n) { layer = Layers.Enemy }.transform; t.SetParent(bone, false); t.SetPositionAndRotation(figure.TransformPoint(at), figure.rotation); return t; }
+
+            var gun = SceneArt.Place("EnemyRifle", figure, new Vector3(.105f, 1.485f, .470f), 0, 1, false).transform; gun.name = "총";
+            foreach (var t in gun.GetComponentsInChildren<Transform>()) t.gameObject.layer = Layers.Enemy;
+            var muzzle = Node(gun, "총구", new Vector3(.105f, 1.485f, .470f + .43f));
+            var eyes = Node(Bone("Head"), "눈", new Vector3(.02f, 1.635f, .15f));
+
+            var anim = figure.gameObject.AddComponent<FigureAnimator>(); var doll = figure.gameObject.AddComponent<Ragdoll>();
+            anim.hips = doll.hips = Bone("Hips"); anim.spine = Bone("Spine"); anim.torso = doll.torso = Bone("Chest"); anim.neck = Bone("Neck"); anim.head = doll.head = Bone("Head"); anim.gun = doll.gun = gun; anim.ragdoll = doll;
+            FigureAnimator.Limb Limb(string a, string b, string c) => new FigureAnimator.Limb { upper = Bone(a), lower = Bone(b), end = Bone(c) };
+            anim.armR = Limb("UpperArmR", "ForearmR", "HandR"); anim.armL = Limb("UpperArmL", "ForearmL", "HandL"); anim.legR = Limb("ThighR", "ShinR", "FootR"); anim.legL = Limb("ThighL", "ShinL", "FootL");
+            (doll.upperArmR, doll.forearmR, doll.handR) = (anim.armR.upper, anim.armR.lower, anim.armR.end); (doll.upperArmL, doll.forearmL, doll.handL) = (anim.armL.upper, anim.armL.lower, anim.armL.end);
+            (doll.thighR, doll.shinR, doll.footR) = (anim.legR.upper, anim.legR.lower, anim.legR.end); (doll.thighL, doll.shinL, doll.footL) = (anim.legL.upper, anim.legL.lower, anim.legL.end);
+            // 쓰러진 뒤에도 땅속이 아니라 허리 높이에서 주변 빛을 읽는다
+            var lightAt = Node(root, "빛 기준", new Vector3(0, 1.1f, 0));
+            doll.skins = figure.GetComponentsInChildren<SkinnedMeshRenderer>();
+            foreach (var s in doll.skins) { var b = s.localBounds; b.Expand(1.2f); s.localBounds = b; s.skinnedMotionVectors = false; s.probeAnchor = lightAt; }
+
+            var headHit = Node(Bone("Head"), "머리 판정", new Vector3(.018f, 1.64f, .045f)).gameObject;
+            headHit.AddComponent<SphereCollider>().radius = .155f;
+            var zone = headHit.AddComponent<HitZone>(); zone.owner = health; zone.isHead = true;
+            var chestHit = Node(Bone("Chest"), "몸통 판정", new Vector3(0, 1.18f, .01f)).gameObject;
+            var box = chestHit.AddComponent<BoxCollider>(); box.size = new Vector3(.52f, .6f, .36f);
+            chestHit.AddComponent<HitZone>().owner = health;
+            foreach (var leg in new[] { anim.legR, anim.legL })
+                foreach (var (from, to, radius) in new[] { (leg.upper, leg.lower, .10f), (leg.lower, leg.end, .085f) })
+                {
+                    var hit = Node(from, "다리 판정", figure.InverseTransformPoint((from.position + to.position) * .5f)); hit.rotation = Quaternion.FromToRotation(Vector3.up, to.position - from.position);
+                    var c = hit.gameObject.AddComponent<CapsuleCollider>(); c.radius = radius; c.height = Vector3.Distance(from.position, to.position) + radius;
+                    hit.gameObject.AddComponent<HitZone>().owner = health;
+                }
+
+            var ai = root.gameObject.AddComponent<EnemyAI>();
+            ai.balance = balance; ai.kind = kind; ai.figure = anim; ai.eyes = eyes; ai.muzzle = muzzle; ai.patrolPoints = patrol;
+        }
+
+        // ---------------------------------------------------------------- 도구
+        static Transform Part(Transform parent, string name, Vector3 position, Vector3 size, Material material, bool collider, Vector3 euler = default, bool shadow = true)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.layer = parent.gameObject.layer;
+            if (!collider) Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = position; go.transform.localRotation = Quaternion.Euler(euler); go.transform.localScale = size;
+            var r = go.GetComponent<Renderer>();
+            r.sharedMaterial = material;
+            if (!shadow) r.shadowCastingMode = ShadowCastingMode.Off;
+            return go.transform;
+        }
+
+        static Material Mat(string name, Color color, float metallic = 0, float smoothness = .12f, Color emission = default)
+        {
+            if (materials.TryGetValue(name, out var m)) return m;
+            m = Asset(name, "Universal Render Pipeline/Lit");
+            m.SetColor("_BaseColor", color); m.SetFloat("_Metallic", metallic); m.SetFloat("_Smoothness", smoothness);
+            m.enableInstancing = true;
+            if (emission != default) { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", emission); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; }
+            EditorUtility.SetDirty(m);
+            return materials[name] = m;
+        }
+
+        static Material Sprite(string name) => materials.TryGetValue(name, out var m) ? m : materials[name] = Asset(name, "Sprites/Default");
+
+        static Material Asset(string name, string shader)
+        {
+            string path = $"{Root}/Materials/{name}.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m != null) return m;
+            m = new Material(Shader.Find(shader));
+            AssetDatabase.CreateAsset(m, path);
+            return m;
+        }
+
+        static T LoadOrCreate<T>(string path) where T : ScriptableObject
+        {
+            var a = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (a != null) return a;
+            a = ScriptableObject.CreateInstance<T>();
+            AssetDatabase.CreateAsset(a, path);
+            return a;
+        }
+    }
+}

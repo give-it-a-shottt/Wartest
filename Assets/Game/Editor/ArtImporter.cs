@@ -1,0 +1,55 @@
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+namespace WayHome.EditorTools
+{
+    /// <summary>Art 폴더에 들어온 텍스처와 모델의 불러오기 설정. Blender 스크립트가 만든 파일 이름 규칙을 따른다.</summary>
+    class ArtImporter : AssetPostprocessor
+    {
+        const string Root = "Assets/Game/Art/";
+        string Name => Path.GetFileNameWithoutExtension(assetPath);
+        bool Mine => assetPath.StartsWith(Root);
+        public override uint GetVersion() => 6;
+
+        void OnPreprocessTexture()
+        {
+            if (!Mine) return;
+            var t = (TextureImporter)assetImporter;
+            bool close = Name.StartsWith("Rifle") || Name.StartsWith("Arms");
+            t.maxTextureSize = close || Name is "DuskSky" or "Soldier" ? 4096 : 2048;
+            t.anisoLevel = 8;
+            t.textureCompression = TextureImporterCompression.CompressedHQ;
+            if (Name.EndsWith("_Normal")) { t.textureType = TextureImporterType.NormalMap; return; }
+            t.sRGBTexture = Name.EndsWith("_Color") || Name.StartsWith("Fx_");
+            if (Name.StartsWith("Fx_")) t.wrapMode = TextureWrapMode.Clamp;
+            t.alphaSource = TextureImporterAlphaSource.FromInput;
+            if (Name == "Ground_Control" || Name == "DuskSky") t.wrapModeV = TextureWrapMode.Clamp;
+            if (Name == "Ground_Control") t.wrapModeU = TextureWrapMode.Clamp;
+            if (Name == "DuskSky") { t.mipmapEnabled = false; t.anisoLevel = 1; }
+            if (Name == "Leaf_Color" || Name == "GrassCard_Color")
+            {
+                t.mipMapsPreserveCoverage = true; t.alphaTestReferenceValue = .42f; t.wrapMode = TextureWrapMode.Clamp;
+            }
+        }
+
+        void OnPreprocessModel()
+        {
+            if (!Mine) return;
+            var m = (ModelImporter)assetImporter;
+            bool rigged = Name == "Soldier";
+            m.importAnimation = false; m.importCameras = false; m.importLights = false; m.importVisibility = false; m.importBlendShapes = false;
+            m.animationType = ModelImporterAnimationType.None;
+            if (rigged) { m.animationType = ModelImporterAnimationType.Generic; m.avatarSetup = ModelImporterAvatarSetup.NoAvatar; m.optimizeGameObjects = false; }
+            m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.CalculateMikk;
+            m.isReadable = false;
+            m.generateSecondaryUV = !rigged && !NoLightmap(Name);
+            m.secondaryUVMarginMethod = ModelImporterSecondaryUVMarginMethod.Calculate;
+            m.secondaryUVMinLightmapResolution = 10; m.secondaryUVMinObjectScale = 1;
+        }
+
+        /// 빛을 굽지 않고 탐침으로 받는 모델과, 이미 겹치지 않는 UV가 있는 땅
+        internal static bool NoLightmap(string n) => n.StartsWith("Grass") || n.StartsWith("Pine") || n.StartsWith("Oak") || n.StartsWith("Ground") || n.StartsWith("Rifle") || n.StartsWith("Arms")
+            || n is "RangeNumbers" or "Magazine" or "Phone" or "Bandage" or "PowerBank" or "Wires" or "Coil" or "Stones" or "EnemyRifle" or "Target";
+    }
+}
