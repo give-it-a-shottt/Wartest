@@ -228,6 +228,8 @@ namespace WayHome.War
             }
         }
         void First(Phase p) { if (!Inside || seen >= 1) return; seen = 1; foreach (string t in p.entered) Tell(t, .4f); }
+        /// 촬영용: 시작이나 끝의 장면
+        internal (IEnumerator scene, System.Action then) Tale(bool end) => end ? (ClosingScene, Closed) : (OpeningScene, Opened);
         IEnumerator Finish() { var s = ClosingScene; if (s != null && Cinema.I != null) yield return Cinema.I.Show(s, Closed); GameSession.Instance.Complete(); }
 
         /// <summary>갈 곳에 있는 적의 수와 그 가운데 처음부터 지키던 수. 자동 시험이 적는다.</summary>

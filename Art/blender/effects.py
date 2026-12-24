@@ -69,7 +69,7 @@ def blast():
         if s % 3 == 2:
             i = s // 3; d = np.maximum(blur(D, 1), 0); t = np.maximum(blur(T, 1), 0); light = np.zeros_like(d); L = (-.45, .89)
             for j in range(1, 20): light += np.roll(d, (int(round(-L[1] * j * 2.6)), int(round(-L[0] * j * 2.6))), (0, 1)) * math.exp(-j / 12)
-            shade = np.clip(.25 + .75 * np.exp(-light * .16), 0, 1); hot = smoothstep(.10, .95, t); soot = np.stack([.040 * shade, .036 * shade, .032 * shade], -1); glow = np.stack([hot ** .8, .50 * hot ** 1.55, .16 * hot ** 2.6], -1)
+            shade = np.clip(.25 + .75 * np.exp(-light * .16), 0, 1); hot = smoothstep(.10, .95, t); soot = np.stack([.040 * shade, .036 * shade, .032 * shade], -1); glow = np.stack([hot ** .95, .53 * hot ** 1.15, .16 * hot ** 1.9], -1)  # 식어도 핏빛이 아니라 주황으로
             al = (1 - np.exp(-d * 3.4)) * smoothstep(N * .5 - 2, N * .5 - 26, r) * smoothstep(64, 34, np.float32(i)); out.append(np.concatenate([np.clip(soot + glow, 0, 1), np.clip(al, 0, 1)[..., None]], -1))
     return out
 

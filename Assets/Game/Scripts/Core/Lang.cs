@@ -71,7 +71,7 @@ namespace WayHome
             if (!Korean(s)) return s; string t = s.Trim(); if (t.Length != s.Length) { int i = s.IndexOf(t, StringComparison.Ordinal); return s.Substring(0, i) + Part(t) + s.Substring(i + t.Length); }
             if (table.TryGetValue(t, out var r)) return r; var m = who.Match(t); if (m.Success) return Part(m.Groups[1].Value) + ": " + Part(m.Groups[2].Value);
             if (t.IndexOf("  ", StringComparison.Ordinal) >= 0) { var b = new StringBuilder(); foreach (string p in gap.Split(t)) b.Append(Part(p)); return b.ToString(); }
-            foreach (var (find, give) in shapes) { var f = find.Match(t); if (!f.Success) continue; r = give; for (int i = 1; i < f.Groups.Count; i++) r = r.Replace("{" + (i - 1) + "}", Whole(f.Groups[i].Value)); return r; }
+            foreach (var (find, give) in shapes) { var f = find.Match(t); if (!f.Success) continue; r = give; for (int i = 1; i < f.Groups.Count; i++) r = r.Replace("{" + (i - 1) + "}", Whole(f.Groups[i].Value)); return r.Replace("the The ", "the ").Replace("The The ", "The "); }
             if (misses.Add(t) && missFile != null) System.IO.File.AppendAllText(missFile, t + "\n"); return t;
         }
 

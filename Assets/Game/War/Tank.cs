@@ -150,7 +150,7 @@ namespace WayHome.War
         void Die()
         {
             Dead = true; Threat = 0f; speed = 0f; if (engine != null) engine.Stop(); Vector3 p = transform.position; Fx.Explosion(p + Vector3.up * 1.6f, 1f, 1.25f); Battle.I.Boom(p, 1f, SoundId.Boom); Battle.I.Blast(p, 5f, -1); Battle.I.Harm(p, 7f, 60f); popped = 0f; popSpeed = transform.up * Random.Range(5.5f, 8.5f) + Random.insideUnitSphere * 1.4f; popTurn = new Vector3(Random.Range(-70f, 70f), Random.Range(-50f, 50f), Random.Range(-60f, 60f));
-            foreach (var r in GetComponentsInChildren<Renderer>(true)) if (System.Array.IndexOf(tracks, r) < 0) foreach (var m in r.materials) { m.SetColor("_BaseColor", new Color(.15f, .13f, .12f)); m.SetFloat("_Smoothness", .35f); } gunPitch = 7f; gun.localRotation = Quaternion.Euler(gunPitch, 0, 0);
+            foreach (var r in GetComponentsInChildren<Renderer>(true)) if (System.Array.IndexOf(tracks, r) < 0) foreach (var m in r.materials) { m.SetColor("_BaseColor", new Color(.50f, .41f, .35f)); m.SetFloat("_Smoothness", .16f); } gunPitch = 7f; gun.localRotation = Quaternion.Euler(gunPitch, 0, 0);
             var light = new GameObject("불빛").AddComponent<Light>(); light.transform.SetParent(transform, false); light.transform.localPosition = Vector3.up * 2.6f; light.color = new Color(1f, .5f, .2f); light.range = 13f; light.gameObject.AddComponent<Flicker>().baseIntensity = 9f; fire = light; Battle.I.Fallen(this);
         }
         Light fire;

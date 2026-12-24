@@ -32,17 +32,18 @@ namespace WayHome.War
         {
             float dt = Time.deltaTime, now = Time.time; if (dt <= 0f || sky == null) return;
             if (auto && up.Count == 0 && now > next && Operation.I != null) { Vector3 me = rig.transform.position; next = now + last + gap * Random.Range(.8f, 1.2f); shot++; Launch(new Vector3(Mathf.Clamp(me.x + (shot % 2 == 0 ? 1f : -1f) * Random.Range(22f, 52f), -120f, 120f), 0f, me.z + Random.Range(14f, 48f)), last); }
-            Star best = null; for (int i = up.Count - 1; i >= 0; i--)
+            Vector3 middle = default; float sum = 0f, top = 0f;      // 여럿이 떠 있으면 밝기로 섞은 자리에서 비춘다. 가장 밝은 것만 고르면 빛의 방향이 이리저리 튄다
+            for (int i = up.Count - 1; i >= 0; i--)
             {
                 var s = up[i]; float t = now - s.born; if (t > 1.7f + s.burn) { up.RemoveAt(i); if (up.Count == 0) next = Mathf.Max(next, now + gap * .8f); continue; }
                 if (t < 1.7f) { s.on = 0f; float k = t / 1.7f; s.at = s.from + new Vector3(0, 112f * (1f - (1f - k) * (1f - k)), -26f * (1f - k)); if (now > s.next) { s.next = now + .03f; glow.Emit(new ParticleSystem.EmitParams { position = s.at, startSize = .9f, startLifetime = .12f, startColor = new Color(1f, .75f, .45f, .8f), applyShapeToPosition = false }, 1); } continue; }
                 if (!s.popped) { s.popped = true; SoundBank.PlayFar(SoundId.FarBlast, s.at, .5f, 1.75f, 60f); }
                 float b = t - 1.7f, fade = Mathf.Clamp01((s.burn - b) / 4.5f); s.on = Mathf.Clamp01(b * 3.5f) * fade * (1f - (1.25f - fade * .25f) * .10f * Mathf.PerlinNoise(now * 9f, s.seed)); if (fade < 1f) s.on *= .82f + .18f * Mathf.PerlinNoise(now * 16f, s.seed + 3f);
-                s.at = s.from + new Vector3(Mathf.Sin(now * .8f + s.seed) * 4f + b * .7f, 112f - b * 2.05f, Mathf.Cos(now * .63f + s.seed) * 3f + b * .3f); if (best == null || s.on > best.on) best = s;
+                s.at = s.from + new Vector3(Mathf.Sin(now * .8f + s.seed) * 4f + b * .7f, 112f - b * 2.05f, Mathf.Cos(now * .63f + s.seed) * 3f + b * .3f); float w = s.on * s.on + 1e-5f; middle += s.at * w; sum += w; top = Mathf.Max(top, s.on);
                 if (now < s.next) continue; s.next = now + .025f; void Dot(float size, Color c) => glow.Emit(new ParticleSystem.EmitParams { position = s.at, startSize = size, startColor = c, applyShapeToPosition = false }, 1);
                 Dot(46f * s.on, new Color(1f, .86f, .62f, .16f)); Dot(13f * s.on, new Color(1f, .92f, .74f, .7f)); Dot(4.4f, Color.white); Dot(3f, Color.white); if (Random.value < .16f) smoke.Emit(new ParticleSystem.EmitParams { position = s.at + Vector3.up * 2f, startSize = 9f, velocity = Vector3.up * 1.4f, applyShapeToPosition = false }, 1);
             }
-            Power = best == null ? 0f : best.on; Vector3 look = View; sky.Star(best == null ? Vector3.up : best.at, look, Power);
+            Power = top; sky.Star(sum > 0f ? middle / sum : Vector3.up, View, Power);
         }
         /// 그림자의 방향을 재는 자리: 보고 있는 쪽의 땅
         Vector3 View { get { var c = Camera.main; Vector3 p = c == null ? rig.transform.position : c.transform.position + Vector3.ProjectOnPlane(c.transform.forward, Vector3.up).normalized * 34f; return Field.I.On(p.x, p.z); } }

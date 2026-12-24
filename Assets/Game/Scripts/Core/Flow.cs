@@ -59,7 +59,7 @@ namespace WayHome
         [NoAutoStaticsCleanup] static bool opening; public static bool Opening { get { bool o = opening; opening = false; return o; } }
         public static bool CanContinue => Data.chapter >= 0 && Data.chapter < Chapters.Length && Chapters[Data.chapter].ready;
         /// <summary>받는 피해의 배율: 쉬움, 보통, 어려움</summary>
-        public static float Hurt => Data.level == 0 ? .55f : Data.level == 2 ? 1.45f : 1f;
+        public static float Hurt => Data.level == 0 ? .45f : Data.level == 2 ? 1.45f : 1f;
 
         public static void Write() { if (NoDisk) return; try { File.WriteAllText(FilePath, JsonUtility.ToJson(Data, true)); } catch (Exception e) { Debug.LogWarning($"저장하지 못했다: {e.Message}"); } }
         public static void Choose(string key, int value) { int k = Data.keys.IndexOf(key); if (k < 0) { Data.keys.Add(key); Data.values.Add(value); } else Data.values[k] = value; if (Running) Write(); }

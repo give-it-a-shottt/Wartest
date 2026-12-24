@@ -182,6 +182,7 @@ namespace WayHome.Tests
                 Assert.AreEqual("Haram: Ten o'clock, 40 meters! In the trench!", Lang.T("이하람: 열 시 방향, 40미터! 교통호 안이다!"));   // 말하는 사람, 끼운 말
                 Assert.AreEqual("Magazine about half full. About 3 spare magazines.", Lang.T("탄창이 절반쯤 남았다. 여분은 3탄창쯤 된다."));
                 Assert.AreEqual("<color=#EDB861>[C]</color> Crouch   <color=#EDB861>[Space]</color> Vault", Lang.T("<color=#EDB861>[C]</color> 앉기   <color=#EDB861>[Space]</color> 넘기"));
+                Assert.AreEqual("Take the Pavilion below the Slope", Lang.T("비탈 아래 정자를 빼앗는다"));   // 관사가 겹치지 않는다
                 Assert.AreEqual("[Z] [C] (Tab) [G] [1]", Keys.Swap("[Z] [C] (Tab) [G] [1]"));
                 Assert.IsFalse(Keys.Allowed("<Keyboard>/escape")); Assert.IsTrue(Keys.Allowed("<Keyboard>/g"));
                 foreach (var line in Resources.Load<TextAsset>("Text/en").text.Split('\n')) if (line != "") Assert.AreEqual(2, line.Split('\t').Length, line);

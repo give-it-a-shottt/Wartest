@@ -17,7 +17,7 @@ namespace WayHome.War
     {
         public const int Kinds = Cast.Count, Speck = Kinds * 3, Shadow = Speck + 2, Blob = Shadow + Kinds, Buckets = Blob + 1;
         [ReadOnly] public NativeArray<Man> men; [ReadOnly] public NativeArray<Death> bodies; [ReadOnly] public NativeArray<float> h; [ReadOnly] public NativeArray<int4> clips; [ReadOnly] public NativeArray<float4> planes;
-        public NativeArray<ManGpu> gpu, temp; public NativeArray<int> key, first, count; public float3 eye; public float zoom, time, casting, reach, bodyLife; public float4 steps; int used;
+        public NativeArray<ManGpu> gpu, temp; public NativeArray<int> key, first, count; public float3 eye; public float zoom, time, casting, reach, bodyLife, blind; public float4 steps; int used;
 
         public void Execute()
         {
@@ -37,7 +37,7 @@ namespace WayHome.War
         void Add(float2 p, float sink, float yaw, int team, float4 pose, float4 last, float tint, int kind, float size, float lift)
         {
             float3 at = float3(p.x, War.Height(h, p) + sink + lift, p.y); float3 to = at + float3(0, .9f, 0) - eye; float d = length(to); if (d > reach) return;
-            bool seen = true, near = true; for (int i = 0; i < 6; i++) { float s = dot(planes[i].xyz, at + float3(0, .9f, 0)) + planes[i].w; if (s < -1.5f) seen = false; if (s < -11f) near = false; }
+            bool seen = true, near = true; for (int i = 0; i < 6; i++) { float s = dot(planes[i].xyz, at + float3(0, .9f, 0)) + planes[i].w; if (s < -1.5f) seen = false; if (s < -11f) near = false; } if (team == 0 && d < blind) seen = false;   // 조준경을 가리는 코앞의 아군
             bool cast = d < casting; if (!seen && !cast && !near) return;
             float far = d * zoom; int lod = far < steps.x ? 0 : far < steps.y ? 1 : far < steps.z ? 2 : 3, own = lod < 3 ? kind * 3 + lod : Speck + team, k = seen ? own : 255; if (cast) k |= 256; if (near && d > casting * .72f && lift <= 0f) k |= 512; k |= kind << 10; pose.w = size;
             float2 slope = float2(War.Height(h, p + float2(.7f, 0)) - War.Height(h, p - float2(.7f, 0)), War.Height(h, p + float2(0, .7f)) - War.Height(h, p - float2(0, .7f))) / 1.4f;
@@ -69,7 +69,7 @@ namespace WayHome.War
         public void Draw(Camera cam, NativeArray<Man> people, NativeArray<Death> bodies, NativeArray<float> heights, float casting, Vector3 sun)
         {
             GeometryUtility.CalculateFrustumPlanes(cam, frustum); for (int i = 0; i < 6; i++) planes[i] = float4(frustum[i].normal, frustum[i].distance);
-            new Gather { men = people, bodies = bodies, h = heights, clips = clips, planes = planes, gpu = gpu, temp = temp, key = key, first = first, count = count, eye = cam.transform.position, zoom = Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad) / .7265f, time = Time.time, casting = casting, reach = 640f, bodyLife = Battle.BodyLife, steps = float4(8.5f, 30f, 85f, 0) }.Run();
+            new Gather { men = people, bodies = bodies, h = heights, clips = clips, planes = planes, gpu = gpu, temp = temp, key = key, first = first, count = count, eye = cam.transform.position, zoom = Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad) / .7265f, time = Time.time, casting = casting, reach = 640f, bodyLife = Battle.BodyLife, steps = float4(8.5f, 30f, 85f, 0), blind = Battle.I.View == null && Roles.I != null && Roles.I.Scoped ? 8f : .5f }.Run();
             int total = first[Gather.Buckets - 1] + count[Gather.Buckets - 1]; if (total == 0) return; men.SetData(gpu, 0, 0, total);
             var bounds = new Bounds(new Vector3(0, 20, 0), new Vector3(800, 200, 800)); int b = 0; Drawn = 0; Triangles = 0;
             for (int k = 0; k < kinds.Length; k++)

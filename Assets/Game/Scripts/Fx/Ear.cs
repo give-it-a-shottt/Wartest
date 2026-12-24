@@ -10,6 +10,8 @@ namespace WayHome
         static string path; static float left; float[] data; int at, ways; bool done;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Begin() { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-ear"); if (i < 0 || path != null) return; path = a[i + 1]; left = float.Parse(a[i + 2]); UnityEngine.SceneManagement.SceneManager.sceneLoaded += (_, _) => Put(); Put(); }
+        /// <summary>지금부터 몇 초 동안의 소리를 적는다.</summary>
+        public static void Take(string file, float seconds) { path = file; left = seconds; Put(); }
         static void Put() { var l = FindAnyObjectByType<AudioListener>(); if (l != null && l.GetComponent<Ear>() == null) l.gameObject.AddComponent<Ear>(); }
         void Awake() => data = new float[(int)(AudioSettings.outputSampleRate * 2 * left)];
         void OnAudioFilterRead(float[] d, int channels) { if (done || data == null) return; ways = channels; int n = Mathf.Min(d.Length, data.Length - at); Array.Copy(d, 0, data, at, n); at += n; if (at >= data.Length) done = true; }

@@ -97,6 +97,21 @@ def won(folder):
     s = Score(66, 8); s.line([('D5', .5), ('F5', .5), ('A5', 3)], 0, .55); pad(s, ['Bb', 'F'], 0, .5, 1300, 3); s.put(drum(.7), 0); s.done('won', folder, .4, 3.0, False)
 def fell(folder):
     s = Score(56, 6); s.line([('A3+F4', 1), ('G3+D4', 1), ('D3+A3', 4)], 0, .5); pad(s, ['Dm'], 0, .45, 500, 5); s.done('fell', folder, .45, 3.6, False)
+def trailer(folder):
+    """홍보 영상: 한 마디가 3초. 혼자 치는 피아노(0) → 북과 현이 쌓인다(12) → 가장 큰 곳(24) → 다리가 끊기고 멎는다(36) → 다시 피아노(39) → 제목(54)"""
+    s = Score(80, 80); roots = ['D2', 'Bb1', 'F2', 'C2']
+    s.line([('A4', 3), ('D5', 1), ('F5', 4)], 0, .95, pan=.1); s.put(piano(hz('D3'), 4, .7), 0, -.2); s.put(piano(hz('Bb2'), 4, .7), 4, -.2)
+    arp(s, ['F', 'C'], 8, .62); s.line(A1[6:], 8, .95, pan=.15); pad(s, ['F', 'C'], 8, .60, 800); [s.put(drum(.34 + .05 * k), 8 + k * 2, 0) for k in range(4)]
+    for bar in range(4, 12):
+        root = roots[bar % 4]; r2 = root[:-1] + str(int(root[-1]) + 1); full = bar >= 8; rise = .62 + .05 * (bar - 4)
+        for i, a in enumerate([1, .55, .7, .55, .9, .55, .7, .8]): s.put(strings(hz(r2), .24 * s.beat, 1.0 * a * rise, 1300 if full else 950, .02), bar * 4 + i * .5, -.3 if i % 2 else .3)
+        for b, v in ((0, 1), (1.5, .55), (2, .85), (3, .4), (3.5, .6)) if bar % 4 != 3 else ((0, 1), (1, .7), (2, .85), (2.5, .6), (3, .95), (3.25, .6), (3.5, .8), (3.75, .9)): s.put(drum(v * (.62 if full else .46)), bar * 4 + b, 0)
+    pad(s, ['Dm', 'Bb', 'F', 'C'], 16, .62, 1000); pad(s, ['Dm', 'Bb', 'F', 'C'], 32, .95, 1900); s.line(A1, 16, .95, pan=.15); s.line([(n.replace('5', '4').replace('A4', 'A3').replace('Bb4', 'Bb3'), d) for n, d in A1], 16, .55, strings, -.3, bright=1500)
+    s.line(A2[:7] + [('D5', 1), ('F5', 1), ('G5', 2), ('E5', 2)], 32, 1.15, pan=.15); s.line(A2[:7] + [('D5', 1), ('F5', 1), ('G5', 2), ('E5', 2)], 32, .85, strings, .3, bright=2400)
+    for k in range(3): s.put(drum(.52, 44 - 5 * k, 2.6), 48 + k * .04, 0)                        # 다리가 끊긴다
+    s.put(strings(hz('D2'), 5, .5, 500, .05), 48, 0); s.line([('A4', 2), ('F4', 2), ('G4', 1.5), ('D4', 2.5)], 52, .9, pan=.1); s.put(piano(hz('Bb2'), 4, .6), 52, -.2); s.put(piano(hz('G2'), 4, .6), 56, -.2)
+    pad(s, ['Gm', 'Bb', 'C'], 60, .85, 1200); arp(s, ['Gm', 'Bb', 'C'], 60, .62, True); s.line(A3[:8], 60, 1.05, pan=.15)
+    s.put(drum(.6, 48, 3.2), 72, 0); pad(s, ['F'], 72, 1.0, 1400, 6); s.line([('F4+A4+C5+F5', 6)], 72, .8); s.put(piano(hz('F2'), 6, .5), 72, -.2); s.done('trailer', folder, .34, 3.4, False, .88)
 if __name__ == '__main__':
-    out = sys.argv[1]; os.makedirs(out, exist_ok=True); all_ = dict(main=home, ending=lambda f: home(f, 'ending', True), story=story, tense=tense, won=won, fell=fell)
-    for k in (sys.argv[2:] or all_): all_[k](out)
+    out = sys.argv[1]; os.makedirs(out, exist_ok=True); all_ = dict(main=home, ending=lambda f: home(f, 'ending', True), story=story, tense=tense, won=won, fell=fell, trailer=trailer)
+    for k in (sys.argv[2:] or [k for k in all_ if k != 'trailer']): all_[k](out)
