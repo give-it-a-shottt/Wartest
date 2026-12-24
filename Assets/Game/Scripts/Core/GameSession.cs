@@ -38,12 +38,13 @@ namespace WayHome
         {
             rig.health.Damaged += d => { Telemetry.Current.damageTaken += d.amount; SoundBank.Play2D(SoundId.Hurt, .8f); };
             rig.health.Died += _ => OnDeath();
-            if (Flow.AtTitle) return; if (Flow.Running) rig.health.hurt = Flow.Hurt;
+            if (Flow.AtTitle) return; if (Flow.Running || Flow.Free != null) rig.health.hurt = Flow.Hurt;
             LockCursor(true);
         }
 
         Panel panel;
-        System.Collections.Generic.List<Menu.Item> PauseItems(Menu m) => new()
+        System.Collections.Generic.List<Menu.Item> PauseItems(Menu m) { var list = Paused(m); if (Flow.Free != null) { list.RemoveAt(1); list[1] = new Menu.Item("이 싸움을 처음부터", () => Restart(false)); } return list; }
+        System.Collections.Generic.List<Menu.Item> Paused(Menu m) => new()
         {
             new Menu.Item("계속하기", () => SetPaused(false)), new Menu.Item("마지막 저장 지점부터", () => Restart(true)), new Menu.Item("이 미션을 처음부터", () => Restart(false)),
             new Menu.Item("설정", () => m.Set("설정", Menu.Settings(m, rig.inputs), true)), new Menu.Item("조작 방법", () => { var list = new System.Collections.Generic.List<Menu.Item>(); foreach (string s in Hud.Controls.Split('\n')) list.Add(new Menu.Item(s, null) { dim = false }); list.Add(new Menu.Item("뒤로", () => m.Back())); m.Set("조작 방법", list, true); }),
@@ -71,7 +72,7 @@ namespace WayHome
                     if (input.pauseDown && (panel == null || !panel.menu.Back())) SetPaused(false);
                     break;
                 case SessionPhase.Dead:
-                    if (Time.unscaledTime - phaseStart > 3f) Restart(true);
+                    if (Time.unscaledTime - phaseStart > 3f) { if (Revive == null) Restart(true); else { Enter(SessionPhase.Playing); Revive(); } }
                     break;
             }
         }
@@ -86,6 +87,8 @@ namespace WayHome
             if (paused && !rig.inputs.simulated) { panel = Panel.Open("일시정지", .72f, new Vector2(0, .5f), new Vector2(190, 40), TextAnchor.MiddleLeft); panel.menu.Set("", PauseItems(panel.menu)); }
         }
 
+        /// <summary>쓰러졌을 때 장면을 다시 부르지 않고 되살린다. 자유 전투가 쓴다</summary>
+        public System.Action Revive;
         void OnDeath()
         {
             Telemetry.Current.deaths++;
@@ -115,7 +118,7 @@ namespace WayHome
         {
             sameRun = fromSave;
             if (!fromSave) { Checkpoint.Last = null; Mission1.StartAt = null; }
-            Time.timeScale = 1f; if (!fromSave && Flow.Running) { Flow.Begin(Flow.Current); return; }
+            Time.timeScale = 1f; if (Flow.Free != null) { Flow.Skirmish(Flow.Free.role, Flow.Free.night); return; } if (!fromSave && Flow.Running) { Flow.Begin(Flow.Current); return; }
             var scene = SceneManager.GetActiveScene();
 #if UNITY_EDITOR
             // 빌드 목록에 없는 장면도 에디터에서 다시 시작할 수 있게 한다

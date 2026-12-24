@@ -177,11 +177,12 @@ namespace WayHome.War
         [System.NonSerialized] public float3[] shut = new float3[0];
 
         // ---------------------------------------------------------------- 바주카포를 든 병사들: 전차를 쏘고, 가끔 플레이어를 노린다
-        float nextTeam = 12f, nextAtMe = 30f;
+        float nextTeam = 12f, nextAtMe = 30f; /// 자유 전투의 전차병은 바주카포가 더 자주 노린다
+        static bool Hunted => Operation.I is Skirmish && Ride.On && Ride.Mine != null && !Ride.Mine.Dead;
         void Teams(Vector3 me)
         {
-            if (Time.timeSinceLevelLoad < nextTeam || over) return; nextTeam = Time.timeSinceLevelLoad + Random.Range(4f, 8f); int half = men.Length / 2;
-            if (Tank.All.Count > 0) { var t = Tank.All[Random.Range(0, Tank.All.Count)]; if (!t.Dead && !t.idle && Shooter(1 - t.team, t.transform.position, 34f, 120f, 1.4f, out Vector3 from)) { Vector3 off = Random.insideUnitSphere * (Random.value < .5f ? .6f : 4.5f), to = t.transform.position + Vector3.up * 1.2f + off; Rocket.Launch(from, from, (to - from).normalized, 1 - t.team, -1); } }
+            if (Time.timeSinceLevelLoad < nextTeam || over) return; nextTeam = Time.timeSinceLevelLoad + Random.Range(4f, 8f) * (Hunted ? .5f : 1f); int half = men.Length / 2;
+            if (Tank.All.Count > 0) { var t = Hunted && Random.value < .45f ? Ride.Mine : Tank.All[Random.Range(0, Tank.All.Count)]; if (!t.Dead && !t.idle && Shooter(1 - t.team, t.transform.position, 34f, 120f, 1.4f, out Vector3 from)) { Vector3 off = Random.insideUnitSphere * (Random.value < .5f ? .6f : 4.5f), to = t.transform.position + Vector3.up * 1.2f + off; Rocket.Launch(from, from, (to - from).normalized, 1 - t.team, -1); } }
             if (Time.timeSinceLevelLoad > nextAtMe && rig.CanAct && me.z > line.x - 20f && Time.time > tankTruce && Shooter(1, me, 45f, 110f, 1f, out Vector3 eye)) { nextAtMe = Time.timeSinceLevelLoad + Random.Range(26f, 44f); Vector2 o = Random.insideUnitCircle.normalized * Random.Range(2.4f, 5.5f); Vector3 to = Field.I.On(me.x + o.x, me.z + o.y, .1f); Rocket.Launch(eye, eye, (to - eye).normalized, 1, -1); mission.Shout("문태식: 로켓이다! 피해!"); }
         }
         bool Shooter(int team, Vector3 to, float least, float most, float up, out Vector3 from)

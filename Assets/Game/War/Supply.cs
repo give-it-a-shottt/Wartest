@@ -7,7 +7,7 @@ namespace WayHome.War
     public class Supply : MonoBehaviour, IInteractable
     {
         public int opens; public const float Reach = 6f; static readonly List<Supply> all = new();
-        public bool Open => Operation.I == null || Operation.I.Passed >= opens;
+        public bool Open => Operation.I == null || Operation.I.Stock >= opens;
         void OnEnable() => all.Add(this); void OnDisable() => all.Remove(this);
         public string Prompt => Open ? "보급 받기 (탄약, 붕대)" : "아직 적의 자리다";
         public string Interact(PlayerRig rig) { if (!Open) return null; Roles.I.Refill(); if (rig.vitals.Bandages < 2) rig.vitals.SetBandages(2); SoundBank.Play2D(SoundId.Pickup, .7f); return "탄약과 붕대를 채웠다. 숫자 키로 무기를 바꿀 수 있다."; }

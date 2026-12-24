@@ -49,6 +49,6 @@ namespace WayHome.War
             }
             File.WriteAllText(Out("perf.txt"), sb.ToString()); Application.Quit();
         }
-        IEnumerator Alive() { while (true) { rig.health.Heal(1000); yield return null; } }
+        IEnumerator Alive() { while (true) { rig.health.hurt = 0f; rig.health.Heal(1000); yield return null; } }
     }
 }

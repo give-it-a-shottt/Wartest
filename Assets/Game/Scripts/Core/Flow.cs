@@ -31,10 +31,23 @@ namespace WayHome
         public static Save Data { get { if (data == null) { data = new Save(); try { if (!NoDisk && File.Exists(FilePath)) data = JsonUtility.FromJson<Save>(File.ReadAllText(FilePath)) ?? new Save(); } catch (Exception e) { Debug.LogWarning($"저장 파일을 읽지 못했다: {e.Message}"); } } return data; } }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { data = null; now = -1; NoDisk = AtTitle = false; }
+        static void ResetStatics() { data = null; now = -1; NoDisk = AtTitle = false; Free = null; }
 
         /// <summary>제목 화면을 보여 주는 중이다. 전장 장면이 이것을 보고 전투를 배경으로만 튼다.</summary>
         [NoAutoStaticsCleanup] public static bool AtTitle;
+
+        /// <summary>자유 전투에서 고른 것: 맡을 일(0 소총, 1 저격, 2 기관총, 3 바주카포, 4 전차)과 때</summary>
+        public sealed class Fight { public int role; public bool night; public string Key => $"free_{role}{(night ? "n" : "d")}"; }
+        /// <summary>자유 전투를 하는 중이면 그 조건, 이야기를 하는 중이면 없음</summary>
+        [NoAutoStaticsCleanup] public static Fight Free;
+        public static readonly string[] Jobs = { "소총", "저격", "기관총", "바주카포", "전차" };
+        public static void Skirmish(int role, bool night)
+        {
+            AtTitle = false; now = -1; opening = false; Resume = 0; Checkpoint.Last = null; Mission1.StartAt = null; Free = new Fight { role = role, night = night }; Keep("free_role", role); Keep("free_night", night ? 1 : 0); Write(); Loading.Go("War", new Chapter { when = night ? "자유 전투   달밤" : "자유 전투   아침", place = "들판", left = -1 });
+        }
+        static void Keep(string key, int value) { int k = Data.keys.IndexOf(key); if (k < 0) { Data.keys.Add(key); Data.values.Add(value); } else Data.values[k] = value; }
+        /// <summary>가장 높은 점수를 적는다. 새 기록이면 참</summary>
+        public static bool Record(string key, int score) { if (score <= Chosen(key)) return false; Keep(key, score); Write(); return true; }
 
         /// <summary>차례대로 하는 중인가. 장면을 편집기에서 바로 열었으면 거짓이다.</summary>
         public static bool Running => now >= 0;
@@ -52,12 +65,12 @@ namespace WayHome
         /// <summary>미션 안의 저장 지점. 미션 1은 Checkpoint 전체를, 큰 전투는 고비의 번호를 적는다.</summary>
         public static void Mark(int stage, Checkpoint point = null) { if (!Running) return; Data.chapter = now; Data.stage = stage; Data.checkpoint = point == null ? "" : JsonUtility.ToJson(point); Write(); }
 
-        public static void NewGame() { int level = Data.level, reached = Data.reached; data = new Save { level = level, reached = reached }; Begin(0); }
+        public static void NewGame() { var old = Data; data = new Save { level = old.level, reached = old.reached }; for (int i = 0; i < old.keys.Count; i++) if (old.keys[i].StartsWith("free_")) Keep(old.keys[i], old.values[i]); Begin(0); }
         /// <summary>미션을 이야기부터 시작한다.</summary>
-        public static void Begin(int chapter) { AtTitle = false; now = chapter; opening = true; Checkpoint.Last = null; Mission1.StartAt = null; Data.chapter = chapter; Data.stage = 0; Data.checkpoint = ""; Data.reached = Mathf.Max(Data.reached, chapter); Write(); Loading.Go(Chapters[chapter].scene, Chapters[chapter]); }
+        public static void Begin(int chapter) { AtTitle = false; Free = null; now = chapter; opening = true; Checkpoint.Last = null; Mission1.StartAt = null; Data.chapter = chapter; Data.stage = 0; Data.checkpoint = ""; Data.reached = Mathf.Max(Data.reached, chapter); Write(); Loading.Go(Chapters[chapter].scene, Chapters[chapter]); }
         public static void Continue()
         {
-            if (!CanContinue) return; AtTitle = false; now = Data.chapter; opening = Data.stage == 0 && Data.checkpoint == ""; Checkpoint.Last = null; Mission1.StartAt = null; if (Data.checkpoint != "") { try { Checkpoint.Last = JsonUtility.FromJson<Checkpoint>(Data.checkpoint); } catch (Exception) { opening = true; } } Resume = Data.stage; Loading.Go(Chapters[now].scene, Chapters[now]);
+            if (!CanContinue) return; AtTitle = false; Free = null; now = Data.chapter; opening = Data.stage == 0 && Data.checkpoint == ""; Checkpoint.Last = null; Mission1.StartAt = null; if (Data.checkpoint != "") { try { Checkpoint.Last = JsonUtility.FromJson<Checkpoint>(Data.checkpoint); } catch (Exception) { opening = true; } } Resume = Data.stage; Loading.Go(Chapters[now].scene, Chapters[now]);
         }
         /// <summary>이어 할 고비. 읽는 쪽이 지운다.</summary>
         [NoAutoStaticsCleanup] public static int Resume;
@@ -66,7 +79,7 @@ namespace WayHome
         static int After { get { for (int n = now + 1; n < Chapters.Length; n++) if (Chapters[n].ready) return n; return -1; } }
         public static void Next() { int n = After; if (now >= 0 && n > 0) Begin(n); else { if (now >= 0) { Data.chapter = -1; Write(); } Title(); } }
         public static bool HasNext => now >= 0 && After > 0;
-        public static void Title() { now = -1; AtTitle = true; Loading.Go(TitleScene, null); }
+        public static void Title() { now = -1; Free = null; AtTitle = true; Loading.Go(TitleScene, null); }
         public static void Quit()
         {
 #if UNITY_EDITOR
@@ -91,7 +104,7 @@ namespace WayHome
         IEnumerator Run(string scene, Flow.Chapter chapter)
         {
             var c = gameObject.AddComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 100; var s = gameObject.AddComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1920, 1080); s.matchWidthOrHeight = 1f; var paper = new Color(.93f, .91f, .85f);
-            black = UiKit.Fill(transform, "검은 화면", Color.clear); text = UiKit.Label(transform, "글", new Vector2(.5f, .5f), Vector2.zero, new Vector2(1500, 320), 38, TextAnchor.MiddleCenter, paper); text.supportRichText = true; text.lineSpacing = 1.35f; text.text = chapter == null ? "<size=104>귀가</size>\nTHE WAY HOME" : $"{chapter.when}\n<size=66>{chapter.place}</size>\n집까지 {chapter.left} km";
+            black = UiKit.Fill(transform, "검은 화면", Color.clear); text = UiKit.Label(transform, "글", new Vector2(.5f, .5f), Vector2.zero, new Vector2(1500, 320), 38, TextAnchor.MiddleCenter, paper); text.supportRichText = true; text.lineSpacing = 1.35f; text.text = chapter == null ? "<size=104>귀가</size>\nTHE WAY HOME" : $"{chapter.when}\n<size=66>{chapter.place}</size>\n{(chapter.left < 0 ? "거점을 차례로 빼앗아 마을까지 간다" : $"집까지 {chapter.left} km")}";
             tip = UiKit.Label(transform, "도움말", new Vector2(.5f, 0), new Vector2(0, 92), new Vector2(1500, 40), 24, TextAnchor.MiddleCenter, new Color(paper.r, paper.g, paper.b, .6f)); tip.supportRichText = true; tip.text = chapter == null ? "" : tips[UnityEngine.Random.Range(0, tips.Length)].Replace("[", "<color=#EDB861>[").Replace("]", "]</color>"); line = UiKit.Box(transform, "진행", new Vector2(.5f, 0), new Vector2(0, 66), new Vector2(0, 3), new Color(.93f, .72f, .38f, .8f));
             while (alpha < 1f) yield return null; float began = Time.unscaledTime; AsyncOperation load = null;
 #if UNITY_EDITOR
