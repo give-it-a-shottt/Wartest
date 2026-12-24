@@ -1,0 +1,34 @@
+using UnityEngine;
+using Unity.Mathematics;
+using static Unity.Mathematics.math;
+using Random = UnityEngine.Random;
+
+namespace WayHome.War
+{
+    /// <summary>플레이어와 함께 다니는 3분대 다섯 명. 싸우는 것은 전투의 규칙이 맡고, 여기서는 세우고, 본 것을 말하게 한다.</summary>
+    public class Mates
+    {
+        public static readonly string[] Names = { "박도윤 하사", "최건우", "이하람", "한지호", "문태식" }; static readonly float2[] places = { new(-4f, 5f), new(4.4f, 4.2f), new(-7.4f, 1f), new(7.6f, 0), new(.6f, -4.4f) };
+        static readonly string[] hours = { "열두", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열", "열한" };
+        readonly Battle b; readonly PlayerRig rig; readonly int squad; float next, warned; int talker = 1; Grenade told; bool flanked;
+        public int First => squad * War.PerSquad;
+
+        public Mates(Battle battle, PlayerRig player, Vector2 at)
+        {
+            b = battle; rig = player; squad = b.Squads.Length / 2 - 1; var units = b.Squads; var q = units[squad]; q.mate = 1; q.at = q.old = q.mean = float2(at.x, at.y - 1.5f); q.home = at.x; q.depth = 0; q.order = Order.Fight; units[squad] = q; var men = b.Men; next = Time.time + 9f;
+            for (int j = 0; j < War.PerSquad; j++) { var m = men[First + j]; if (j >= Names.Length) { m.alive = 0; m.until = 1e9f; } else { m.slot = places[j]; m.pos = m.goal = q.at + m.slot; m.guard = 1; m.nerve = .5f; m.basis = 9999f; } men[First + j] = m; }
+        }
+
+        string Hour(Vector3 to) { Vector3 f = rig.controller.cam.transform.forward; float a = Vector3.SignedAngle(new Vector3(f.x, 0, f.z), new Vector3(to.x, 0, to.z), Vector3.up); return hours[((int)Mathf.Round(a / 30f) + 12) % 12] + " 시"; }
+        string Who() { talker = 1 + (talker + Random.Range(0, 3)) % 4; return Names[talker]; }
+
+        /// 할 말이 있으면 돌려준다. 급한 것부터: 수류탄, 옆으로 도는 적, 가까운 적
+        public string Speak(bool quiet)
+        {
+            Vector3 me = rig.transform.position; if (Grenade.Live != null && Grenade.Live != told && Vector3.Distance(Grenade.Live.transform.position, me) < 30f) { told = Grenade.Live; next = Time.time + 6f; return $"{Who()}: 수류탄! 피해!"; }
+            if (!quiet || Time.time < next || b.over) return null; var units = b.Squads; bool any = false; for (int s = units.Length / 2; s < units.Length; s++) { var q = units[s]; if (q.hunt == 0 || q.alive < 3) continue; any = true; if (flanked) continue; flanked = true; next = Time.time + Random.Range(7f, 11f); Vector3 d = new Vector3(q.mean.x, 0, q.mean.y) - me; return $"{Who()}: 놈들이 옆으로 돈다! {Hour(d)} 방향!"; } if (!any) flanked = false;
+            var men = b.Men; int best = -1; float near = 75f; for (int i = men.Length / 2; i < men.Length; i++) { var m = men[i]; if (m.alive == 0) continue; float d = distance(m.pos, float2(me.x, me.z)); if (d < near) { near = d; best = i; } } if (best < 0) { next = Time.time + 3f; return null; }
+            next = Time.time + Random.Range(11f, 18f); var t = men[best]; Vector3 to = new Vector3(t.pos.x, 0, t.pos.y) - me; bool trench = Field.Trench(t.pos) < 1.8f; return $"{Who()}: {Hour(to)} 방향, {Mathf.Max(5, Mathf.RoundToInt(near / 5f) * 5)}미터!{(trench ? " 교통호 안이다!" : t.low == 1 ? " 뭐 뒤에 숨었어!" : t.moving == 1 ? " 뛰어온다!" : "")}";
+        }
+    }
+}

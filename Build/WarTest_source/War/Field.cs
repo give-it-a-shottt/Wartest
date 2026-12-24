@@ -29,11 +29,14 @@ namespace WayHome.War
         /// <summary>높이(m)를 그대로 담은 그림. 땅에 붙는 그림자가 읽는다.</summary>
         public Texture2D HeightMap { get; private set; }
 
+        /// <summary>포탄 자국 (x, z, 반지름). 병사가 숨을 자리로 쓴다.</summary>
+        public float3[] Pits { get; private set; }
+
         void Awake()
         {
             I = this; heights = Make(Allocator.Persistent, out var craters);
             HeightMap = new Texture2D(Side, Side, TextureFormat.RFloat, false, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "높이" }; HeightMap.SetPixelData(heights, 0); HeightMap.Apply(false, true);
-            Paint(craters); Solid(); Build(); craters.Dispose();
+            Pits = craters.ToArray(); Paint(craters); Solid(); Build(); craters.Dispose();
         }
         void OnDestroy() { if (heights.IsCreated) heights.Dispose(); if (kinds.IsCreated) kinds.Dispose(); if (rice.IsCreated) rice.Dispose(); if (I == this) I = null; }
 
@@ -41,8 +44,14 @@ namespace WayHome.War
         /// <summary>땅의 높이표와 포탄 자국(x, z, 반지름)을 만든다. 언제 불러도 같은 땅이 나온다.</summary>
         public static NativeArray<float> Make(Allocator allocator, out NativeArray<float3> craters)
         {
-            var h = new NativeArray<float>(Side * Side, allocator); var marks = new NativeArray<float3>(330, Allocator.TempJob); var rng = new Unity.Mathematics.Random(77);
-            for (int i = 0; i < marks.Length; i++) marks[i] = new float3(rng.NextFloat(-1, 1) * lerp(150f, 300f, rng.NextFloat()), (rng.NextFloat(-1, 1) + rng.NextFloat(-1, 1)) * 85f, lerp(1.1f, 4.2f, pow(rng.NextFloat(), 2.2f)));
+            var h = new NativeArray<float>(Side * Side, allocator); var marks = new NativeArray<float3>(330 + 190, Allocator.TempJob); var rng = new Unity.Mathematics.Random(77);
+            for (int i = 0; i < 330; i++) marks[i] = new float3(rng.NextFloat(-1, 1) * lerp(150f, 300f, rng.NextFloat()), (rng.NextFloat(-1, 1) + rng.NextFloat(-1, 1)) * 85f, lerp(1.1f, 4.2f, pow(rng.NextFloat(), 2.2f)));
+            // 양편이 버티는 줄을 따라 한두 사람이 숨을 만한 구덩이가 더 있다
+            for (int i = 330; i < marks.Length; i++) for (int tries = 0; tries < 30; tries++)
+            {
+                float side = rng.NextFloat(); float2 p = new float2(rng.NextFloat(-215f, 215f), side < .30f ? rng.NextFloat(-104f, -48f) : side < .62f ? rng.NextFloat(4f, 46f) : side < .88f ? rng.NextFloat(60f, 104f) : rng.NextFloat(-46f, -18f)); if (Trench(p) < 6f || distance(p, new float2(34, 54)) < 12f || distance(p, Yard) < 24f || abs(p.x - Road(p.y).x) < 6f || length((p - new float2(98, 6)) / new float2(48, 52)) < 1f) continue;
+                bool alone = true; for (int k = 0; k < i && alone; k++) alone = distance(marks[k].xy, p) > marks[k].z + 3.6f; if (!alone) continue; marks[i] = new float3(p, rng.NextFloat(1.9f, 2.5f)); break;
+            }
             new Shape { h = h }.Schedule(Side * Side, 2048).Complete(); new Dig { h = h, craters = marks }.Run(); craters = marks; return h;
         }
 
@@ -52,6 +61,22 @@ namespace WayHome.War
             const float L = 43f, W = 24f; float2 q = float2(p.x * .978f + p.y * .208f, -p.x * .208f + p.y * .978f); float row = floor(q.y / W), shift = frac(sin(row * 12.99f) * 437.6f) * 40f; float2 cell = float2(floor((q.x + shift) / L), row), local = float2(q.x + shift - cell.x * L, q.y - row * W);
             mid = float2((cell.x + .5f) * L - shift, (cell.y + .5f) * W); mid = float2(mid.x * .978f - mid.y * .208f, mid.x * .208f + mid.y * .978f); rim = min(min(local.x, L - local.x), min(local.y, W - local.y)); dice = frac(sin(dot(cell, float2(127.1f, 311.7f))) * 4375.85f);
             float2 village = (p - float2(98f, 6f)) / float2(52f, 58f); return smoothstep(1f, .80f, max(abs(p.x + 60f) / 246f, abs(p.y) / 108f) + .08f * noise.snoise(p / 60f + 2.2f)) * smoothstep(.75f, 1.05f, length(village));
+        }
+
+        // ---------------------------------------------------------------- 교통호와 지휘소 터
+        /// <summary>지휘소 마당의 한가운데 (x, z)</summary>
+        public static readonly float2 Yard = new float2(22, 138);
+        static float Along(float2 p, float2 a, float2 b) { float2 d = b - a; return distance(p, a + d * saturate(dot(p - a, d) / dot(d, d))); }
+        static readonly float2[] lines = { new(-96, -9), new(-66, -14), new(-66, -14), new(-40, -9), new(-40, -9), new(-14, -14), new(-14, -14), new(12, -9), new(12, -9), new(34, -13), new(-14, -14), new(-19, 4), new(-19, 4), new(-7, 18), new(-7, 18), new(-12, 34), new(-66, -14), new(-72, 6), new(-72, 6), new(-62, 22) };
+        /// <summary>교통호를 따라 한 사람씩 설 자리</summary>
+        public static System.Collections.Generic.IEnumerable<float2> Trenches(float gap) { for (int k = 0; k < lines.Length; k += 2) { float l = distance(lines[k], lines[k + 1]); for (float d = gap * .5f; d < l; d += gap) yield return lerp(lines[k], lines[k + 1], d / l); } }
+        /// <summary>교통호의 한가운데 줄에서 떨어진 거리. 앞쪽은 동서로 꺾이며 이어지고, 두 갈래가 북쪽으로 올라간다.</summary>
+        public static float Trench(float2 p)
+        {
+            if (abs(p.x + 28f) > 90f || p.y < -40f || p.y > 58f) return 99f; float d = 99f;
+            d = min(d, Along(p, float2(-96, -9), float2(-66, -14))); d = min(d, Along(p, float2(-66, -14), float2(-40, -9))); d = min(d, Along(p, float2(-40, -9), float2(-14, -14))); d = min(d, Along(p, float2(-14, -14), float2(12, -9))); d = min(d, Along(p, float2(12, -9), float2(34, -13)));
+            d = min(d, Along(p, float2(-14, -14), float2(-19, 4))); d = min(d, Along(p, float2(-19, 4), float2(-7, 18))); d = min(d, Along(p, float2(-7, 18), float2(-12, 34)));
+            d = min(d, Along(p, float2(-66, -14), float2(-72, 6))); return min(d, Along(p, float2(-72, 6), float2(-62, 22)));
         }
 
         public static float2 Road(float z) => new float2(38f + 26f * sin(z * .011f + .6f) + 9f * sin(z * .031f), z);
@@ -80,6 +105,9 @@ namespace WayHome.War
                 y = lerp(y, flat, paddy);
                 // 길: 주위보다 조금 낮고 평평하다
                 float away = abs(p.x - Road(p.y).x); float2 r = Road(p.y); y = lerp(y, Base(r) + .12f, smoothstep(6.5f, 2.6f, away) * step(abs(p.y), 420f));
+                // 지휘소 마당은 고르고, 교통호는 가슴 높이로 파여 양옆에 흙이 쌓였다
+                y = lerp(y, Base(Yard), smoothstep(30f, 17f, distance(p, Yard)) * smoothstep(3f, 7f, away));
+                float dug = Trench(p); y += dug > 6f ? 0f : -1.12f * smoothstep(2.25f, .75f, dug) + .17f * exp(-(dug - 3.1f) * (dug - 3.1f) / .55f);
                 h[i] = y + .055f * N(p, 3.7f, 4.4f) * (1f - paddy);
             }
         }
@@ -91,6 +119,7 @@ namespace WayHome.War
             {
                 foreach (var c in craters)
                 {
+                    if (c.z <= 0) continue;
                     int2 lo = (int2)floor(c.xy - c.z * 1.9f) + Size / 2, hi = (int2)ceil(c.xy + c.z * 1.9f) + Size / 2;
                     for (int z = max(lo.y, 0); z <= min(hi.y, Size); z++) for (int x = max(lo.x, 0); x <= min(hi.x, Size); x++)
                     {
@@ -130,8 +159,10 @@ namespace WayHome.War
                 float paddy = Paddy(p, out _, out float rim, out float dice), bank = smoothstep(1.9f, .7f, rim); float crop = dice < .34f ? 1f : dice < .66f ? .30f + .22f * b : dice < .82f ? .12f + .2f * a : .70f + .3f * b, water = dice is >= .66f and < .82f ? .40f + .22f * b + .1f * c : dice < .34f ? .05f : .10f + .14f * a;
                 grass = lerp(grass, lerp(saturate(crop), .92f, bank), paddy); wet = lerp(wet, saturate(water) * (1f - bank), paddy);
                 float road = smoothstep(3.1f, 1.7f, abs(p.x - Road(p.y).x) + .7f * c + .4f * b) * step(abs(p.y), 420f) * .92f;
-                foreach (var k in craters) { float d = distance(p, k.xy) / k.z; if (d < 2.6f) { soot = max(soot, smoothstep(2.6f, .3f, d + .25f * c) * .85f); grass *= smoothstep(.8f, 1.7f, d + .2f * c); wet = max(wet, smoothstep(.62f, .1f, d) * .75f); } }
-                rice[i] = (byte)(paddy > .6f && dice < .34f && rim > 1.5f && soot < .12f && road < .1f ? 255 : 0);
+                foreach (var k in craters) { if (k.z <= 0) continue; float d = distance(p, k.xy) / k.z; if (d < 2.6f) { soot = max(soot, smoothstep(2.6f, .3f, d + .25f * c) * .85f); grass *= smoothstep(.8f, 1.7f, d + .2f * c); wet = max(wet, smoothstep(.62f, .1f, d) * .75f); } }
+                float dug = Trench(p); if (dug < 4.4f) { float bare = smoothstep(4.4f, 2.4f, dug + .6f * c); grass *= 1f - bare; soot = max(soot, .30f * bare); wet = max(wet * (1f - bare), smoothstep(1.1f, .3f, dug) * .5f); }
+                float yard = smoothstep(19f, 11f, distance(p, Yard) + 3f * b); grass *= 1f - .75f * yard; soot = max(soot, .16f * yard);
+                rice[i] = (byte)(dug > 4.5f && paddy > .6f && dice < .34f && rim > 1.5f && soot < .12f && road < .1f ? 255 : 0);
                 float still = saturate(1f - soot * 1.3f) * (1f - road) * (1f - bank) * smoothstep(.35f, .75f, paddy); fields[i] = new Color32((byte)(dice < .34f ? still * 255 : 0), (byte)(dice is >= .34f and < .66f ? still * 255 : dice is >= .66f and < .82f ? still * 130 : 0), 0, 255);
                 px[i] = new Color32((byte)(grass * 255), (byte)(road * 255), (byte)(soot * 255), (byte)(wet * 255));
             }

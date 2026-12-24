@@ -58,11 +58,12 @@ namespace WayHome.War
         {
             teams = new[] { ally, foe }; this.shade = shade; men = new GraphicsBuffer(GraphicsBuffer.Target.Structured, Room, 64);
             for (int t = 0; t < 2; t++) { bones[t] = new GraphicsBuffer(GraphicsBuffer.Target.Structured, teams[t].table.Length, 16); bones[t].SetData(teams[t].table); skins[t] = new[] { teams[t].body, teams[t].gun }; }
-            clips = new NativeArray<int4>(ally.clips.Length, Allocator.Persistent); for (int i = 0; i < clips.Length; i++) { var c = ally.clips[i]; clips[i] = int4(c.start, c.count, c.loop ? 1 : 0, asint(c.seconds)); }
+            clips = Table(ally);
             gpu = new NativeArray<ManGpu>(Room, Allocator.Persistent); temp = new NativeArray<ManGpu>(people, Allocator.Persistent); key = new NativeArray<int>(people, Allocator.Persistent); first = new NativeArray<int>(Gather.Buckets, Allocator.Persistent); count = new NativeArray<int>(Gather.Buckets, Allocator.Persistent); planes = new NativeArray<float4>(6, Allocator.Persistent);
             for (int i = 0; i < blocks.Length; i++) blocks[i] = new MaterialPropertyBlock(); shade.SetTexture("_Height", height); shade.SetVector("_HeightArea", new Vector4(-Field.Size / 2, -Field.Size / 2, 1f / Field.Side, Field.Side));
         }
 
+        public static NativeArray<int4> Table(CrowdBody body) { var t = new NativeArray<int4>(body.clips.Length, Allocator.Persistent); for (int i = 0; i < t.Length; i++) { var c = body.clips[i]; t[i] = int4(c.start, c.count, c.loop ? 1 : 0, asint(c.seconds)); } return t; }
         public void Dispose() { men.Dispose(); foreach (var b in bones) b.Dispose(); gpu.Dispose(); temp.Dispose(); key.Dispose(); first.Dispose(); count.Dispose(); planes.Dispose(); clips.Dispose(); }
 
         public void Draw(Camera cam, NativeArray<Man> people, NativeArray<Death> bodies, NativeArray<float> heights, float casting, Vector3 sun)
