@@ -62,7 +62,7 @@ namespace WayHome.War
         /// 옥상은 한 높이다. 땅의 기복을 빼서 발이 바닥에 닿게 한다
         protected override float Lift(Vector3 w) => w.y == Roof ? Field.I.Height(new Vector3(Hall.x, 0, Hall.y)) + Roof - Field.I.Height(w) : w.y == Deck ? Field.I.Height(new Vector3(Bridge.x, 0, Bridge.y)) + Deck - Field.I.Height(w) : w.y;
 
-        protected override void Awake() { base.Awake(); if (tanks != null && tanks.Length > 1) tanks[1].pace = 5.4f; }
+        protected override void Awake() { base.Awake(); SoundBank.Hard = true; if (tanks != null && tanks.Length > 1) tanks[1].pace = 5.4f; }
         protected override IEnumerator OpeningScene => story != null ? story.Opening() : null; protected override void Opened() => story.Opened(); protected override IEnumerator ClosingScene => story != null ? story.Closing() : null; protected override void Closed() => story.Closed();
         protected override IEnumerator Opens(bool first)
         {

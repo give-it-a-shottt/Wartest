@@ -1,0 +1,12 @@
+이 폴더의 소리는 CC0(저작권 없음, 상업 이용 가능)로 공개된 녹음을 자르고 겹쳐 만들었다. 만든 방법: Art/audio/sounds.py
+
+총성: The Free Firearm Sound Library, Still North Media 외 (CC0)
+  https://opengameart.org/content/the-free-firearm-sound-library
+폭발과 대포: 25 CC0 bang / firework SFX (CC0)
+  https://opengameart.org/content/25-cc0-bang-firework-sfx
+폭발의 일부: 100 CC0 SFX (CC0)
+  https://opengameart.org/content/100-cc0-sfx
+발소리: Different steps on wood, stone, leaves, gravel and mud (CC0)
+  https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud
+
+음악은 녹음 없이 코드로 만들었다: Art/audio/music.py

@@ -197,7 +197,7 @@ namespace WayHome.War
 
         void Judge(float dt)
         {
-            Vector3 me = rig.transform.position; Inside = Contested = false; if (!Fighting) { if (!Ended && !Busy && Time.time - quietAt > QuietTime) { Ended = true; StartCoroutine(Finish()); } return; }
+            Vector3 me = rig.transform.position; if (Contested || Inside && Progress > .5f) Music.Heat(5f); Inside = Contested = false; if (!Fighting) { if (!Ended && !Busy && Time.time - quietAt > QuietTime) { Ended = true; StartCoroutine(Finish()); } return; }
             var p = Here; Vector3 spot = new(p.target.x, 0, p.target.y);
             switch (p.task)
             {
@@ -234,7 +234,7 @@ namespace WayHome.War
         {
             int s = Step; bool end = s == Fights - 1; if (end) foreach (var p in Phases) foreach (int k in p.squads) for (int j = 0; j < War.PerSquad; j++) { int i = k * War.PerSquad + j; var m = battle.Men[i]; m.guard = 0; if (m.lift > 0f) { m.alive = 0; m.until = 1e9f; } var men = battle.Men; men[i] = m; }
             took[s] = spent; total += spent; Write(s); spent = 0; Step = s + 1; saved = end ? 0 : Step; Progress = 0; Push = .35f; seen = 0; warned = cheered = last = false; nextRaid = 0; lastKill = Time.time + 15f;
-            Charge(26f); battle.tankTruce = Time.time + 8f; if (guns != null) guns.Grant(1); Armor(Step, false); Hush(); foreach (string t in Phases[s].won) Tell(t, .6f); Leaves(s); if (!end) { Enters(Step, false); Hud.Objective(Here.goal); Hud.Saved(); Flow.Mark(Step); } else Hud.Objective(""); banked = Kills;
+            Music.Sting("won", .42f); Charge(26f); battle.tankTruce = Time.time + 8f; if (guns != null) guns.Grant(1); Armor(Step, false); Hush(); foreach (string t in Phases[s].won) Tell(t, .6f); Leaves(s); if (!end) { Enters(Step, false); Hud.Objective(Here.goal); Hud.Saved(); Flow.Mark(Step); } else Hud.Objective(""); banked = Kills;
             if (!end) return; battle.over = true; quietAt = Time.time; for (int q = battle.Squads.Length / 2; q < battle.Squads.Length; q++) { var u = battle.Squads[q]; u.raid = u.post = 0; var all = battle.Squads; all[q] = u; } Over();
         }
 
@@ -242,6 +242,6 @@ namespace WayHome.War
         void Write(int s) { if (rig.inputs.simulated) return; try { Directory.CreateDirectory(Telemetry.Folder); string p = Path.Combine(Telemetry.Folder, LogName + ".csv"); if (!File.Exists(p)) File.WriteAllText(p, "언제,고비,초,쓰러짐,무기,쏜 탄(누적),맞은 탄(누적),처치(누적)\n", new System.Text.UTF8Encoding(true)); File.AppendAllText(p, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss},{Phases[s].name},{took[s]:0},{fell[s]},{Roles.I.roles[Roles.I.Current].name},{Telemetry.Current.shots},{Telemetry.Current.hits},{Kills}\n"); } catch (IOException e) { Debug.LogWarning($"미션 기록을 적지 못했습니다: {e.Message}"); } }
         public string Report => string.Join("   ", Phases.Select((p, i) => $"{p.name} {Clock(took[i])}")); public static string Clock(float s) => $"{(int)s / 60}분 {(int)s % 60:00}초"; public string Trace => string.Join("/", Phases.Select((_, i) => $"{took[i]:0}")) + " s, 쓰러짐 " + string.Join("/", Phases.Select((_, i) => $"{fell[i]}"));
         /// <summary>결과 화면에 공통으로 적는 줄</summary>
-        protected string Tally { get { var s = Telemetry.Current; float hit = s.shots == 0 ? 0 : 100f * s.hits / s.shots; return $"넘은 고비  {Passed} / {Fights}      걸린 시간  {Clock(Minutes * 60f)}\n쓰러뜨린 적  {Kills}명      멈춘 전차  {Tanks}대\n\n[시험용] {Report}\n쓰러진 횟수 {s.deaths}   명중률 {hit:0}%   쏜 탄 {s.shots}"; } }
+        protected string Tally { get { var s = Telemetry.Current; float hit = s.shots == 0 ? 0 : 100f * s.hits / s.shots; return $"넘은 고비  {Passed} / {Fights}      걸린 시간  {Clock(Minutes * 60f)}\n쓰러뜨린 적  {Kills}명      멈춘 전차  {Tanks}대\n쓰러진 횟수  {s.deaths}번      명중률  {hit:0}%"; } }
     }
 }

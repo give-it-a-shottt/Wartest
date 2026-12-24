@@ -55,6 +55,7 @@ namespace WayHome
             {
                 new Item(() => $"난이도      ‹  {Flow.Levels[Flow.Data.level]}  ›", d => { Flow.Data.level = (Flow.Data.level + d + 3) % 3; Flow.Write(); }),
                 new Item(() => $"소리        {Bar(Options.Volume)}", d => Options.Volume += d * .1f),
+                new Item(() => $"음악        {Bar(Options.Music)}", d => Options.Music += d * .1f),
                 new Item(() => $"마우스 감도  ‹  {Options.Sensitivity * 100f:0.0}  ›", d => { Options.Sensitivity *= d > 0 ? 1.12f : 1f / 1.12f; if (inputs != null) inputs.mouseSensitivity = Options.Sensitivity; }),
                 new Item(() => $"시야각      ‹  {Options.Fov:0}°  ›", d => { Options.Fov += d * 3f; if (inputs != null) inputs.GetComponent<PlayerController>().baseFov = Options.Fov; }),
                 new Item(() => $"그림 품질    ‹  {Options.QualityName}  ›", d => Options.Quality += d),
@@ -82,6 +83,7 @@ namespace WayHome
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)] static void Apply() { AudioListener.volume = Volume; ApplyQuality(); }
         public static float Volume { get => PlayerPrefs.GetFloat("wayhome.volume", 1f); set { PlayerPrefs.SetFloat("wayhome.volume", Mathf.Round(Mathf.Clamp01(value) * 10f) / 10f); AudioListener.volume = Volume; } }
+        public static float Music { get => PlayerPrefs.GetFloat("wayhome.music", .8f); set => PlayerPrefs.SetFloat("wayhome.music", Mathf.Round(Mathf.Clamp01(value) * 10f) / 10f); }
         public static float Sensitivity { get => PlayerPrefs.GetFloat("wayhome.sensitivity", .08f); set => PlayerPrefs.SetFloat("wayhome.sensitivity", Mathf.Clamp(value, .01f, .5f)); }
         public static float Fov { get => PlayerPrefs.GetFloat("wayhome.fov", 72f); set => PlayerPrefs.SetFloat("wayhome.fov", Mathf.Clamp(value, 60f, 96f)); }
         /// <summary>0 낮음, 1 보통, 2 높음: 그리는 해상도의 비율</summary>

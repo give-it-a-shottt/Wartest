@@ -45,7 +45,7 @@ namespace WayHome.War
             phone.Signal = "신호 약함"; wind = SoundBank.Loop(SoundId.Wind, transform, .12f, 1f, 0f); foreach (var h in things) { var t = h; string line = t.prompt.Split('|')[1]; t.prompt = t.prompt.Split('|')[0]; t.use = () => line; } door.use = Door; pot.use = Lift; run = StartCoroutine(Play());
         }
 
-        void Update() { if (rig.CanAct) MissionClock.Seconds += Time.deltaTime; }
+        void Update() { SoundBank.Hard = true; if (rig.CanAct) MissionClock.Seconds += Time.deltaTime; }
         void Save(Step s) { if (Now == s && Checkpoint.Last != null) return; Now = s; if (Finished) return; var c = Checkpoint.Capture((MissionStep)(int)s, rig, once); Flow.Mark((int)s, c); Hud.Saved(); }
         /// <summary>이야기를 멈춘다. 시험과 촬영이 쓴다</summary>
         public void Halt() { if (run != null) StopCoroutine(run); run = null; rig.Held = false; Hud.Objective(null); Hud.Hint(null); Hud.Title(null); }

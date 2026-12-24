@@ -215,7 +215,7 @@ namespace WayHome
                     var s = Telemetry.Current;
                     big.text = "집까지 41km";
                     small.text = $"미션 1   동원훈련장   끝\n\n걸린 시간  {Mathf.FloorToInt(s.minutes)}분 {Mathf.FloorToInt(s.minutes * 60) % 60}초\n지나친 적  {s.enemiesLeft}명\n" +
-                                 $"남은 탄약  {s.roundsLeft}발\n배터리  {s.batteryLeft * 100:0}%\n\n[시험용] 명중률 {s.accuracy * 100:0}%   쏜 탄 {s.shots}   사망 {s.deaths}";
+                                 $"남은 탄약  {s.roundsLeft}발\n배터리  {s.batteryLeft * 100:0}%\n명중률  {s.accuracy * 100:0}%";
                     break;
             }
         }

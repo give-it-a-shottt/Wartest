@@ -59,7 +59,7 @@ namespace WayHome.War
 
         public IEnumerator Closing()
         {
-            var c = C; c.Handheld(.45f); c.Fill(.20f); bool with = mission.Sejin; mission.enemies.SetActive(false); Doze(); Stand(hero); hero.Put(R(-1.25f, 0, -.70f), 46f); hero.figure.Settle(); hero.Look(mom); foreach (var t in mission.things) t.Open(false);
+            Music.Ending(); var c = C; c.Handheld(.45f); c.Fill(.20f); bool with = mission.Sejin; mission.enemies.SetActive(false); Doze(); Stand(hero); hero.Put(R(-1.25f, 0, -.70f), 46f); hero.figure.Settle(); hero.Look(mom); foreach (var t in mission.things) t.Open(false);
             c.Cut(R(-1.05f, 1.55f, -1.95f), R(-.10f, .72f, .75f), 42f); c.Glide(R(-.92f, 1.48f, -1.70f), R(-.08f, .72f, .75f), 6f); yield return 1.8f; yield return c.Say("현우: 엄마.", hero, 1.2f); Close(mom, 14f, 1.35f, .82f, .86f, 30f); yield return 1.2f; mom.figure.bow = 6f; mom.Look(hero); yield return 2.2f; yield return c.Say("엄마: …왔니.", mom, .8f); Close(hero, -14f, 1.3f, 1.55f, 1.45f, 28f); yield return .8f; yield return c.Say("현우: 응. 나 왔어.", hero, 1f);
             Close(mom, 14f, 1.05f, .84f, .88f, 28f); yield return 1.4f; yield return c.Say("엄마: 밥은 먹었고?", mom, 1.4f); Close(hero, -10f, 1.1f, 1.56f, 1.5f, 26f); yield return 1.6f; yield return c.Say("현우: …아니. 아직.", hero, 1.2f); yield return c.Fade(1f, 1.2f);
             // 셋이, 또는 둘이

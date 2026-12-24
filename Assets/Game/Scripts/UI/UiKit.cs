@@ -8,8 +8,8 @@ namespace WayHome
     public static class UiKit
     {
         [NoAutoStaticsCleanup] static Font font;
-        /// 프로토타입은 윈도우에 있는 글꼴을 쓴다. 출시 전에 배포 가능한 글꼴을 넣어야 한다.
-        public static Font Font => font != null ? font : font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Noto Sans CJK KR", "Arial" }, 32);
+        /// 함께 배포해도 되는 글꼴(노토 산스 KR, OFL)을 게임 안에 넣어 쓴다. 없으면 윈도우의 글꼴로 대신한다.
+        public static Font Font => font != null ? font : font = Resources.Load<Font>("NotoSansKR-Medium") is { } own ? own : Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Arial" }, 32);
 
         public static RectTransform Rect(Transform parent, string name, Vector2 anchor, Vector2 position, Vector2 size)
         {

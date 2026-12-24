@@ -153,13 +153,13 @@ namespace WayHome
             float reach = Vector3.Dot(wall.point - feet, ahead) + .34f; Vector3 over = feet + ahead * reach + Vector3.up * 2.05f; if (Physics.CheckSphere(over, .2f, world, No) || !Physics.SphereCast(over, .2f, Vector3.down, out var top, 1.75f, world, No)) return false;
             float rise = top.point.y - feet.y; if (rise < .40f || rise > 1.45f) return false; Vector3 to = new Vector3(over.x, top.point.y + .06f, over.z);
             if (Physics.CheckCapsule(to + Vector3.up * (body.radius + .05f), to + Vector3.up * (crouchHeight - body.radius), body.radius * .85f, world, No)) return false;
-            vaultFrom = feet; vaultTo = to; vaultTime = .30f + rise * .28f; vault = vaultTime; IsSprinting = false; SoundBank.Play2D(SoundId.Footstep, .5f); return true;
+            vaultFrom = feet; vaultTo = to; vaultTime = .30f + rise * .28f; vault = vaultTime; IsSprinting = false; SoundBank.Step(.5f); return true;
         }
 
         void Vault(float dt)
         {
             vault = Mathf.Max(0f, vault - dt); float t = 1f - vault / vaultTime, up = Mathf.SmoothStep(0, 1, t / .72f), on = Mathf.SmoothStep(0, 1, (t - .30f) / .70f); Vector3 p = Vector3.Lerp(vaultFrom, vaultTo, on); p.y = Mathf.Lerp(vaultFrom.y, vaultTo.y, up);
-            body.enabled = false; transform.position = p; body.enabled = true; PlanarSpeed = 0; float dip = Mathf.Sin(t * Mathf.PI); cam.transform.localPosition = Vector3.up * (body.height - .14f - .26f * dip); if (vault <= 0f) { planar = transform.forward * 2.2f; vertical = -1f; SoundBank.Play2D(SoundId.Footstep, .45f); }
+            body.enabled = false; transform.position = p; body.enabled = true; PlanarSpeed = 0; float dip = Mathf.Sin(t * Mathf.PI); cam.transform.localPosition = Vector3.up * (body.height - .14f - .26f * dip); if (vault <= 0f) { planar = transform.forward * 2.2f; vertical = -1f; SoundBank.Step(.45f); }
         }
 
         void UpdateFootsteps(float distance)
@@ -168,7 +168,7 @@ namespace WayHome
             stepDistance += distance;
             if (stepDistance < (IsSprinting ? 2.1f : IsProne ? .7f : IsCrouching ? 1.2f : 1.65f)) return;
             stepDistance = 0;
-            SoundBank.Play2D(SoundId.Footstep, IsSprinting ? .5f : IsProne ? .07f : IsCrouching ? .1f : .28f);
+            SoundBank.Step(IsSprinting ? .5f : IsProne ? .07f : IsCrouching ? .1f : .28f);
             Noise.Emit(transform.position, IsSprinting ? 13f : IsProne ? 1f : IsCrouching ? 1.5f : 6f);
         }
     }

@@ -44,3 +44,6 @@ desktop.ini
 /Art/tools/*/rgba4/
 /Art/tools/*/faceenv_dl/
 /Art/tools/*/pv/
+
+# 제미나이에게 보여 줄 지금 얼굴 (Art/tools/portrait.py로 다시 만들 수 있다)
+/Art/원화/*/지금_*.png

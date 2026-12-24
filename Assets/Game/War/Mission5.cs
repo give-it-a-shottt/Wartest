@@ -64,7 +64,7 @@ namespace WayHome.War
 
         protected override void Awake() { base.Awake(); stars = new GameObject("조명탄").AddComponent<StarShell>(); stars.sky = sky; stars.rig = rig; stars.gap = 9f; stars.last = 30f; }
         protected override void OnDestroy() { base.OnDestroy(); Roles.Locked = false; }
-        void LateUpdate() { if (town == null || sky == null || shaded == sky.Night) return; shaded = sky.Night; lit ??= town.sharedMaterials; town.sharedMaterials = shaded ? System.Array.ConvertAll(lit, _ => shadow) : lit; }
+        void LateUpdate() { SoundBank.Hard = rig != null && rig.transform.position.z > -14f; if (town == null || sky == null || shaded == sky.Night) return; shaded = sky.Night; lit ??= town.sharedMaterials; town.sharedMaterials = shaded ? System.Array.ConvertAll(lit, _ => shadow) : lit; }
         internal void Night(float how = Moon) => sky.Dark(how, Glow); internal StarShell Stars => stars; internal Ride MyRide => ride;
 
         protected override IEnumerator OpeningScene => story != null ? story.Opening() : null; protected override void Opened() => story.Opened(); protected override IEnumerator ClosingScene => story != null ? story.Closing() : null; protected override void Closed() => story.Closed();

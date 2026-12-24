@@ -9,10 +9,10 @@ namespace WayHome
         PlayerShot, EnemyShot, DryFire, MagazineOut, MagazineIn, HitBody, HitHead, Impact, Whizz,
         Footstep, Hurt, Bandage, Pickup, PhoneBuzz, PhoneTap, FarBlast,
         Alert, Hum, PowerDown, Boom, Rattle, RadioStatic, Siren, Whistle, Wind, Ringing,
-        SniperShot, HeavyShot, Rocket, Cannon, FarGun, ShellOver, Bolt, Engine, Heart
+        SniperShot, HeavyShot, Rocket, Cannon, FarGun, ShellOver, Bolt, Engine, Heart, FootHard
     }
 
-    /// <summary>프로토타입용 임시 소리. 전부 코드로 합성하며, 총성은 나중에 실제 음원으로 바꾼다.</summary>
+    /// <summary>게임의 모든 효과음. Resources/Sounds/<이름>에 녹음한 소리가 있으면 그것을, 없으면 코드로 합성한 소리를 쓴다.</summary>
     [DefaultExecutionOrder(-150)]
     public class SoundBank : MonoBehaviour
     {
@@ -20,25 +20,28 @@ namespace WayHome
         [NoAutoStaticsCleanup] static SoundBank I;
 
         readonly Dictionary<SoundId, AudioClip[]> clips = new Dictionary<SoundId, AudioClip[]>();
+        /// <summary>발밑이 아스팔트나 시멘트인가: 발소리가 달라진다</summary>
+        [NoAutoStaticsCleanup] public static bool Hard;
+        public static void Step(float volume) => Play2D(Hard ? SoundId.FootHard : SoundId.Footstep, volume);
         AudioSource flat;
-        AudioSource[] pool;
+        AudioSource[] pool; AudioLowPassFilter[] veil; Transform ear;
         int next;
         System.Random rng;
 
         void Awake()
         {
-            I = this;
+            I = this; Hard = false;
             rng = new System.Random(7);
             flat = gameObject.AddComponent<AudioSource>();
             flat.spatialBlend = 0f;
-            pool = new AudioSource[28];
+            pool = new AudioSource[40]; veil = new AudioLowPassFilter[pool.Length];
             for (int i = 0; i < pool.Length; i++)
             {
                 var source = new GameObject("소리").AddComponent<AudioSource>();
                 source.transform.SetParent(transform);
                 source.spatialBlend = 1f; source.minDistance = 4f; source.maxDistance = 140f;
                 source.rolloffMode = AudioRolloffMode.Logarithmic;
-                pool[i] = source;
+                pool[i] = source; veil[i] = source.gameObject.AddComponent<AudioLowPassFilter>(); veil[i].cutoffFrequency = 22000f;
             }
             Add(SoundId.PlayerShot, 4, .55f, t => Noise(t, 60f) * 1.1f + Noise(t, 11f) * .42f + Thump(t, 120f, 42f, 20f) * 1.1f, .75f);
             Add(SoundId.EnemyShot, 4, .6f, t => Noise(t, 75f) * .9f + Noise(t, 9f) * .32f + Thump(t, 165f, 70f, 26f) * .7f, .6f);
@@ -50,6 +53,7 @@ namespace WayHome
             Add(SoundId.Impact, 4, .18f, t => Noise(t, 45f) * .7f + Thump(t, 260f, 120f, 45f) * .4f, .55f);
             Add(SoundId.Whizz, 3, .16f, t => Noise(t, 0f) * Mathf.Exp(-Mathf.Pow((t - .06f) / .03f, 2f)) * .7f, .95f);
             Add(SoundId.Footstep, 4, .14f, t => Noise(t, 42f) * .5f + Thump(t, 95f, 55f, 38f) * .6f, .22f);
+            Add(SoundId.FootHard, 4, .12f, t => Noise(t, 60f) * .6f + Thump(t, 130f, 70f, 45f) * .5f, .5f);
             Add(SoundId.Hurt, 2, .3f, t => Thump(t, 110f, 48f, 15f) + Noise(t, 26f) * .3f, .25f);
             Add(SoundId.Bandage, 1, 1.4f, t => Noise(t, 0f) * Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * 14f)), 3f) * .3f, .5f);
             Add(SoundId.Pickup, 1, .22f, t => Click(t, 0f, 1500f) * .6f + Click(t, .06f, 1900f) * .5f + Click(t, .11f, 1300f) * .4f, .9f);
@@ -109,6 +113,7 @@ namespace WayHome
         /// <param name="brightness">1이면 그대로, 낮을수록 먹먹하다</param>
         void Add(SoundId id, int variants, float seconds, System.Func<float, float> wave, float brightness)
         {
+            var real = Resources.LoadAll<AudioClip>($"Sounds/{id}"); if (real.Length > 0) { clips[id] = real; return; }      // 녹음한 소리가 있으면 그것을 쓴다
             var list = new AudioClip[variants];
             for (int v = 0; v < variants; v++)
             {
@@ -159,6 +164,8 @@ namespace WayHome
         {
             if (I == null) return;
             var source = I.pool[I.next];
+            // 멀수록 높은 소리가 공기에 먼저 묻힌다
+            if (I.ear == null) { var l = FindAnyObjectByType<AudioListener>(); I.ear = l != null ? l.transform : I.transform; } float away = Vector3.Distance(I.ear.position, position); I.veil[I.next].cutoffFrequency = Mathf.Lerp(1500f, 21000f, Mathf.Exp(-away / 85f));
             I.next = (I.next + 1) % I.pool.Length;
             source.transform.position = position; source.minDistance = 4f; source.maxDistance = 140f;
             source.pitch = pitch;
