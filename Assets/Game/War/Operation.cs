@@ -28,7 +28,9 @@ namespace WayHome.War
             /// <summary>다시 시작하는 자리, 갈 곳, 갈 곳의 땅에서의 높이, 표시를 띄울 높이, 차지했다고 보는 반지름</summary>
             public Vector2 start, target; public float floor, mark = 5f, radius = 14f, yaw;
             /// <summary>지키는 사람의 자리 (x, 땅에서의 높이, z). 앞의 다섯이 기관총을 맡는다</summary>
-            public Vector3[] guards = new Vector3[0]; public Func<int, bool> roams = j => j % 3 == 2;
+            public Vector3[] guards = new Vector3[0]; public Func<int, bool> roams = j => j % 3 == 2; /// <summary>지키던 사람이 없어도 그 자리까지 가야 끝난다</summary>
+            public bool reach; /// <summary>이만큼은 남아 있어도 차지하는 것으로 친다. 사람이 아주 많은 자리에서 쓴다</summary>
+            public int crowd;
             /// <summary>이 고비에 나오는 적 전차의 길, 반쯤 풀었을 때 더 나오는 것(-1 없음)</summary>
             public int[] steel = new int[0]; public int late = -1; public float seconds = 22f;
             /// <summary>넘었을 때, 처음 들어갔을 때, 다시 시작할 때의 말</summary>
@@ -64,6 +66,8 @@ namespace WayHome.War
         protected virtual float Lift(Vector3 w) => w.y;
         /// <summary>분대가 맡는 세로 줄 (x)</summary>
         public virtual float Home(int k, int columns, int row) => -205f + 410f * (k + (row % 2) * .5f + .25f) / columns;
+        /// <summary>아직 넘길 수 없다 (누군가를 기다리는 중)</summary>
+        protected virtual bool Waits => false;
         /// <summary>안에 들어왔는가. 보통은 갈 곳에서 radius 안이다</summary>
         protected virtual bool Entered(Vector3 me, Phase p) => distance(float2(me.x, me.z), p.target) < p.radius && Mathf.Abs(me.y - Field.I.Height(me) - p.floor) < 2.6f;
 
@@ -152,14 +156,14 @@ namespace WayHome.War
         }
         public void TankDown(Tank t)
         {
-            if (!Fighting) return; if (t.team == 0) { Tell("박도윤 하사: 우리 전차가 맞았다! 연기 뒤로 붙어!"); return; } Push = Mathf.Min(1f, Push + .22f); Hush(); Tell(FoeTanks > 0 ? "문태식: 한 대 잡았다! 아직 더 있어!" : "문태식: 잡았다! 길이 열렸다, 붙어서 나가자!", .2f); if (battle.guns != null && battle.guns.Calls > 0) Hud.Hint("[T] 겨눈 곳에 포격 부르기", 7f);
+            if (!Fighting) return; if (t.team == 0) { Tell("박도윤 하사: 우리 전차가 맞았다! 연기 뒤로 붙어!"); return; } Push = Mathf.Min(1f, Push + .22f); Hush(); Tell(FoeTanks > 0 ? "문태식: 한 대 잡았다! 아직 더 있어!" : "문태식: 잡았다! 길이 열렸다, 붙어서 나가자!", .2f); if (battle.guns != null && battle.guns.Calls > 0 && !Ride.On) Hud.Hint("[T] 겨눈 곳에 포격 부르기", 7f);
         }
         void Watch()
         {
             if (!Fighting) return; Vector3 me = rig.transform.position; foreach (var t in Tank.All)
             {
-                if (t.team == 0 || t.Dead) continue; float d = Vector3.Distance(t.transform.position, me); if (d < 135f && called.Add(t)) { Shout($"문태식: {t.Label}다! {Mates.Hour(t.transform.position - me)} 방향, {Mathf.RoundToInt(d / 10f) * 10}미터! 바주카포!"); if (!taught) { taught = true; Hud.Hint("[4] 또는 [Q]  바주카포      옆과 뒤는 한 발, 앞은 두 발", 12f); } }
-                else if (t.Threat > .3f && Time.time > nextWarn) { nextWarn = Time.time + 22f; Shout("문태식: 포신이 이쪽을 본다! 멈추지 말고 움직여!"); }
+                if (t.team == 0 || t.Dead) continue; float d = Vector3.Distance(t.transform.position, me); if (d < 135f && called.Add(t)) { Shout($"문태식: {t.Label}다! {Mates.Hour(t.transform.position - me)} 방향, {Mathf.RoundToInt(d / 10f) * 10}미터! {(Ride.On ? "포 돌려!" : "바주카포!")}"); if (!taught && !Ride.On) { taught = true; Hud.Hint("[4] 또는 [Q]  바주카포      옆과 뒤는 한 발, 앞은 두 발", 12f); } }
+                else if (t.Threat > .3f && Time.time > nextWarn) { nextWarn = Time.time + 22f; Shout(Ride.On ? "문태식: 저놈 포신이 우리를 본다! 움직여, 옆 보이지 말고!" : "문태식: 포신이 이쪽을 본다! 멈추지 말고 움직여!"); }
             }
         }
 
@@ -198,11 +202,11 @@ namespace WayHome.War
             switch (p.task)
             {
                 case Task.Hold:
-                    Inside = Entered(me, p); First(p); Contested = Inside && Near(Step, me, 15f) > 0; Progress = Mathf.Clamp01(Progress + dt * (Inside && !Contested ? .2f : Inside ? 0f : -.05f)); if (Progress >= 1f || Near(Step, spot, 40f) == 0) Win(); break;
+                    Inside = Entered(me, p); First(p); Contested = Inside && Near(Step, me, 15f) > 0; Progress = Mathf.Clamp01(Progress + dt * (Inside && !Contested ? .2f : Inside ? 0f : -.05f)); if (Waits) Progress = 0f; else if (Progress >= 1f || !p.reach && Near(Step, spot, 40f) == 0) Win(); break;
                 case Task.Nest:
                     Progress = Nest.Press; if (Nest.AtPlayer && seen < 1) { seen = 1; Tell("한지호: 기관총이 이쪽으로 돈다! 숙여!"); } if (Nest.Down && !cheered) { cheered = true; Tell("박도윤 하사: 사수가 고개를 숙였다! 계속 쏴, 우리가 붙는다!"); } if (Nest.Crew == 0) Win(); break;
                 case Task.Take:
-                    Inside = Entered(me, p); int left = Inside ? Foes(spot, p.radius * .8f, p.floor) : 0; bool longer = p.seconds > 40f; Contested = left > (longer ? 5 : 2); bool armor = false; foreach (var t in Tank.All) armor |= t.team == 1 && !t.Dead && Vector3.Distance(t.transform.position, spot) < 62f;
+                    Inside = Entered(me, p); int left = Inside ? Mathf.Max(0, Foes(spot, p.radius * .8f, p.floor) - p.crowd) : 0; bool longer = p.seconds > 40f; Contested = left > (longer ? 5 : 2); bool armor = false; foreach (var t in Tank.All) armor |= t.team == 1 && !t.Dead && Vector3.Distance(t.transform.position, spot) < 62f;
                     Progress = Mathf.Clamp01(Progress + dt * (!Inside ? -.012f : left == 0 ? 1f / p.seconds : left <= 2 ? (longer ? .85f : .44f) / p.seconds : longer ? (left <= 5 ? .5f : .25f) / p.seconds : 0f) * (armor ? .45f : 1f)); if (!last && p.late >= 0 && Progress > .4f && tanks != null && tanks.Length > 1) { last = true; Roll(1, Ways[p.late]); }
                     if (Inside && p.floor <= 0f && Time.time > nextRaid && Raiders() < (longer ? 10 : 5)) { if (seen < 1) Push = Mathf.Max(Push, .8f); nextRaid = Time.time + (longer ? 9f : 14f); Raid(spot); } First(p); if (Progress >= 1f) Win(); break;
                 case Task.Hunt:

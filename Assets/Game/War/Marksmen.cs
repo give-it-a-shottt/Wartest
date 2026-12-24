@@ -60,7 +60,7 @@ namespace WayHome.War
                 Vector3 eye = Eye(k); bool sees = act && Vector3.Distance(eye, chest) < reach && !Physics.Linecast(eye, chest, Layers.WorldMask, QueryTriggerInteraction.Ignore) && Field.I.Sees(eye, chest);
                 if (o.aim <= 0f)
                 {
-                    if (now < o.next) continue; if (!taken && now > free && sees) { o.mine = taken = true; o.aim = .01f; o.lost = 0f; if (now > warned) { warned = now + 14f; Operation.I.Shout($"한지호: 반짝였다! {Operation.I.Mates.Hour(eye - rig.EyePosition)} 방향, 바위 위!"); } }
+                    if (now < o.next) continue; if (!taken && now > free && sees) { o.mine = taken = true; o.aim = .01f; o.lost = 0f; if (now > warned) { warned = now + 14f; Operation.I.Shout($"한지호: 반짝였다! {Operation.I.Mates.Hour(eye - rig.EyePosition)} 방향, {(Field.I.map == Field.Map.River ? "쇠기둥 위" : "바위 위")}!"); } }
                     else { o.mine = false; o.mark = Choose(eye); if (o.mark < 0) { o.next = now + 1.5f; continue; } o.aim = .01f; }
                 }
                 Vector3 to; if (o.mine)

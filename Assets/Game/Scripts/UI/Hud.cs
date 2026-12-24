@@ -62,6 +62,8 @@ namespace WayHome
         /// <summary>이야기 장면 동안 화면 표시를 모두 치운다.</summary>
         /// <summary>쓰러졌을 때와 끝났을 때의 글을 미션이 정한다. 없으면 미션 1의 글이 나온다.</summary>
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] public static System.Func<SessionPhase, (string, string)> Words;
+        /// <summary>탈것을 모는 동안 체력과 탄창을 감춘다</summary>
+        public static void Vehicle(bool on) { if (I != null) I.Status.GetComponent<Canvas>().enabled = !on; }
         public static void Hide(bool hide) { if (I != null) I.GetComponent<Canvas>().enabled = !hide; }
 
         /// <summary>포격으로 길이 바뀌면 레이더의 지도를 새로 그린다.</summary>
@@ -165,7 +167,7 @@ namespace WayHome
             cross[0].anchoredPosition = Vector2.left * spread; cross[1].anchoredPosition = Vector2.right * spread;
             cross[2].anchoredPosition = Vector2.up * spread; cross[3].anchoredPosition = Vector2.down * spread;
             // 겨누면 선은 사라지고 가운데 점만 남는다
-            dotGroup.alpha = playing && !weapon.Lowered && weapon.Current == Weapon.State.Ready ? 1f : 0f;
+            dotGroup.alpha = playing && !rig.Held && !weapon.Lowered && weapon.Current == Weapon.State.Ready ? 1f : 0f;
             crossGroup.alpha = dotGroup.alpha * (1f - weapon.Aim01);
             hitMark.enabled = playing && Time.time < hitUntil;
 

@@ -19,7 +19,7 @@ namespace WayHome
             new Chapter { Number = 2, when = "둘째 날 아침", place = "들판", left = 38, scene = "War", ready = true },
             new Chapter { Number = 3, when = "둘째 날 밤", place = "고갯마루", left = 27, scene = "Pass", ready = true },
             new Chapter { Number = 4, when = "셋째 날 낮", place = "신도시", left = 14, scene = "City", ready = true },
-            new Chapter { Number = 5, when = "넷째 날 새벽", place = "한강 다리", left = 5, scene = "Bridge" },
+            new Chapter { Number = 5, when = "넷째 날 새벽", place = "한강 다리", left = 5, scene = "Bridge", ready = true },
             new Chapter { Number = 6, when = "넷째 날 아침", place = "우리 동네", left = 2, scene = "Home", ready = true },
         };
         public const string TitleScene = "War";

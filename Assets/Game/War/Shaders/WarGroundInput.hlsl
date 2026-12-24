@@ -12,7 +12,8 @@ CBUFFER_END
 
 float _Stony;      // 산비탈: 가파른 곳의 흙이 드러난 화강암처럼 잿빛이 된다
 float3 Displace(float3 p, float2 uv) { return p; }
-void Cut(Varyings i) { }
+float4 _Span;       // 다리가 놓인 띠 (반 너비, 처음 z, 끝 z, 켜짐): 땅 대신 다리 모형이 보인다
+void Cut(Varyings i) { if (_Span.w > .5) clip(max(abs(i.positionWS.x) - _Span.x, max(_Span.y - i.positionWS.z, i.positionWS.z - _Span.z))); }
 
 void Surface(Varyings i, bool front, out Skin s)
 {

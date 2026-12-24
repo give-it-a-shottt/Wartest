@@ -43,7 +43,7 @@ namespace WayHome.War
 
         void Awake()
         {
-            I = this; Shader.SetGlobalFloat("_Stony", map == Map.Pass ? 1f : 0f); Shader.SetGlobalVector("_TownWave", map == Map.City ? new Vector4(1.1f, .7f) : Vector4.zero); heights = Make(map, pits, Allocator.Persistent, out var craters); Raise();
+            I = this; Shader.SetGlobalFloat("_Stony", map == Map.Pass ? 1f : 0f); Shader.SetGlobalVector("_TownWave", map == Map.City ? new Vector4(1.1f, .7f) : Vector4.zero); Shader.SetGlobalVector("_Span", map == Map.River ? new Vector4(River.Hole, River.From, River.To, 1f) : Vector4.zero); heights = Make(map, pits, Allocator.Persistent, out var craters); Raise();
             HeightMap = new Texture2D(Side, Side, TextureFormat.RFloat, false, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "높이" }; HeightMap.SetPixelData(heights, 0); HeightMap.Apply(false, true);
             Pits = craters.ToArray(); Paint(craters); Solid(); Build(); craters.Dispose();
         }
@@ -86,7 +86,7 @@ namespace WayHome.War
             if (map != Map.Valley)
             {
                 var y = new NativeArray<float>(Side * Side, allocator); if (map == Map.Pass) new Ridge.Hill { h = y, side = Side, size = Size }.Schedule(Side * Side, 2048).Complete(); craters = new NativeArray<float3>(pits.Length, Allocator.TempJob); for (int i = 0; i < pits.Length; i++) craters[i] = pits[i];
-                if (map == Map.City) new Streets { h = y }.Schedule(Side * Side, 2048).Complete(); new Dig { h = y, craters = craters }.Run(); return y;
+                if (map == Map.City) new Streets { h = y }.Schedule(Side * Side, 2048).Complete(); if (map == Map.River) new River.Shape { h = y, side = Side, size = Size }.Schedule(Side * Side, 2048).Complete(); new Dig { h = y, craters = craters }.Run(); return y;
             }
             var h = new NativeArray<float>(Side * Side, allocator); var marks = new NativeArray<float3>(330 + 190, Allocator.TempJob); var rng = new Unity.Mathematics.Random(77);
             for (int i = 0; i < 330; i++) marks[i] = new float3(rng.NextFloat(-1, 1) * lerp(150f, 300f, rng.NextFloat()), (rng.NextFloat(-1, 1) + rng.NextFloat(-1, 1)) * 85f, lerp(1.1f, 4.2f, pow(rng.NextFloat(), 2.2f)));
@@ -188,7 +188,7 @@ namespace WayHome.War
         void Paint(NativeArray<float3> craters)
         {
             const int N = 1024; var tex = new Texture2D(N, N, TextureFormat.RGBA32, true, true) { wrapMode = TextureWrapMode.Clamp, name = "땅의 종류" };
-            var px = kinds = new NativeArray<Color32>(N * N, Allocator.Persistent); rice = new NativeArray<byte>(N * N, Allocator.Persistent); var fields = new NativeArray<Color32>(N * N, Allocator.TempJob); if (map == Map.City) new Pave { h = heights, wall = wall, px = px, craters = craters, n = N, bare = bare }.Schedule(N * N, 2048).Complete(); else if (map == Map.Pass) new Ridge.Floor { h = heights, px = px, craters = craters, n = N, size = Size }.Schedule(N * N, 2048).Complete(); else new Kinds { h = heights, px = px, rice = rice, fields = fields, craters = craters, n = N }.Schedule(N * N, 2048).Complete();
+            var px = kinds = new NativeArray<Color32>(N * N, Allocator.Persistent); rice = new NativeArray<byte>(N * N, Allocator.Persistent); var fields = new NativeArray<Color32>(N * N, Allocator.TempJob); if (map == Map.City) new Pave { h = heights, wall = wall, px = px, craters = craters, n = N, bare = bare }.Schedule(N * N, 2048).Complete(); else if (map == Map.River) new River.Floor { h = heights, px = px, craters = craters, n = N, size = Size }.Schedule(N * N, 2048).Complete(); else if (map == Map.Pass) new Ridge.Floor { h = heights, px = px, craters = craters, n = N, size = Size }.Schedule(N * N, 2048).Complete(); else new Kinds { h = heights, px = px, rice = rice, fields = fields, craters = craters, n = N }.Schedule(N * N, 2048).Complete();
             tex.SetPixelData(px, 0); tex.Apply(true, true); var crop = new Texture2D(N, N, TextureFormat.RGBA32, true, true) { wrapMode = TextureWrapMode.Clamp, name = "논" }; crop.SetPixelData(fields, 0); crop.Apply(true, true); fields.Dispose();
             ground = new Material(ground) { name = "전장 땅" }; ground.SetTexture("_Control", tex); ground.SetTexture("_Crop", crop); ground.SetVector("_Area", new Vector4(-Size / 2, -Size / 2, Size, Size));
         }
