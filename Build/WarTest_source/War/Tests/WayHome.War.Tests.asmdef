@@ -1,0 +1,1 @@
+{ "name": "WayHome.War.Tests", "references": ["WayHome", "WayHome.War", "Unity.Mathematics", "Unity.Collections", "UnityEngine.UI", "UnityEngine.TestRunner", "UnityEditor.TestRunner"], "includePlatforms": [], "overrideReferences": true, "precompiledReferences": ["nunit.framework.dll"], "autoReferenced": false, "defineConstraints": ["UNITY_INCLUDE_TESTS"] }

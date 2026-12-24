@@ -1,0 +1,38 @@
+using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using System.Text;
+using UnityEngine;
+
+namespace WayHome.War
+{
+    /// <summary>실행 파일에서 프레임을 잰다. "-perf"를 붙여 켰을 때만 움직인다.</summary>
+    public class WarPerf : MonoBehaviour
+    {
+        static bool Asked => Environment.GetCommandLineArgs().Contains("-perf");
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Go() { if (Asked) DontDestroyOnLoad(new GameObject("측정").AddComponent<WarPerf>().gameObject); }
+        static string Out(string n) => Path.Combine(Path.GetDirectoryName(Application.dataPath), n);
+        readonly StringBuilder sb = new(); readonly FrameTiming[] t = new FrameTiming[1]; PlayerRig rig; int hits;
+
+        IEnumerator Spot(string n, float x, float z, float lx, float lz, float lift, float seconds, Action each = null)
+        {
+            var c = rig.controller; c.Teleport(Field.I.On(x, z, .05f + lift)); c.LookAt(Field.I.On(lx, lz, 1.2f)); yield return new WaitForSecondsRealtime(.7f); float s = Time.realtimeSinceStartup, worst = 0; int f = 0, k = 0, drawn = 0, tri = 0; double gpu = 0, cpu = 0; var all = new System.Collections.Generic.List<float>();
+            while (Time.realtimeSinceStartup - s < seconds) { f++; float dt = Time.unscaledDeltaTime; all.Add(dt); worst = Mathf.Max(worst, dt); drawn = Mathf.Max(drawn, Battle.I.Drawn); tri = Mathf.Max(tri, Battle.I.Triangles); FrameTimingManager.CaptureFrameTimings(); if (FrameTimingManager.GetLatestTimings(1, t) > 0) { gpu += t[0].gpuFrameTime; cpu += t[0].cpuMainThreadFrameTime; k++; } if (lift > 0) { c.Teleport(Field.I.On(x, z, lift)); } each?.Invoke(); yield return null; }
+            float d = Time.realtimeSinceStartup - s; all.Sort(); float low = all[Mathf.Clamp((int)(all.Count * .99f), 0, all.Count - 1)]; k = Mathf.Max(1, k);
+            sb.AppendLine($"{n,-16} {f / d,6:0.0} fps  low1% {1 / low,5:0}  worst {worst * 1000,5:0.0} ms  gpu {gpu / k,5:0.0}  cpu {cpu / k,5:0.0}  men {drawn,4}  tri {tri / 1000,5}k  grass {Battle.I.meadow.Tufts,5}  think {Battle.I.ThinkMs:0.00}  draw {Battle.I.DrawMs:0.00}");
+            ScreenCapture.CaptureScreenshot(Out("perf_" + n.Trim().Replace(' ', '_') + ".png")); yield return null; yield return null;
+        }
+
+        IEnumerator Start()
+        {
+            QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; Screen.SetResolution(1920, 1080, FullScreenMode.Windowed); yield return null; rig = PlayerRig.Instance; rig.inputs.simulated = true; yield return null; GameSession.Instance.SetPaused(false);
+            rig.health.Damaged += _ => hits++; var alive = StartCoroutine(Alive()); yield return new WaitForSecondsRealtime(4f); sb.AppendLine($"{SystemInfo.graphicsDeviceName} {SystemInfo.graphicsDeviceType} {Screen.width}x{Screen.height}, forest {Battle.I.meadow.Trees}");
+            void Line() => sb.AppendLine($"   t {Time.timeSinceLevelLoad:0} alive {Battle.I.Alive(0)}/{Battle.I.Alive(1)} lost {Battle.I.Lost(0)}/{Battle.I.Lost(1)} front {Battle.I.Front:0} hits on me {hits}");
+            yield return Spot("ridge", -8, -146, 0, 60, 0, 6f); Line(); yield return Spot("line", -40, -52, -30, 40, 0, 6f); yield return Spot("line east", 40, -46, 80, 10, 0, 6f); yield return Spot("behind enemy", 0, 80, -10, -30, 0, 6f); Line(); yield return Spot("high", 0, -60, 0, 40, 45, 5f);
+            Roles.I.Pick(1); yield return null; rig.inputs.aim = true; yield return Spot("scope", -8, -146, 10, 60, 0, 5f); rig.inputs.aim = false; yield return new WaitForSecondsRealtime(.4f); Roles.I.Pick(2); yield return null; rig.inputs.fire = true; yield return Spot("machine gun", -40, -58, -30, 40, 0, 6f); rig.inputs.fire = false; Line();
+            StopCoroutine(alive); File.WriteAllText(Out("perf.txt"), sb.ToString()); Application.Quit();
+        }
+        IEnumerator Alive() { while (true) { rig.health.Heal(1000); yield return null; } }
+    }
+}

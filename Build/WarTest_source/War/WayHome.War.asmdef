@@ -1,0 +1,1 @@
+{ "name": "WayHome.War", "rootNamespace": "WayHome.War", "references": ["WayHome", "Unity.InputSystem", "Unity.Burst", "Unity.Collections", "Unity.Mathematics", "UnityEngine.UI", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"], "allowUnsafeCode": true, "autoReferenced": true }
