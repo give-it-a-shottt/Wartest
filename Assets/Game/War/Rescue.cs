@@ -76,7 +76,7 @@ namespace WayHome.War
 
         void Saved()
         {
-            Now = State.Safe; rig.controller.burden = 1f; Flow.Choose("geonu", 1); if (mission.Now != Mission2.Stage.Nest) return; Vector3 side = Field.I.On(shelter.x + 1.05f, shelter.z - .3f); him.transform.position = side; him.Turn(Yaw(side, medic.transform.position) - 60f); him.figure.recline = 28f; him.Look(medic); medic.Turn(Yaw(medic.transform.position, side)); medic.figure.gun.gameObject.SetActive(false); medic.figure.right = new FigureAnimator.Hand { at = new Vector3(.12f, .58f, .55f), weight = 1f }; medic.figure.left = new FigureAnimator.Hand { at = new Vector3(-.10f, .56f, .50f), weight = 1f }; medic.figure.bow = 14f;
+            Now = State.Safe; rig.controller.burden = 1f; Flow.Choose("geonu", 1); if (mission.Step != 1) return; Vector3 side = Field.I.On(shelter.x + 1.05f, shelter.z - .3f); him.transform.position = side; him.Turn(Yaw(side, medic.transform.position) - 60f); him.figure.recline = 28f; him.Look(medic); medic.Turn(Yaw(medic.transform.position, side)); medic.figure.gun.gameObject.SetActive(false); medic.figure.right = new FigureAnimator.Hand { at = new Vector3(.12f, .58f, .55f), weight = 1f }; medic.figure.left = new FigureAnimator.Hand { at = new Vector3(-.10f, .56f, .50f), weight = 1f }; medic.figure.bow = 14f;
             var grip = him.GetComponent<Grip>(); if (grip != null) { Destroy(grip); Destroy(him.GetComponent<BoxCollider>()); }
             mission.Shout("이하람: 됐어요, 제가 볼게요! 고마워요, 현우 씨!"); mission.Radio("최건우: 형… 빚졌어요. 꼭 갚을게요.", "박도윤 하사: 잘했다. 이제 저 기관총이다!"); if (b.guns != null) b.guns.Grant(1); FindAnyObjectByType<BattleHud>()?.Tell("건우를 구했다. 포병이 한 번 더 쏴 주기로 했다", 5f); him.Talk(2f);
         }
@@ -88,6 +88,6 @@ namespace WayHome.War
             Hide(1); mission.Mates.Back(2); return saved ? "이하람: 건우 씨는 뒤로 보냈어요. 걸을 수 있을 거예요." : "이하람: 건우 씨는 제가 데려왔어요. …조금만 더 늦었으면 큰일 날 뻔했어요.";
         }
         /// <summary>다음 고비부터 시작할 때: 건우는 이미 다쳐서 뒤에 있다.</summary>
-        public static void Absent(Mission2 m) { int i = m.Mates.First + 1; var men = m.battle.Men; var x = men[i]; x.size = 0f; x.alive = 0; x.until = 1e9f; men[i] = x; }
+        public static void Absent(Operation m) { int i = m.Mates.First + 1; var men = m.battle.Men; var x = men[i]; x.size = 0f; x.alive = 0; x.until = 1e9f; men[i] = x; }
     }
 }

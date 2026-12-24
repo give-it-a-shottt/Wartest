@@ -6,7 +6,8 @@ namespace WayHome.War
     /// <summary>전장의 때. 장면은 낮은 해로 만들어 두고, 이야기에 따라 밤으로 바꾼다. 하늘, 해(달), 안개, 둘레의 빛을 함께 바꾼다.</summary>
     public class Daylight : MonoBehaviour
     {
-        public Light sun; Material sky, night; Color sunColor, fog; float sunPower, density; Quaternion sunTurn; SphericalHarmonicsL2 around; bool ready; public bool Night { get; private set; }
+        public Light sun; Material sky, night; Color sunColor, fog; float sunPower, density; Quaternion sunTurn; SphericalHarmonicsL2 around; bool ready; public bool Night { get; private set; } /// <summary>싸움이 끝난 밤: 포화가 번쩍이지 않는다</summary>
+        public bool Calm;
         Light flash; float power, nextFlash, bright1; Color nightFog; SphericalHarmonicsL2[] probes;
         /// 배우는 구워 둔 탐침의 빛을 받는다. 밤에는 그것도 함께 어둡고 푸르게 한다
         void Probes(float r, float g, float b) { var l = LightmapSettings.lightProbes; if (l == null || l.count == 0) return; probes ??= l.bakedProbes; var p = (SphericalHarmonicsL2[])probes.Clone(); for (int i = 0; i < p.Length; i++) for (int k = 0; k < 9; k++) { p[i][0, k] *= r; p[i][1, k] *= g; p[i][2, k] *= b; } l.bakedProbes = p; }
@@ -29,7 +30,7 @@ namespace WayHome.War
         void Update()
         {
             if (flash == null) return; flash.enabled = Night; if (!Night) return; power *= Mathf.Exp(-6.5f * Time.deltaTime);
-            if (Time.time > nextFlash) { nextFlash = Time.time + (Random.value < .4f ? Random.Range(.05f, .16f) : Random.Range(.25f, 1.1f)); power = Mathf.Max(power, Random.Range(.35f, 1f)); flash.transform.position = new Vector3(Random.Range(-170f, 170f), 34f, Random.Range(-20f, 130f)); }
+            if (Calm) power = 0f; else if (Time.time > nextFlash) { nextFlash = Time.time + (Random.value < .4f ? Random.Range(.05f, .16f) : Random.Range(.25f, 1.1f)); power = Mathf.Max(power, Random.Range(.35f, 1f)); flash.transform.position = new Vector3(Random.Range(-170f, 170f), 34f, Random.Range(-20f, 130f)); }
             flash.intensity = 9000f * power * bright1; RenderSettings.fogColor = nightFog + new Color(.130f, .068f, .028f) * (power * bright1);
         }
     }

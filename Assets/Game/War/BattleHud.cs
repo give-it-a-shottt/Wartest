@@ -18,7 +18,7 @@ namespace WayHome.War
             Color back = new Color(0, 0, 0, .5f); var a = UiKit.Box(transform, "아군 바탕", top, new Vector2(-186, -84), new Vector2(340, 10), back); ourBar = UiKit.Box(a.transform, "아군 막대", new Vector2(1, .5f), Vector2.zero, new Vector2(340, 10), Blue); var b = UiKit.Box(transform, "적 바탕", top, new Vector2(186, -84), new Vector2(340, 10), back); theirBar = UiKit.Box(b.transform, "적 막대", new Vector2(0, .5f), Vector2.zero, new Vector2(340, 10), Red);
             var line = UiKit.Box(transform, "전선", top, new Vector2(0, -108), new Vector2(712, 4), back); front = UiKit.Box(line.transform, "전선 자리", new Vector2(.5f, .5f), Vector2.zero, new Vector2(6, 18), Paper).rectTransform; var c = new Vector2(.5f, .5f);
             // 고비 세 곳의 자리: 넘으면 밝아진다
-            marks = new Image[3]; for (int i = 0; i < 3; i++) { marks[i] = UiKit.Box(line.transform, "고비", c, new Vector2(Bar(new[] { -12f, 54f, 138f }[i]), 0), new Vector2(13, 13), Dim); marks[i].rectTransform.localRotation = Quaternion.Euler(0, 0, 45); }
+            var plan = Operation.I.Phases; low = plan[0].hold - 6f; high = Mathf.Max(plan[^1].target.y + 12f, plan[0].hold + 60f); marks = new Image[plan.Length]; for (int i = 0; i < marks.Length; i++) { marks[i] = UiKit.Box(line.transform, "고비", c, new Vector2(Bar(plan[i].target.y), 0), new Vector2(13, 13), Dim); marks[i].rectTransform.localRotation = Quaternion.Euler(0, 0, 45); }
             // 갈 곳을 가리키는 표시와 거리, 푼 정도
             point = UiKit.Rect(transform, "갈 곳", Vector2.zero, Vector2.zero, new Vector2(10, 10)); pointer = point.gameObject.AddComponent<CanvasGroup>(); sign = UiKit.Box(point, "마름모", c, Vector2.zero, new Vector2(15, 15), Amber); sign.rectTransform.localRotation = Quaternion.Euler(0, 0, 45); where = UiKit.Shadowed(UiKit.Label(point, "거리", c, new Vector2(0, -30), new Vector2(420, 36), 25, TextAnchor.MiddleCenter, Paper)); whereBack = new Plate(where, .55f);
             var under = UiKit.Box(point, "바탕", c, new Vector2(0, -56), new Vector2(120, 6), back); halo = UiKit.Box(under.transform, "푼 정도", new Vector2(0, .5f), Vector2.zero, new Vector2(0, 6), Amber);
@@ -33,11 +33,11 @@ namespace WayHome.War
             // 레이더의 지도는 미션 1의 것이라 이 싸움터에서는 감춘다
             Hud.Words = Words;
             foreach (var r in FindAnyObjectByType<Hud>().GetComponentsInChildren<RectTransform>(true)) if (r.name == "레이더") r.gameObject.SetActive(false);
-            Battle.I.TankHurt += (t, dead) => { mark = 1; SoundBank.Play2D(SoundId.HitHead, .5f); Tell(dead ? "전차를 멈췄다. 포격 요청이 하나 늘었다" : "명중! 한 발 더 쏘면 멈춘다", 4f); };
-            Battle.I.PlayerKill += _ => { mark = 1; if (Battle.I.Kills % 8 == 0 && Mission2.I.Push < 1f) Tell("곁의 분대가 힘을 얻어 앞으로 나아간다", 3.5f); };
+            Battle.I.TankHurt += (t, dead) => { mark = 1; SoundBank.Play2D(SoundId.HitHead, .5f); Tell(dead ? $"{t.Label}를 멈췄다. 포격 요청이 하나 늘었다" : "명중! 한 발 더 쏘면 멈춘다", 4f); };
+            Battle.I.PlayerKill += _ => { mark = 1; if (Battle.I.Kills % 8 == 0 && Operation.I.Push < 1f) Tell("곁의 분대가 힘을 얻어 앞으로 나아간다", 3.5f); };
         }
 
-        static float Bar(float z) => Mathf.Clamp(Mathf.InverseLerp(-90f, 150f, z), 0, 1) * 700f - 350f;
+        float low = -90f, high = 150f; float Bar(float z) => Mathf.Clamp(Mathf.InverseLerp(low, high, z), 0, 1) * 700f - 350f;
         public void Tell(string text, float seconds) { note.text = text; noteUntil = Time.time + seconds; }
         void Choose() { for (int i = 0; i < roles.Length; i++) { bool on = i == Roles.I.Current; roles[i].text = $"{Roles.I.roles[i].name}   {i + 1}"; roles[i].color = on ? Paper : new Color(Dim.r, Dim.g, Dim.b, .42f); roles[i].fontSize = on ? 30 : 24; } }
 
@@ -57,7 +57,7 @@ namespace WayHome.War
         {
             var w = Battle.I; if (w == null) return; int a = w.Alive(0), b = w.Alive(1); if (Time.frameCount % 6 == 0) { ours.text = a.ToString("N0"); theirs.text = b.ToString("N0"); } float full = w.squadsPerSide * War.PerSquad;
             ourBar.rectTransform.sizeDelta = new Vector2(340 * a / full, 10); theirBar.rectTransform.sizeDelta = new Vector2(340 * b / full, 10); front.anchoredPosition = new Vector2(Mathf.Lerp(front.anchoredPosition.x, Bar((w.line.x + Mathf.Min(w.line.y, w.line.x + 60f)) * .5f), .02f), 0); Guide();
-            mark = Mathf.MoveTowards(mark, 0, Time.deltaTime * 1.5f); if (shown != Mission2.I.Kills) { shown = Mission2.I.Kills; kills.text = shown > 0 ? $"처치 {shown}" : ""; } kills.color = Color.Lerp(Dim, new Color(1f, .74f, .36f), mark); kills.transform.localScale = Vector3.one * (1f + mark * .16f);
+            mark = Mathf.MoveTowards(mark, 0, Time.deltaTime * 1.5f); if (shown != Operation.I.Kills) { shown = Operation.I.Kills; kills.text = shown > 0 ? $"처치 {shown}" : ""; } kills.color = Color.Lerp(Dim, new Color(1f, .74f, .36f), mark); kills.transform.localScale = Vector3.one * (1f + mark * .16f);
             Scoping(); Hurt(); Dangers(); GetComponent<Canvas>().enabled = !Cinema.Playing && GameSession.Instance.Phase != SessionPhase.Complete; note.enabled = Time.time < noteUntil && GameSession.IsPlaying;
         }
 
@@ -65,7 +65,7 @@ namespace WayHome.War
         /// 쓰러진 건우와, 끌고 갈 하람의 자리
         void Hurt()
         {
-            var r = Mission2.I.Rescue; var rig = Mission2.I.rig; bool on = r != null && r.Open && GameSession.IsPlaying && !rig.Held && !Roles.I.Scoped; if (hurt.gameObject.activeSelf != on) hurt.gameObject.SetActive(on); if (!on) return; var size = ((RectTransform)transform).rect.size; Vector3 v = rig.controller.cam.WorldToViewportPoint(r.Mark); Vector2 at = new((v.x - .5f) * size.x, (v.y - .5f) * size.y); if (v.z < 0) at = new Vector2(-at.x, -size.y);
+            var r = Operation.I.Rescue; var rig = Operation.I.rig; bool on = r != null && r.Open && GameSession.IsPlaying && !rig.Held && !Roles.I.Scoped; if (hurt.gameObject.activeSelf != on) hurt.gameObject.SetActive(on); if (!on) return; var size = ((RectTransform)transform).rect.size; Vector3 v = rig.controller.cam.WorldToViewportPoint(r.Mark); Vector2 at = new((v.x - .5f) * size.x, (v.y - .5f) * size.y); if (v.z < 0) at = new Vector2(-at.x, -size.y);
             hurt.anchoredPosition = new Vector2(Mathf.Clamp(at.x, 170f - size.x * .5f, size.x * .5f - 170f), Mathf.Clamp(at.y, 210f - size.y * .5f, size.y * .5f - 230f)) + size * .5f; float d = Vector3.Distance(r.Mark, rig.EyePosition); hurtText.text = r.Now == Rescue.State.Dragged ? $"하람에게  {d:0} m" : $"건우  {d:0} m"; float a = r.Now == Rescue.State.Dragged ? 1f : .75f + .25f * Mathf.Sin(Time.time * 5f); hurtText.color = hurtSign.color = new Color(Aid.r, Aid.g, Aid.b, a);
         }
 
@@ -77,22 +77,22 @@ namespace WayHome.War
         /// 적 전차의 자리, 나를 겨누는 전차와 떨어지는 포탄의 경고, 남은 포격
         void Dangers()
         {
-            var m = Mission2.I; var rig = m.rig; var cam = rig.controller.cam; var size = ((RectTransform)transform).rect.size; bool on = m.Now <= Mission2.Stage.Post && GameSession.IsPlaying && !rig.Held; float threat = 0f; int k = 0; foreach (var t in Tank.All)
+            var m = Operation.I; var rig = m.rig; var cam = rig.controller.cam; var size = ((RectTransform)transform).rect.size; bool on = m.Fighting && GameSession.IsPlaying && !rig.Held; float threat = 0f; int k = 0; foreach (var t in Tank.All)
             {
                 if (t.team == 0 || t.Dead) continue; threat = Mathf.Max(threat, t.Threat); if (!on || k >= steel.Length) continue; Vector3 p = t.transform.position + Vector3.up * 3.6f, v = cam.WorldToViewportPoint(p); float d = Vector3.Distance(p, rig.EyePosition); bool aims = t.Threat > .1f; if (v.z < 0 || d > (aims ? 400f : 175f) || v.x < .02f || v.x > .98f || v.y < .04f || v.y > .92f) continue;
-                steel[k].gameObject.SetActive(true); steel[k].anchoredPosition = new Vector2(v.x * size.x, v.y * size.y); Color c = aims ? Color.Lerp(Red, Amber, Mathf.PingPong(Time.time * 4f, 1f)) : new Color(Red.r, Red.g, Red.b, .8f); steelSign[k].color = steelText[k].color = c; steelText[k].text = $"전차  {d:0} m{(t.Armor < 60f ? "  한 발 더" : "")}"; k++;
+                steel[k].gameObject.SetActive(true); steel[k].anchoredPosition = new Vector2(v.x * size.x, v.y * size.y); Color c = aims ? Color.Lerp(Red, Amber, Mathf.PingPong(Time.time * 4f, 1f)) : new Color(Red.r, Red.g, Red.b, .8f); steelSign[k].color = steelText[k].color = c; steelText[k].text = $"{t.Label}  {d:0} m{(t.Armor < 60f ? "  한 발 더" : "")}"; k++;
             }
-            for (; k < steel.Length; k++) if (steel[k].gameObject.activeSelf) steel[k].gameObject.SetActive(false); var g = Battle.I.guns; string say = !on || !rig.CanAct ? "" : g != null && g.Danger > .25f && !rig.controller.IsProne ? "포탄이 떨어진다   [Z] 엎드리기" : threat > .12f ? "전차가 겨누고 있다   뛰어서 피하기" : ""; warn.text = say; if (say != "") { warn.color = Color.Lerp(Red, Amber, Mathf.PingPong(Time.time * 3f, 1f) * .7f); }
+            for (; k < steel.Length; k++) if (steel[k].gameObject.activeSelf) steel[k].gameObject.SetActive(false); var g = Battle.I.guns; string say = !on || !rig.CanAct ? "" : g != null && g.Danger > .25f && !rig.controller.IsProne ? "포탄이 떨어진다   [Z] 엎드리기" : threat > .12f ? "포신이 이쪽을 겨눈다   뛰어서 피하기" : ""; warn.text = say; if (say != "") { warn.color = Color.Lerp(Red, Amber, Mathf.PingPong(Time.time * 3f, 1f) * .7f); }
             strike.text = g == null || !on ? "" : g.Wait > 0f ? $"포격  다시 겨누는 중 {g.Wait:0}" : g.Calls > 0 ? $"포격 요청 {g.Calls}번   T" : ""; strike.color = g != null && g.Calls > 0 && g.Wait <= 0f ? Paper : Dim;
         }
 
         /// 갈 곳의 방향과 거리. 화면 밖이면 가장자리에 붙는다. 기관총이 나를 노리면 붉어진다
         void Guide()
         {
-            var m = Mission2.I; var rig = m.rig; for (int i = 0; i < 3; i++) marks[i].color = i < m.Passed ? Paper : i == m.Passed ? Amber : new Color(Dim.r, Dim.g, Dim.b, .4f);
-            bool on = m.Now <= Mission2.Stage.Post && GameSession.IsPlaying && !rig.Held; var cam = rig.controller.cam; Vector3 v = cam.WorldToViewportPoint(m.Target); var size = ((RectTransform)transform).rect.size; Vector2 at = new((v.x - .5f) * size.x, (v.y - .5f) * size.y); if (v.z < 0) at = new Vector2(-at.x, -size.y); Vector2 most = new(size.x * .5f - 130f, size.y * .5f - 190f); bool out_ = v.z < 0 || Mathf.Abs(at.x) > most.x || Mathf.Abs(at.y) > most.y; at = new(Mathf.Clamp(at.x, -most.x, most.x), Mathf.Clamp(at.y, -most.y, most.y)); if (m.Inside) at = new(0, size.y * .5f - 215f); point.anchoredPosition = at + size * .5f;
-            Names(cam, size); Vector3 d = m.Target - rig.transform.position; d.y = 0; bool hot = m.Now == Mission2.Stage.Nest && m.Nest.AtPlayer && !m.Nest.Down; float want = !on ? 0 : m.Inside ? 1f : Mathf.Lerp(hot ? 1f : .85f, hot ? .8f : .35f, rig.weapon.Aim01); pointer.alpha = Mathf.MoveTowards(pointer.alpha, want, Time.deltaTime * 4f);
-            sign.color = hot ? Color.Lerp(Red, Amber, Mathf.PingPong(Time.time * 4f, 1f) * .5f) : m.Contested ? Red : Amber; where.text = m.Contested ? "적이 남아 있다" : m.Inside ? (m.Now == Mission2.Stage.Post ? "지휘소를 지킨다" : "교통호를 지킨다") : m.Now == Mission2.Stage.Nest && m.Nest.Down ? "제압 중. 아군이 붙는다" : $"{m.Name}   {d.magnitude:0} m";
+            var m = Operation.I; var rig = m.rig; for (int i = 0; i < marks.Length; i++) marks[i].color = i < m.Passed ? Paper : i == m.Passed ? Amber : new Color(Dim.r, Dim.g, Dim.b, .4f);
+            bool on = m.Fighting && GameSession.IsPlaying && !rig.Held; var cam = rig.controller.cam; Vector3 v = cam.WorldToViewportPoint(m.Target); var size = ((RectTransform)transform).rect.size; Vector2 at = new((v.x - .5f) * size.x, (v.y - .5f) * size.y); if (v.z < 0) at = new Vector2(-at.x, -size.y); Vector2 most = new(size.x * .5f - 130f, size.y * .5f - 190f); bool out_ = v.z < 0 || Mathf.Abs(at.x) > most.x || Mathf.Abs(at.y) > most.y; at = new(Mathf.Clamp(at.x, -most.x, most.x), Mathf.Clamp(at.y, -most.y, most.y)); if (m.Inside) at = new(0, size.y * .5f - 215f); point.anchoredPosition = at + size * .5f;
+            Names(cam, size); Vector3 d = m.Target - rig.transform.position; d.y = 0; bool hot = m.Hot; float want = !on ? 0 : m.Inside ? 1f : Mathf.Lerp(hot ? 1f : .85f, hot ? .8f : .35f, rig.weapon.Aim01); pointer.alpha = Mathf.MoveTowards(pointer.alpha, want, Time.deltaTime * 4f);
+            sign.color = hot ? Color.Lerp(Red, Amber, Mathf.PingPong(Time.time * 4f, 1f) * .5f) : m.Contested ? Red : Amber; where.text = m.Contested ? "적이 남아 있다" : m.Inside ? m.Here.holding : m.Here.task == Operation.Task.Nest && m.Nest.Down ? "제압 중. 아군이 붙는다" : $"{m.Name}   {d.magnitude:0} m";
             whereBack.Follow(); halo.rectTransform.sizeDelta = new Vector2(120f * m.Progress, 6); halo.transform.parent.gameObject.SetActive(m.Progress > .01f);
             // 탄이 모자라면 가까운 보급 상자를 알려 준다
             var box = Supply.Closest(rig.transform.position); float far = box == null ? 0 : Vector3.Distance(box.transform.position, rig.transform.position); var r = Roles.I.roles[Mathf.Max(0, Roles.I.Current)]; bool low = rig.weapon.TotalRounds < (r.reserve + r.magazine) * .30f; ammo.text = on && low && far > 6f ? $"탄이 얼마 없다. 보급 상자까지 {far:0} m {Side(box.transform.position, rig)}" : "";
@@ -100,7 +100,7 @@ namespace WayHome.War
         /// 3분대의 이름표와 떨어진 수류탄
         void Names(Camera cam, Vector2 size)
         {
-            var m = Mission2.I; bool on = GameSession.IsPlaying && !Roles.I.Scoped; for (int i = 0; i < tags.Length; i++)
+            var m = Operation.I; bool on = GameSession.IsPlaying && !Roles.I.Scoped; for (int i = 0; i < tags.Length; i++)
             {
                 var man = Battle.I.Men[m.Mates.First + i]; Vector3 head = Field.I.On(man.pos.x, man.pos.y, man.speed > .5f || man.kneel == 0 ? 2.05f : man.kneel == 1 ? 1.55f : .95f), v = cam.WorldToViewportPoint(head); bool show = on && man.size > 0f && v.z > .5f && v.z < 32f && v.x > .02f && v.x < .98f && v.y > .05f && v.y < .95f; tags[i].enabled = show; if (!show) continue; tags[i].rectTransform.anchoredPosition = new Vector2(v.x * size.x, v.y * size.y); tags[i].color = new Color(Blue.r, Blue.g, Blue.b, Mathf.Clamp01((32f - v.z) / 14f) * .85f * (1f - m.rig.weapon.Aim01 * .7f));
             }
@@ -112,8 +112,7 @@ namespace WayHome.War
         /// 쓰러졌을 때와 끝났을 때의 글
         (string, string) Words(SessionPhase phase)
         {
-            var m = Mission2.I; var s = Telemetry.Current; if (phase == SessionPhase.Dead) return ("쓰러졌다", $"{m.Name}부터 다시 시작한다"); float hit = s.shots == 0 ? 0 : 100f * s.hits / s.shots;
-            return ("마을을 되찾았다", $"\n미션 2   들판   끝\n\n함께 나아간 거리  {m.Walked:0} m\n집까지  36 km\n넘은 고비  3 / 3      걸린 시간  {Mission2.Clock(m.Minutes * 60f)}\n쓰러뜨린 적  {m.Kills}명      멈춘 전차  {m.Tanks}대\n\n[시험용] {m.Report}\n쓰러진 횟수 {s.deaths}   명중률 {hit:0}%   쏜 탄 {s.shots}");
+            var m = Operation.I; if (phase == SessionPhase.Dead) return ("쓰러졌다", $"{m.Name}부터 다시 시작한다"); return m.Words;
         }
     }
 }

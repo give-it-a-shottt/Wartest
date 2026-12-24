@@ -12,15 +12,15 @@ namespace WayHome.War
     public class Nest
     {
         public const float Rate = 8f, Turn = 30f, Damage = 10f, Still = .22f, Moving = .11f, PressSeconds = 9f;
-        readonly Battle b; readonly PlayerRig rig; readonly int first; readonly Vector3 spot; readonly Transform gun; int gunner; float angry, comeAt, burst, rest, next, look, heat, downUntil, lastSeen; int mark = -1; Vector3 dir = Vector3.back, want = Vector3.back;
+        readonly Battle b; readonly PlayerRig rig; readonly int first; readonly float lift; readonly Vector3 spot; readonly Transform gun; int gunner; float angry, comeAt, burst, rest, next, look, heat, downUntil, lastSeen; int mark = -1; Vector3 dir = Vector3.back, want = Vector3.back;
         /// <summary>연막이 이때까지 플레이어를 가린다.</summary>
         public float Blind; public bool AtPlayer { get; private set; } public bool Down { get; private set; } public float Press { get; private set; }
         public const int Hands = 5; public int Crew { get { int n = 0; for (int j = 0; j < Hands; j++) n += b.Men[first + j].alive; return n; } }
         public Vector3 Muzzle => spot + dir * 1.12f;
-        public Vector3 Head { get { if (gunner < 0) return spot; var m = b.Men[gunner]; return Field.I.On(m.pos.x, m.pos.y, Down ? 1.15f : 1.6f); } }
+        public Vector3 Head { get { if (gunner < 0) return spot; var m = b.Men[gunner]; return Field.I.On(m.pos.x, m.pos.y, lift + (Down ? 1.15f : 1.6f)); } }
         public int Gunner => gunner;
 
-        public Nest(Battle battle, PlayerRig player, int firstMan, Transform model) { gun = model; b = battle; rig = player; first = firstMan; spot = Field.I.On(Mission2.Gun.x, Mission2.Gun.z + .5f, 1.46f); gunner = b.Men[first].alive == 1 ? first : -1; Take(); player.weapon.Fired += Heard; }
+        public Nest(Battle battle, PlayerRig player, int firstMan, Transform model, Vector3 place) { lift = place.y; gun = model; b = battle; rig = player; first = firstMan; spot = Field.I.On(place.x, place.z + .5f, 1.46f + lift); gunner = b.Men[first].alive == 1 ? first : -1; Take(); player.weapon.Fired += Heard; }
 
         void Take() { if (gunner < 0) return; var men = b.Men; var m = men[gunner]; m.guard = 3; m.pos = m.goal = float2(spot.x, spot.z + .1f); m.kneel = 0; men[gunner] = m; next = Time.time + .8f; }
 
@@ -39,11 +39,11 @@ namespace WayHome.War
             if (gunner < 0)
             {
                 // 곁의 사람이 총을 이어 잡는다
-                if (Time.time < comeAt) return; int who = -1; for (int j = 0; j < Hands; j++) if (men[first + j].alive == 1) { who = first + j; break; } if (who < 0) return; var m = men[who]; float2 at = float2(spot.x, spot.z + .1f); if (distance(m.pos, at) < 1.2f || Time.time > comeAt + 4f) { gunner = who; Take(); } else { m.slot = at - b.Squads[m.squad].at; men[who] = m; } return;
+                if (Time.time < comeAt) return; int who = -1; for (int j = 0; j < Hands; j++) if (men[first + j].alive == 1) { who = first + j; break; } if (who < 0) return; var m = men[who]; float2 at = float2(spot.x, spot.z + .1f); if (distance(m.pos, at) < 1.2f || Time.time > comeAt + 4f) { gunner = who; Take(); } else { m.slot = at - b.Squads[m.squad].at; if (lift > 0f) m.pos = Vector2.MoveTowards(m.pos, at, 2.2f * dt); men[who] = m; } return;
             }
             var g = men[gunner]; g.kneel = (byte)(Down ? 1 : 0); g.yaw = g.face = atan2(dir.x, dir.z);
             // 눌린 동안 아군이 다가간다. 다 다가가면 진지가 무너진다
-            if (ours && Down) { Press = Mathf.Min(1f, Press + dt / PressSeconds); men[gunner] = g; if (Press >= 1f) { Vector3 p = Field.I.On(spot.x, spot.z + 2.2f); b.Burst(p); for (int j = 0; j < Hands; j++) b.Fall(first + j, Random.insideUnitSphere, -1, 1e9f); } return; }
+            if (ours && Down) { Press = Mathf.Min(1f, Press + dt / PressSeconds); men[gunner] = g; if (Press >= 1f) { Vector3 p = Field.I.On(spot.x, spot.z + 2.2f, lift); b.Burst(p); for (int j = 0; j < Hands; j++) b.Fall(first + j, Random.insideUnitSphere, -1, 1e9f); } return; }
             if (!Down) Press = Mathf.Max(0f, Press - dt * .012f); if (Down) { men[gunner] = g; return; }
 
             Vector3 chest = rig.ChestPosition; bool sees = act && ours && Time.time > Blind && Vector3.Distance(spot, chest) < 150f && chest.z < spot.z + 8f && !Physics.Linecast(Muzzle, chest, Layers.WorldMask, QueryTriggerInteraction.Ignore);
@@ -66,6 +66,6 @@ namespace WayHome.War
             men[gunner] = g;
         }
 
-        int Choose() { var men = b.Men; int best = -1; float near = 1e9f; for (int k = 0; k < 30; k++) { int i = Random.Range(0, men.Length / 2); var m = men[i]; if (m.alive == 0 || m.pos.y > spot.z - 10f) continue; Vector3 p = Field.I.On(m.pos.x, m.pos.y, 1f); float d = Vector3.Distance(p, spot) * Random.Range(.6f, 1.4f); if (d < near && d < 165f && War.Clear(Field.I.heights, spot, p)) { near = d; best = i; } } return best; }
+        int Choose() { var men = b.Men; int best = -1; float near = 1e9f; for (int k = 0; k < 30; k++) { int i = Random.Range(0, men.Length / 2); var m = men[i]; if (m.alive == 0 || m.pos.y > spot.z - 10f) continue; Vector3 p = Field.I.On(m.pos.x, m.pos.y, 1f); float d = Vector3.Distance(p, spot) * Random.Range(.6f, 1.4f); if (d < near && d < 165f && Field.I.Sees(spot, p)) { near = d; best = i; } } return best; }
     }
 }

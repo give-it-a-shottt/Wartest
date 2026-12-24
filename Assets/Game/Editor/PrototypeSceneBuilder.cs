@@ -756,11 +756,17 @@ namespace WayHome.EditorTools
             mission = Object.FindAnyObjectByType<Mission1>(FindObjectsInactive.Include); level = scene.GetRootGameObjects().First(g => g.name == "맵").transform; BuildSejin(); BuildStory(mission.rig); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene, ScenePath); AssetDatabase.SaveAssets(); Debug.Log("이야기 장면의 배우를 넣었습니다.");
         }
 
+        /// 배우의 왼손에 켜진 휴대폰을 쥐여 준다. 배우가 원점에서 기본 자세로 서 있을 때 부른다
+        internal static GameObject HandPhone(Performer hero)
+        {
+            var hand = new GameObject("손에 든 휴대폰"); var palm = hero.figure.armL.end; Debug.Log($"[이야기] 왼손 뼈 {palm.position:F3} 오른손 뼈 {hero.figure.armR.end.position:F3}"); hand.transform.SetPositionAndRotation(new Vector3(.100f, 1.452f, palm.position.z + .055f), Quaternion.LookRotation(Vector3.down, Vector3.forward)); hand.transform.SetParent(palm, true); SceneArt.Place("Phone", hand.transform, Vector3.zero, 0, 1, false); var glass = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.DestroyImmediate(glass.GetComponent<Collider>()); glass.name = "켜진 화면"; glass.transform.SetParent(hand.transform, false); glass.transform.localPosition = new Vector3(0, 0, -.0062f); glass.transform.localScale = new Vector3(.066f, .143f, 1); var r = glass.GetComponent<MeshRenderer>(); r.sharedMaterial = SceneArt.Get("PhoneGlow"); r.shadowCastingMode = ShadowCastingMode.Off; hand.SetActive(false); return hand;
+        }
+
         static void BuildStory(PlayerRig rig)
         {
             var calm = Asset("전쟁 전의 하늘", "Skybox/Panoramic"); calm.CopyPropertiesFromMaterial(RenderSettings.skybox); calm.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>($"{Root}/Art/Textures/CalmSky.exr")); EditorUtility.SetDirty(calm); mission.war.dusk = RenderSettings.skybox; EditorUtility.SetDirty(mission.war);
             Film(rig); var root = new GameObject("이야기").transform; var s = root.gameObject.AddComponent<Story1>(); s.mission = mission; s.calm = calm; mission.scenes = s; s.hero = Player(root, "정현우", "Sejin", "Rifle"); s.sejin = Player(root, "오세진", "ManOh", "Rifle"); s.first = Player(root, "예비군 하나", "ManAlly", "Rifle"); s.second = Player(root, "예비군 둘", "ManAlly", "Rifle");
-            var hand = new GameObject("손에 든 휴대폰"); var palm = s.hero.figure.armL.end; Debug.Log($"[이야기] 왼손 뼈 {palm.position:F3} 오른손 뼈 {s.hero.figure.armR.end.position:F3}"); hand.transform.SetPositionAndRotation(new Vector3(.100f, 1.452f, palm.position.z + .055f), Quaternion.LookRotation(Vector3.down, Vector3.forward)); hand.transform.SetParent(palm, true); SceneArt.Place("Phone", hand.transform, Vector3.zero, 0, 1, false); var glass = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.DestroyImmediate(glass.GetComponent<Collider>()); glass.name = "켜진 화면"; glass.transform.SetParent(hand.transform, false); glass.transform.localPosition = new Vector3(0, 0, -.0062f); glass.transform.localScale = new Vector3(.066f, .143f, 1); var r = glass.GetComponent<MeshRenderer>(); r.sharedMaterial = SceneArt.Get("PhoneGlow"); r.shadowCastingMode = ShadowCastingMode.Off; hand.SetActive(false); s.phone = hand;
+            s.phone = HandPhone(s.hero);
         }
 
         static void BuildSejin()

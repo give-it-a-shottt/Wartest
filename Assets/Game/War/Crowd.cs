@@ -22,11 +22,11 @@ namespace WayHome.War
         public void Execute()
         {
             used = 0; for (int i = 0; i < Buckets; i++) count[i] = 0;
-            for (int i = 0; i < men.Length; i++) { var m = men[i]; if (m.alive == 0 || m.size <= 0f) continue; var c = clips[m.clip]; float f = m.phase * c.y; int a = min((int)f, c.y - 1); Add(m.pos, 0, m.yaw, m.team, float4(c.x + a, c.x + (a + 1) % c.y, f - a, 0), float4(m.last, smoothstep(0, 1, m.fade), 0, 0), m.tint, m.kind, m.size); }
+            for (int i = 0; i < men.Length; i++) { var m = men[i]; if (m.alive == 0 || m.size <= 0f) continue; var c = clips[m.clip]; float f = m.phase * c.y; int a = min((int)f, c.y - 1); Add(m.pos, 0, m.yaw, m.team, float4(c.x + a, c.x + (a + 1) % c.y, f - a, 0), float4(m.last, smoothstep(0, 1, m.fade), 0, 0), m.tint, m.kind, m.size, m.lift); }
             for (int i = 0; i < bodies.Length; i++)
             {
                 var d = bodies[i]; float age = time - d.time; if (d.team > 1 || age > bodyLife) continue; var c = clips[d.clip]; float f = min(age * 30f, c.y - 1); int a = (int)f; var was = clips[d.was];
-                Add(d.pos, -max(0, age - bodyLife + 5f) * .10f, d.yaw, d.team, float4(c.x + a, c.x + min(a + 1, c.y - 1), f - a, 0), float4(was.x + min((int)(d.phase * was.y), was.y - 1), smoothstep(0, 1, 1f - age * 7f), 0, 0), d.tint, d.kind, d.size);
+                Add(d.pos, -max(0, age - bodyLife + 5f) * .10f, d.yaw, d.team, float4(c.x + a, c.x + min(a + 1, c.y - 1), f - a, 0), float4(was.x + min((int)(d.phase * was.y), was.y - 1), smoothstep(0, 1, 1f - age * 7f), 0, 0), d.tint, d.kind, d.size, d.lift);
             }
             int at = 0; for (int i = 0; i < Buckets; i++) { first[i] = at; at += count[i]; count[i] = 0; }
             for (int i = 0; i < used; i++) { int k = key[i], b = k & 255; if (b < 255) Put(b, i); if ((k & 256) != 0) Put(Shadow + (k >> 10), i); if ((k & 512) != 0) Put(Blob, i); }
@@ -34,14 +34,14 @@ namespace WayHome.War
 
         void Put(int bucket, int i) { gpu[first[bucket] + count[bucket]++] = temp[i]; }
 
-        void Add(float2 p, float sink, float yaw, int team, float4 pose, float4 last, float tint, int kind, float size)
+        void Add(float2 p, float sink, float yaw, int team, float4 pose, float4 last, float tint, int kind, float size, float lift)
         {
-            float3 at = float3(p.x, War.Height(h, p) + sink, p.y); float3 to = at + float3(0, .9f, 0) - eye; float d = length(to); if (d > reach) return;
+            float3 at = float3(p.x, War.Height(h, p) + sink + lift, p.y); float3 to = at + float3(0, .9f, 0) - eye; float d = length(to); if (d > reach) return;
             bool seen = true, near = true; for (int i = 0; i < 6; i++) { float s = dot(planes[i].xyz, at + float3(0, .9f, 0)) + planes[i].w; if (s < -1.5f) seen = false; if (s < -11f) near = false; }
             bool cast = d < casting; if (!seen && !cast && !near) return;
-            float far = d * zoom; int lod = far < steps.x ? 0 : far < steps.y ? 1 : far < steps.z ? 2 : 3, own = lod < 3 ? kind * 3 + lod : Speck + team, k = seen ? own : 255; if (cast) k |= 256; if (near && d > casting * .72f) k |= 512; k |= kind << 10; pose.w = size;
+            float far = d * zoom; int lod = far < steps.x ? 0 : far < steps.y ? 1 : far < steps.z ? 2 : 3, own = lod < 3 ? kind * 3 + lod : Speck + team, k = seen ? own : 255; if (cast) k |= 256; if (near && d > casting * .72f && lift <= 0f) k |= 512; k |= kind << 10; pose.w = size;
             float2 slope = float2(War.Height(h, p + float2(.7f, 0)) - War.Height(h, p - float2(.7f, 0)), War.Height(h, p + float2(0, .7f)) - War.Height(h, p - float2(0, .7f))) / 1.4f;
-            slope = clamp(slope, -.5f, .5f); temp[used] = new ManGpu { place = float4(at, yaw), pose = pose, last = last, look = float4(tint, slope, saturate((d - casting * .72f) / (casting * .24f))) }; key[used++] = k;
+            slope = lift > 0f ? 0f : clamp(slope, -.5f, .5f); temp[used] = new ManGpu { place = float4(at, yaw), pose = pose, last = last, look = float4(tint, slope, saturate((d - casting * .72f) / (casting * .24f))) }; key[used++] = k;
             if (seen) count[own]++; if (cast) count[Shadow + kind]++; if ((k & 512) != 0) count[Blob]++;
         }
     }

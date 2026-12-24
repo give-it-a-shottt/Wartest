@@ -29,6 +29,10 @@ namespace WayHome.War
             QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; Screen.SetResolution(1920, 1080, FullScreenMode.Windowed); yield return null; rig = PlayerRig.Instance; rig.inputs.simulated = true; yield return null; GameSession.Instance.SetPaused(false);
             rig.health.Damaged += _ => hits++; var alive = StartCoroutine(Alive()); yield return new WaitForSecondsRealtime(4f); sb.AppendLine($"{SystemInfo.graphicsDeviceName} {SystemInfo.graphicsDeviceType} {Screen.width}x{Screen.height}, forest {Battle.I.meadow.Trees}");
             void Line() => sb.AppendLine($"   t {Time.timeSinceLevelLoad:0} alive {Battle.I.Alive(0)}/{Battle.I.Alive(1)} lost {Battle.I.Lost(0)}/{Battle.I.Lost(1)} front {Battle.I.Front:0} hits on me {hits}");
+            if (Field.I.Town)
+            {
+                yield return Spot("avenue", 1, -150, 0, 0, 0, 6f); Line(); yield return Spot("junction", 0, -36, 20, 60, 0, 6f); yield return Spot("yard", 46, -20, 40, 30, 0, 5f); yield return Spot("street", -66, -100, -66, 40, 0, 5f); yield return Spot("roof", -22, 96, 10, -60, Mission4.Roof, 6f); yield return Spot("high", 0, -170, 0, 60, 45, 5f); Line(); StopCoroutine(alive); File.WriteAllText(Out("perf.txt"), sb.ToString()); Application.Quit(); yield break;
+            }
             yield return Spot("ridge", -8, -146, 0, 60, 0, 6f); Line(); yield return Spot("line", -40, -52, -30, 40, 0, 6f); yield return Spot("line east", 40, -46, 80, 10, 0, 6f); yield return Spot("behind enemy", 0, 80, -10, -30, 0, 6f); Line(); yield return Spot("high", 0, -60, 0, 40, 45, 5f);
             Roles.I.Pick(1); yield return null; rig.inputs.aim = true; yield return Spot("scope", -8, -146, 10, 60, 0, 5f); rig.inputs.aim = false; yield return new WaitForSecondsRealtime(.4f); Roles.I.Pick(2); yield return null; rig.inputs.fire = true; yield return Spot("machine gun", -40, -58, -30, 40, 0, 6f); rig.inputs.fire = false; Line();
             StopCoroutine(alive); File.WriteAllText(Out("perf.txt"), sb.ToString()); Application.Quit();

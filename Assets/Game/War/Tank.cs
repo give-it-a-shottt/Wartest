@@ -13,7 +13,7 @@ namespace WayHome.War
     public class Tank : MonoBehaviour
     {
         public static readonly List<Tank> All = new();
-        public Transform turret, gun, muzzle; public Transform[] wheels; public float[] radii; public Renderer[] tracks, near, far; public LODGroup lod; public int team; public float pace = 3.4f, half = 3.6f, wide = 1.75f;
+        public Transform turret, gun, muzzle; public Transform[] wheels; public float[] radii; public Renderer[] tracks, near, far; public LODGroup lod; public int team; public float pace = 3.4f, half = 3.6f, wide = 1.75f; [Tooltip("기관포를 쏘는 장갑차")] public bool light; int belt; float nextRound;
         /// <summary>앞으로 지나갈 자리들 (x, z). 끝에 닿으면 멈추어 싸운다.</summary>
         public Vector2[] road = new Vector2[0]; public int Team => team; public bool Dead { get; private set; } public float Armor { get; private set; } = 100f; public string Label = "전차";
         /// <summary>플레이어를 겨누고 있는 정도 (0~1). 1이면 곧 쏜다.</summary>
@@ -49,7 +49,7 @@ namespace WayHome.War
             float ty = 0f, gp = 0f; if (aim.HasValue) { Vector3 l = transform.InverseTransformPoint(aim.Value) - turret.localPosition; ty = Mathf.Atan2(l.x, l.z) * Mathf.Rad2Deg; gp = Mathf.Clamp(-Mathf.Atan2(l.y - .3f, new Vector2(l.x, l.z).magnitude) * Mathf.Rad2Deg, -16f, 8f); }
             float left = Mathf.DeltaAngle(turretYaw, ty); turretYaw += Mathf.Clamp(left, -24f * dt, 24f * dt); gunPitch = Mathf.MoveTowards(gunPitch, gp, 7f * dt); kick = Mathf.MoveTowards(kick, 0f, dt * .42f); turret.localRotation = Quaternion.Euler(0, turretYaw, 0); gun.localRotation = Quaternion.Euler(gunPitch, 0, 0); gun.localPosition = home + gun.localRotation * Vector3.back * (kick * kick * .55f);
             bool on = aim.HasValue && Mathf.Abs(left) < 1.6f; var c2 = b.rig.transform.position; still = Vector3.Distance(c2, lastMe) < 2.2f ? still + dt : 0f; if (still == 0f) lastMe = c2;
-            Threat = atMe && on ? Mathf.MoveTowards(Threat, 1f, dt / 2.6f) : Mathf.MoveTowards(Threat, 0f, dt); if (on && Time.time > nextShot && (!atMe || Threat >= 1f)) Shoot(b); if (fighting) Rattle(b);
+            Threat = atMe && on ? Mathf.MoveTowards(Threat, 1f, dt / 2.6f) : Mathf.MoveTowards(Threat, 0f, dt); if (on && Time.time > nextShot && (!atMe || Threat >= 1f)) Shoot(b); if (light && belt > 0 && Time.time > nextRound) Round(b); if (fighting) Rattle(b);
         }
         bool blocked; public Vector3 home;
 
@@ -60,14 +60,21 @@ namespace WayHome.War
 
         void Look(Battle b)
         {
-            Vector3 eye = turret.position + Vector3.up * .8f; atMe = false; rival = null; aim = null; bool See(Vector3 q) => War.Clear(Field.I.heights, eye, q) && !Physics.Linecast(eye + (q - eye).normalized * 4.6f, q, Layers.WorldMask, QueryTriggerInteraction.Ignore);
+            Vector3 eye = turret.position + Vector3.up * .8f; atMe = false; rival = null; aim = null; bool See(Vector3 q) => Field.I.Sees(eye, q) && !Physics.Linecast(eye + (q - eye).normalized * 4.6f, q, Layers.WorldMask, QueryTriggerInteraction.Ignore);
             if (team == 1 && b.rig.CanAct && Time.time > b.tankTruce) { float d = Vector3.Distance(eye, b.rig.EyePosition); bool taken = false; foreach (var t in All) taken |= t != this && t.atMe; bool noticed = d < 130f && (d < 45f || Roles.I.Current == Roles.Bazooka || b.LastShot > Time.time - 5f || Random.value < .35f); if (!taken && noticed && See(b.rig.EyePosition)) { atMe = true; return; } }
             float best = 230f; foreach (var t in All) if (t.team != team && !t.Dead) { float d = Vector3.Distance(eye, t.transform.position); if (d < best && Random.value < .75f && See(t.transform.position + Vector3.up * 1.5f)) { best = d; rival = t; } } if (rival != null) return;
             for (int tries = 0; tries < 14; tries++) { int half_ = b.Men.Length / 2, i = Random.Range(0, half_) + (team == 0 ? half_ : 0); var m = b.Men[i]; if (m.alive == 0) continue; Vector3 q = Field.I.On(m.pos.x, m.pos.y, 1f); float d = Vector3.Distance(eye, q); if (d < 26f || d > 200f || Vector3.Angle(transform.forward, q - eye) > 75f || !See(q)) continue; aim = q; return; }
         }
 
+        /// 장갑차의 기관포: 작은 포탄이 줄지어 떨어진다
+        void Round(Battle b)
+        {
+            belt--; nextRound = Time.time + .17f; Vector3 from = muzzle.position, to = (aim ?? from + muzzle.forward * 60f) + Random.insideUnitSphere * (atMe ? still > 1.4f ? 1.5f : 3.0f : 2.4f); kick = .55f; Fx.Smoke(from, muzzle.forward * 2f, .7f, .5f, new Color(.6f, .57f, .52f, .35f)); SoundBank.PlayAt(SoundId.HeavyShot, from, 1f, Random.Range(.55f, .62f));
+            Vector3 way = (to - from).normalized; if (Physics.Linecast(from + way * 1.5f, to + way * 6f, out var wall, Layers.WorldMask, QueryTriggerInteraction.Ignore)) to = wall.point; b.Tracer(from, to, true); Fx.Explosion(to, .16f, .42f); b.Harm(to, 3.4f, 30f); if (rival != null) rival.Strike(to, way, -1); else if (Random.value < .3f) b.Sweep(to, 2.4f, 1 - team, way);
+        }
         void Shoot(Battle b)
         {
+            if (light) { belt = Random.Range(5, 9); nextShot = Time.time + Random.Range(4.5f, 7f); if (atMe) Threat = .35f; return; }
             Vector3 from = muzzle.position, dir = muzzle.forward, to = aim.Value; nextShot = Time.time + Random.Range(6.5f, 9.5f); kick = 1f; Fx.Cannon(from, dir); Fx.Smoke(transform.position + Vector3.up * .5f + transform.forward * half, Vector3.up * .3f, 3.4f, 2.2f, new Color(.42f, .35f, .27f, .3f)); float ear = Vector3.Distance(from, b.rig.EyePosition); b.Later(ear / 340f, SoundId.Cannon, from, 1f, Random.Range(.92f, 1.06f), 16f); b.rig.controller.Shake(Mathf.Clamp01(1f - ear / 45f) * .55f);
             Vector3 off = Random.insideUnitSphere; off.y = 0; if (atMe) { Threat = 0f; to = b.rig.transform.position + off.normalized * (still > 1.6f ? Random.Range(1.2f, 4.2f) : Random.Range(4f, 8.5f)); } else if (rival != null) { bool hit = Random.value < .55f; if (hit) { b.Tracer(from, to, true); rival.Strike(to + (from - to).normalized * 1.6f, (to - from).normalized, -1); b.Boom(to, .7f, SoundId.Boom); return; } to += off.normalized * Random.Range(3f, 7f); } else to += off * 5f;
             Vector3 way = (to - from).normalized; to.y = Field.I.Height(to) + .1f; if (Physics.Linecast(from + way * 1.5f, to, out var wall, Layers.WorldMask, QueryTriggerInteraction.Ignore)) to = wall.point; b.Tracer(from, to, true); b.Burst(to, .62f, 5.2f, -1, false); b.Harm(to, 8.5f, 88f);
@@ -84,7 +91,7 @@ namespace WayHome.War
         /// <summary>포탄이나 로켓에 맞았다. by가 플레이어면 옆과 뒤 한 발, 앞 두 발에 멈춘다.</summary>
         public void Strike(Vector3 at, Vector3 dir, int by)
         {
-            Fx.Explosion(at, .45f, .6f); if (Dead) return; float face = Vector3.Dot(dir, transform.forward), harm = by == War.Me ? face < -.62f ? 55f : 100f : Random.Range(9f, 17f); Armor -= harm; if (by == War.Me) { Battle.I.TankHurt?.Invoke(this, Armor <= 0f); if (Armor > 0f && team == 1) { nextShot = Mathf.Min(nextShot, Time.time + 3f); } } if (Armor <= 0f) Die();
+            Fx.Explosion(at, .45f, .6f); if (Dead) return; float face = Vector3.Dot(dir, transform.forward), harm = by == War.Me ? face < -.62f && !light ? 55f : 100f : Random.Range(9f, 17f); Armor -= harm; if (by == War.Me) { Battle.I.TankHurt?.Invoke(this, Armor <= 0f); if (Armor > 0f && team == 1) { nextShot = Mathf.Min(nextShot, Time.time + 3f); } } if (Armor <= 0f) Die();
         }
         /// <summary>곁에서 터진 큰 포탄.</summary>
         public void Shell(float distance, int by) { if (!Dead && distance < 4.2f) Strike(transform.position + Vector3.up, Vector3.up, by); }

@@ -16,42 +16,51 @@ namespace WayHome.War.EditorTools
     /// <summary>1000 대 1000 시험 장면. 있는 모델만 써서 골짜기의 전장을 꾸민다.</summary>
     static class BattleSceneBuilder
     {
-        public const string Path = "Assets/Game/War/War.unity"; const string Baked = "Assets/Game/War/Baked";
-        static NativeArray<float> h; static readonly List<Vector3> blocks = new(); static Transform level;
-        static float H(float x, float z) => Field.At(h, new float2(x, z));
-        static Vector3 On(float x, float z, float up = 0) => new Vector3(x, H(x, z) + up, z);
-        static void Block(float x, float z, float r) => blocks.Add(new Vector3(x, z, r));
+        public const string Path = "Assets/Game/War/War.unity"; internal const string Baked = "Assets/Game/War/Baked";
+        internal static NativeArray<float> h; internal static readonly List<Vector3> blocks = new(); internal static Transform level;
+        internal static float H(float x, float z) => Field.At(h, new float2(x, z));
+        internal static Vector3 On(float x, float z, float up = 0) => new Vector3(x, H(x, z) + up, z);
+        internal static void Block(float x, float z, float r) => blocks.Add(new Vector3(x, z, r));
         /// 전차가 지나갈 길에서 reach 안쪽인가
-        static bool OnWay(float x, float z, float reach = 4.2f) { var p = new float2(x, z); foreach (var w in Mission2.Ways) for (int i = 0; i + 1 < w.Length; i++) { float2 a = w[i], b = w[i + 1], d = b - a; float t = math.saturate(math.dot(p - a, d) / math.dot(d, d)); if (math.distance(p, a + d * t) < reach) return true; } return guns.Any(g => Vector2.Distance(g, new Vector2(x, z)) < 9f); }
-        static readonly List<Vector2> guns = new();
+        static bool OnWay(float x, float z, float reach = 4.2f) { var p = new float2(x, z); foreach (var w in Mission2.Roads) for (int i = 0; i + 1 < w.Length; i++) { float2 a = w[i], b = w[i + 1], d = b - a; float t = math.saturate(math.dot(p - a, d) / math.dot(d, d)); if (math.distance(p, a + d * t) < reach) return true; } return guns.Any(g => Vector2.Distance(g, new Vector2(x, z)) < 9f); }
+        internal static readonly List<Vector2> guns = new();
+
+        /// 새 장면을 열고 어느 전장에나 있는 것을 놓는다: 수치, 효과, 소리, 땅
+        internal static (UnityEngine.SceneManagement.Scene scene, GameObject systems, GameBalance balance) Begin(Field.Map map, Field.House[] houses, Vector3[] pits, int seed)
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); Random.InitState(seed); blocks.Clear(); guns.Clear(); h = Field.Make(map, pits, Allocator.Persistent, out var craters); craters.Dispose();
+            var source = AssetDatabase.LoadAssetAtPath<GameBalance>("Assets/Game/Balance/GameBalance.asset"); string path = $"{Baked}/전장 수치.asset"; var balance = AssetDatabase.LoadAssetAtPath<GameBalance>(path); if (balance == null) { balance = Object.Instantiate(source); AssetDatabase.CreateAsset(balance, path); } else { string name = balance.name; EditorUtility.CopySerialized(source, balance); balance.name = name; }
+            balance.regenCap = 100; balance.regenDelay = 4f; balance.regenPerSecond = 14f; balance.maxCarriedRounds = 420; balance.startBandages = 2; balance.oldRifle.range = 420f; balance.oldRifle.bodyDamage = 60f; balance.oldRifle.hipSpread = 1.5f; EditorUtility.SetDirty(balance);
+
+            var systems = new GameObject("시스템"); var fx = systems.AddComponent<Fx>(); fx.particleMaterial = B.Sprite("입자"); fx.softMaterial = SceneArt.Particle("입자 먼지", "Fx_Smoke", 0, 0, .25f); fx.flashMaterial = SceneArt.Particle("입자 화염", "Fx_Flash", 14f, .8f, 0); fx.fireMaterial = SceneArt.Particle("입자 폭발", "Fx_Fire", 9f, .6f, .8f); fx.blastMaterial = SceneArt.Particle("입자 불덩이", "Fx_Blast", 7.5f, .12f, .8f);
+            fx.shellMaterial = B.Mat("탄피", new Color(.50f, .36f, .14f), .85f, .45f); fx.ammoMaterial = B.Mat("탄약", new Color(.78f, .6f, .2f), .3f, .4f, new Color(.22f, .15f, .03f)); systems.AddComponent<SoundBank>();
+            var field = new GameObject("땅").AddComponent<Field>(); field.map = map; field.houses = houses ?? new Field.House[0]; field.pits = pits ?? new Vector3[0]; field.ground = Make("전장 땅", "WayHome/WarGround"); var soil = SceneArt.Get("Ground"); foreach (string n in soil.GetTexturePropertyNames()) if (field.ground.HasTexture(n)) field.ground.SetTexture(n, soil.GetTexture(n)); field.ground.SetVector("_Meters", soil.GetVector("_Meters")); B.level = level = new GameObject("맵").transform; return (scene, systems, balance);
+        }
+
+        /// 플레이어, 전투, 미션, 화면 표시, 포병, 풀과 숲. 어느 전장에서나 같다
+        internal static T Stage<T>(GameObject systems, GameBalance balance, string name, Vector3 at, string foeTank, int foeWheels, float foeWide, float foeHalf) where T : Operation
+        {
+            var rig = B.BuildPlayer(balance); rig.transform.SetPositionAndRotation(at, Quaternion.identity); rig.controller.cam.farClipPlane = 1100; rig.controller.cam.nearClipPlane = .03f; systems.AddComponent<GameSession>().rig = rig; var hud = new GameObject("화면 표시").AddComponent<Hud>(); hud.rig = rig; hud.interactor = rig.GetComponent<PlayerInteractor>();
+            var battle = new GameObject("전투").AddComponent<Battle>(); battle.rig = rig; battle.ally = AssetDatabase.LoadAssetAtPath<CrowdBody>($"{Baked}/Sejin.asset"); battle.foe = AssetDatabase.LoadAssetAtPath<CrowdBody>($"{Baked}/Soldier.asset"); battle.sun = RenderSettings.sun.transform; battle.obstacles = blocks.ToArray();
+            battle.shotMaterial = Make("총알", "WayHome/Shots"); battle.shotMaterial.SetTexture("_Flash", Tex("Fx_Flash")); battle.shotMaterial.SetTexture("_Puff", Tex("Fx_Smoke")); battle.shadeMaterial = Make("먼 그림자", "WayHome/Shade"); new GameObject("전투 정보").AddComponent<BattleHud>(); systems.AddComponent<Roles>().rig = rig; var mission = new GameObject(name).AddComponent<T>(); mission.rig = rig; mission.battle = battle; mission.gun = Gun(); battle.grenade = B.Mat("수류탄", new Color(.075f, .085f, .045f), .3f, .35f); battle.mission = mission; battle.lethal = .007f;
+            Models(rig.GetComponentInChildren<WeaponView>(true)); var look = SceneArt.Place("Launcher", null, Vector3.zero, 0, 1, false); foreach (var r in look.GetComponentsInChildren<Renderer>(true)) if (r.name is not ("Rocket" or "Fins")) r.gameObject.SetActive(false); look.name = "로켓 본"; look.SetActive(false); battle.rocketLook = look; mission.tanks = new[] { Armor("TankA", 0, 7, 1.75f, 3.75f), Armor(foeTank, 1, foeWheels, foeWide, foeHalf) };
+            var arty = battle.guns = mission.guns = new GameObject("포병").AddComponent<Artillery>(); arty.battle = battle; arty.rig = rig; arty.streak = B.Sprite("포탄 줄기"); arty.guns = guns.Select(Howitzer).ToArray();
+            var meadow = battle.meadow = new GameObject("풀과 숲").AddComponent<Meadow>(); meadow.tufts = Tufts(); meadow.grass = Make("전장 풀", "WayHome/Grass"); var card = SceneArt.Get("GrassCard"); foreach (string n in new[] { "_BaseMap", "_NormalMap" }) meadow.grass.SetTexture(n, card.GetTexture(n)); meadow.grass.SetColor("_Tint", card.GetColor("_Tint")); meadow.grass.SetFloat("_Cutoff", card.GetFloat("_Cutoff")); meadow.grass.SetFloat("_Wind", card.GetFloat("_Wind")); meadow.grass.SetColor("_Rice", new Color(1.30f, 1.16f, .66f));
+            meadow.forest = Make("먼 숲", "WayHome/Forest"); meadow.forest.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(ForestBaker.Path)); meadow.forest.SetFloat("_Size", ForestBaker.Size); return mission;
+        }
+
+        internal static void Finish(UnityEngine.SceneManagement.Scene scene, string path, bool batch = true)
+        {
+            if (batch) foreach (var t in level.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.BatchingStatic); EditorSceneManager.SaveScene(scene, path); if (System.Environment.GetEnvironmentVariable("WAR_NO_BAKE") == null) SceneArt.Bake(path); EditorSceneManager.SaveScene(scene, path); AssetDatabase.SaveAssets(); Debug.Log($"[전장] 만듦: {path}, 물건 {level.childCount}, 장애물 {blocks.Count}, 높이 {h.Min():0.0} ~ {h.Max():0.0}");
+        }
+        internal static void Close() { if (h.IsCreated) h.Dispose(); }
 
         [MenuItem("The Way Home/전투 시험/2  전장 만들기")]
         public static void Build()
         {
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); Random.InitState(41); blocks.Clear(); h = Field.Make(Allocator.Persistent, out var craters); craters.Dispose();
-            try
-            {
-                var source = AssetDatabase.LoadAssetAtPath<GameBalance>("Assets/Game/Balance/GameBalance.asset"); string path = $"{Baked}/전장 수치.asset"; AssetDatabase.DeleteAsset(path); var balance = Object.Instantiate(source); AssetDatabase.CreateAsset(balance, path);
-                balance.regenCap = 100; balance.regenDelay = 4f; balance.regenPerSecond = 14f; balance.maxCarriedRounds = 420; balance.startBandages = 2; balance.oldRifle.range = 420f; balance.oldRifle.bodyDamage = 60f; balance.oldRifle.hipSpread = 1.5f; EditorUtility.SetDirty(balance);
-
-                var systems = new GameObject("시스템"); var fx = systems.AddComponent<Fx>(); fx.particleMaterial = B.Sprite("입자"); fx.softMaterial = SceneArt.Particle("입자 먼지", "Fx_Smoke", 0, 0, .25f); fx.flashMaterial = SceneArt.Particle("입자 화염", "Fx_Flash", 14f, .8f, 0); fx.fireMaterial = SceneArt.Particle("입자 폭발", "Fx_Fire", 9f, .6f, .8f); fx.blastMaterial = SceneArt.Particle("입자 불덩이", "Fx_Blast", 7.5f, .12f, .8f);
-                fx.shellMaterial = B.Mat("탄피", new Color(.50f, .36f, .14f), .85f, .45f); fx.ammoMaterial = B.Mat("탄약", new Color(.78f, .6f, .2f), .3f, .4f, new Color(.22f, .15f, .03f)); systems.AddComponent<SoundBank>();
-                var field = new GameObject("땅").AddComponent<Field>(); field.ground = Make("전장 땅", "WayHome/WarGround"); var soil = SceneArt.Get("Ground"); foreach (string n in soil.GetTexturePropertyNames()) if (field.ground.HasTexture(n)) field.ground.SetTexture(n, soil.GetTexture(n)); field.ground.SetVector("_Meters", soil.GetVector("_Meters")); B.level = level = new GameObject("맵").transform;
-                Light(); Spots(); Village(); Posts(); Lines(); Straw(); Nature();
-
-                var rig = B.BuildPlayer(balance); rig.transform.SetPositionAndRotation(On(-8, -146, .1f), Quaternion.identity); rig.controller.cam.farClipPlane = 1100; rig.controller.cam.nearClipPlane = .03f; systems.AddComponent<GameSession>().rig = rig; var hud = new GameObject("화면 표시").AddComponent<Hud>(); hud.rig = rig; hud.interactor = rig.GetComponent<PlayerInteractor>();
-                var battle = new GameObject("전투").AddComponent<Battle>(); battle.rig = rig; battle.ally = AssetDatabase.LoadAssetAtPath<CrowdBody>($"{Baked}/Sejin.asset"); battle.foe = AssetDatabase.LoadAssetAtPath<CrowdBody>($"{Baked}/Soldier.asset"); battle.sun = RenderSettings.sun.transform; battle.obstacles = blocks.ToArray();
-                battle.shotMaterial = Make("총알", "WayHome/Shots"); battle.shotMaterial.SetTexture("_Flash", Tex("Fx_Flash")); battle.shotMaterial.SetTexture("_Puff", Tex("Fx_Smoke")); battle.shadeMaterial = Make("먼 그림자", "WayHome/Shade"); new GameObject("전투 정보").AddComponent<BattleHud>(); systems.AddComponent<Roles>().rig = rig; var mission = new GameObject("미션 2").AddComponent<Mission2>(); mission.rig = rig; mission.battle = battle; mission.gun = Gun(); battle.grenade = B.Mat("수류탄", new Color(.075f, .085f, .045f), .3f, .35f); battle.mission = mission; battle.lethal = .007f;
-                Models(rig.GetComponentInChildren<WeaponView>(true)); var look = SceneArt.Place("Launcher", null, Vector3.zero, 0, 1, false); foreach (var r in look.GetComponentsInChildren<Renderer>(true)) if (r.name is not ("Rocket" or "Fins")) r.gameObject.SetActive(false); look.name = "로켓 본"; look.SetActive(false); battle.rocketLook = look; mission.tanks = new[] { Armor("TankA", 0, 7, 1.75f, 3.75f), Armor("TankB", 1, 5, 1.65f, 3.35f) };
-                mission.story = Story(rig, mission);
-                var arty = battle.guns = mission.guns = new GameObject("포병").AddComponent<Artillery>(); arty.battle = battle; arty.rig = rig; arty.streak = B.Sprite("포탄 줄기"); arty.guns = guns.Select(Howitzer).ToArray();
-                var meadow = battle.meadow = new GameObject("풀과 숲").AddComponent<Meadow>(); meadow.tufts = Tufts(); meadow.grass = Make("전장 풀", "WayHome/Grass"); var card = SceneArt.Get("GrassCard"); foreach (string n in new[] { "_BaseMap", "_NormalMap" }) meadow.grass.SetTexture(n, card.GetTexture(n)); meadow.grass.SetColor("_Tint", card.GetColor("_Tint")); meadow.grass.SetFloat("_Cutoff", card.GetFloat("_Cutoff")); meadow.grass.SetFloat("_Wind", card.GetFloat("_Wind")); meadow.grass.SetColor("_Rice", new Color(1.30f, 1.16f, .66f));
-                meadow.forest = Make("먼 숲", "WayHome/Forest"); meadow.forest.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(ForestBaker.Path)); meadow.forest.SetFloat("_Size", ForestBaker.Size);
-
-                foreach (var t in level.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.BatchingStatic); EditorSceneManager.SaveScene(scene, Path); if (System.Environment.GetEnvironmentVariable("WAR_NO_BAKE") == null) SceneArt.Bake(Path); EditorSceneManager.SaveScene(scene, Path); AssetDatabase.SaveAssets();
-                Debug.Log($"[전장] 만듦: 물건 {level.childCount}, 장애물 {blocks.Count}, 플레이어 {rig.transform.position:F1}, 높이 {h.Min():0.0} ~ {h.Max():0.0}");
-            }
-            finally { h.Dispose(); }
+            var (scene, systems, balance) = Begin(Field.Map.Valley, null, null, 41);
+            try { Light(); Spots(); Village(); Posts(); Lines(); Straw(); Nature(); var mission = Stage<Mission2>(systems, balance, "미션 2", On(-8, -146, .1f), "TankB", 5, 1.65f, 3.35f); mission.story = Story(mission.rig, mission); Finish(scene, Path); }
+            finally { Close(); }
         }
 
         /// 이야기 장면의 배우와 쉴 때 앉는 상자. 모두 꺼 둔다
@@ -67,7 +76,7 @@ namespace WayHome.War.EditorTools
         {
             guns.Clear(); foreach (float x in new[] { -62f, -43f, -25f, 13f, 31f, 62f }) { Vector2 best = default; float least = 1e9f; for (float dx = -7f; dx <= 7f; dx += 1f) for (float z = -176f; z <= -152f; z += 1f) { float px = x + dx, a = H(px - 2, z - 2), b = H(px + 2, z - 2), c = H(px - 2, z + 3), d = H(px + 2, z + 3), rough = Mathf.Max(a, b, c, d) - Mathf.Min(a, b, c, d) + Mathf.Abs(z + 160f) * .012f; if (guns.Any(g => Vector2.Distance(g, new Vector2(px, z)) < 13f) || new Vector2(px + 8f, z + 146f).magnitude < 15f || OnWay(px, z, 5f)) continue; if (rough < least) { least = rough; best = new Vector2(px, z); } } guns.Add(best); Block(best.x, best.y, 2f); Debug.Log($"[전장] 곡사포 자리 {best:F0} 기복 {least:0.00}"); }
         }
-        static Howitzer Howitzer(Vector2 at)
+        internal static Howitzer Howitzer(Vector2 at)
         {
             var root = new GameObject("곡사포"); root.transform.SetPositionAndRotation(On(at.x, at.y, -.04f), Quaternion.Euler(0, Random.Range(-5f, 5f), 0)); var body = SceneArt.Place("Howitzer", root.transform, Vector3.zero, 0, 1, false); var all = body.GetComponentsInChildren<Transform>(true); Transform F(string n) => all.First(t => t.name == n); var h = root.AddComponent<Howitzer>(); h.gun = Pivot(root.transform, F("Gun").position, F("Gun")); h.muzzle = new GameObject("포구").transform; h.muzzle.SetParent(h.gun, false); h.muzzle.position = F("At_muzzle").position; h.raise = Random.Range(28f, 38f); SceneArt.Solid("포가", root.transform, new Vector3(0, .8f, -.4f), new Vector3(2f, 1.6f, 2.4f)); SceneArt.FadeAway(root, .012f);
             for (int i = 0; i < 3; i++) { Vector3 p = root.transform.TransformPoint(new Vector3(2.6f + i * .7f, 0, -1.4f)); B.CrateBox(On(p.x, p.z), .55f); } return h;
@@ -75,15 +84,15 @@ namespace WayHome.War.EditorTools
         static Transform Pivot(Transform parent, Vector3 at, params Transform[] parts) { var p = new GameObject("축").transform; p.SetParent(parent, false); p.position = at; foreach (var t in parts) t.SetParent(p, true); return p; }
 
         /// 전차 본 하나. 미션이 필요할 때 복사해서 쓴다. 왼쪽 바퀴는 오른쪽 것을 돌려 단다
-        static Tank Armor(string model, int team, int wheels, float wide, float half)
+        internal static Tank Armor(string model, int team, int wheels, float wide, float half)
         {
             var root = new GameObject(model + " 본"); var body = SceneArt.Place(model, root.transform, Vector3.zero, 0, 1, false); PrefabUtility.UnpackPrefabInstance(body, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction); var all = body.GetComponentsInChildren<Transform>(true); Transform F(string n) => all.First(t => t.name == n); var tank = root.AddComponent<Tank>(); tank.team = team; tank.wide = wide; tank.half = half; tank.pace = team == 0 ? 3.1f : 3.4f;
             Transform turret = tank.turret = Pivot(root.transform, F("At_turret").position, F("Turret"), F("Turret_Far")), gun = tank.gun = Pivot(turret, F("At_gun").position, F("Gun"), F("Gun_Far")); turret.name = "포탑"; gun.name = "포"; tank.home = gun.localPosition; tank.turretHome = turret.localPosition; tank.muzzle = new GameObject("포구").transform; tank.muzzle.SetParent(gun, false); tank.muzzle.position = F("At_muzzle").position;
-            var spin = new List<Transform>(); var radii = new List<float>(); float big = model == "TankA" ? .33f : .40f; void Wheel(Transform at, string shape, float scale, float r) { foreach (int s in new[] { 1, -1 }) { var g = Object.Instantiate(F(shape).gameObject, root.transform); g.name = "바퀴"; Vector3 p = root.transform.InverseTransformPoint(at.position); p.x = Mathf.Abs(p.x) * s; g.transform.localPosition = p; g.transform.localScale *= scale; var axle = Pivot(root.transform, g.transform.position); g.transform.SetParent(axle, true); spin.Add(axle); radii.Add(r); } }
-            foreach (var t in all) if (t.name.StartsWith("At_wheel")) Wheel(t, "Wheel", t.name == "At_wheelEnd" ? .72f : 1f, t.name == "At_wheelEnd" ? big * .72f : big); else if (t.name == "At_sprocketEnd") Wheel(t, "Sprocket", 1f, big * .85f); F("Wheel").gameObject.SetActive(false); F("Sprocket").gameObject.SetActive(false);
-            tank.wheels = spin.ToArray(); tank.radii = radii.ToArray(); tank.tracks = new[] { F("TrackL").GetComponent<Renderer>(), F("TrackR").GetComponent<Renderer>() }; var skin = root.GetComponentsInChildren<Renderer>(); tank.far = skin.Where(r => r.name.EndsWith("_Far")).ToArray(); tank.near = skin.Except(tank.far).Except(tank.tracks).ToArray();
+            var spin = new List<Transform>(); var radii = new List<float>(); float big = model == "TankA" ? .33f : model == "Apc" ? .585f : .40f; void Wheel(Transform at, string shape, float scale, float r) { foreach (int s in new[] { 1, -1 }) { var g = Object.Instantiate(F(shape).gameObject, root.transform); g.name = "바퀴"; Vector3 p = root.transform.InverseTransformPoint(at.position); p.x = Mathf.Abs(p.x) * s; g.transform.localPosition = p; g.transform.localScale *= scale; var axle = Pivot(root.transform, g.transform.position); g.transform.SetParent(axle, true); spin.Add(axle); radii.Add(r); } }
+            foreach (var t in all) if (t.name.StartsWith("At_wheel")) Wheel(t, "Wheel", t.name == "At_wheelEnd" ? .72f : 1f, t.name == "At_wheelEnd" ? big * .72f : big); else if (t.name == "At_sprocketEnd") Wheel(t, "Sprocket", 1f, big * .85f); F("Wheel").gameObject.SetActive(false); all.FirstOrDefault(t => t.name == "Sprocket")?.gameObject.SetActive(false); tank.light = model == "Apc";
+            tank.wheels = spin.ToArray(); tank.radii = radii.ToArray(); tank.tracks = all.Where(t => t.name.StartsWith("Track")).Select(t => t.GetComponent<Renderer>()).ToArray(); var skin = root.GetComponentsInChildren<Renderer>(); tank.far = skin.Where(r => r.name.EndsWith("_Far")).ToArray(); tank.near = skin.Except(tank.far).Except(tank.tracks).ToArray();
             tank.lod = root.AddComponent<LODGroup>(); tank.lod.SetLODs(new[] { new LOD(.085f, tank.near.Concat(tank.tracks).ToArray()), new LOD(.004f, tank.far.Concat(tank.tracks).ToArray()) }); tank.lod.RecalculateBounds(); root.AddComponent<Rigidbody>().isKinematic = true;
-            SceneArt.Solid("차체 충돌", root.transform, new Vector3(0, .92f, 0), new Vector3(wide * 2 - .1f, 1.25f, half * 2)); SceneArt.Solid("포탑 충돌", turret, new Vector3(0, .42f, -.1f), new Vector3(2.3f, .85f, 3f)); Debug.Log($"[전장] {model}: 바퀴 {spin.Count}, 가까이 {tank.near.Length}, 멀리 {tank.far.Length}, 크기 {tank.lod.size:0.0}"); root.SetActive(false); return tank;
+            SceneArt.Solid("차체 충돌", root.transform, new Vector3(0, .92f, 0), new Vector3(wide * 2 - .1f, 1.25f, half * 2)); SceneArt.Solid("포탑 충돌", turret, new Vector3(0, .42f, -.1f), tank.light ? new Vector3(1.6f, .6f, 1.8f) : new Vector3(2.3f, .85f, 3f)); Debug.Log($"[전장] {model}: 바퀴 {spin.Count}, 가까이 {tank.near.Length}, 멀리 {tank.far.Length}, 크기 {tank.lod.size:0.0}"); root.SetActive(false); return tank;
         }
 
         /// 1인칭 총 네 가지. 모두 총열 중심선과 몸통 앞면이 만나는 곳이 원점이라 손이 같은 자리를 쥔다
@@ -99,13 +108,14 @@ namespace WayHome.War.EditorTools
         /// 풀 모델을 똑바로 세운 모양으로 다시 저장한다
         static Mesh[] Tufts()
         {
-            string path = $"{Baked}/풀.asset"; AssetDatabase.DeleteAsset(path); var list = new List<Mesh>();
+            string path = $"{Baked}/풀.asset"; var list = new List<Mesh>(); var kept = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Mesh>().OrderBy(m => m.name).ToArray(); if (kept.Length == 3) return kept;       // 여러 전장이 같은 풀을 쓴다. 다시 만들면 다른 장면의 풀이 사라진다
+            AssetDatabase.DeleteAsset(path);
             for (int k = 0; k < 3; k++) { var f = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Game/Art/Models/Grass{k}.fbx").GetComponentInChildren<MeshFilter>(); var m = new Mesh { name = $"풀 {k}" }; m.CombineMeshes(new[] { new CombineInstance { mesh = f.sharedMesh, transform = f.transform.localToWorldMatrix } }, true, true); if (k == 0) AssetDatabase.CreateAsset(m, path); else AssetDatabase.AddObjectToAsset(m, path); list.Add(m); Debug.Log($"[전장] 풀 {k} 크기 {m.bounds.size:F2} 접선 {m.tangents.Length}"); }
             return list.ToArray();
         }
 
-        static Texture2D Tex(string n) => AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Game/Art/Textures/{n}.png");
-        static Material Make(string name, string shader) { string path = $"{Baked}/{name}.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(path); if (m == null) { m = new Material(Shader.Find(shader)); AssetDatabase.CreateAsset(m, path); } m.shader = Shader.Find(shader); EditorUtility.SetDirty(m); return m; }
+        internal static Texture2D Tex(string n) => AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Game/Art/Textures/{n}.png");
+        internal static Material Make(string name, string shader) { string path = $"{Baked}/{name}.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(path); if (m == null) { m = new Material(Shader.Find(shader)); AssetDatabase.CreateAsset(m, path); } m.shader = Shader.Find(shader); EditorUtility.SetDirty(m); return m; }
 
         static void Light()
         {
@@ -114,7 +124,7 @@ namespace WayHome.War.EditorTools
             var volume = new GameObject("화면 색감").AddComponent<Volume>(); volume.isGlobal = true; volume.priority = 10; volume.sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Game/Balance/PrototypeLook.asset");
         }
 
-        static GameObject Put(string model, float x, float z, float yaw, float scale = 1, float sink = 0) => SceneArt.Place(model, level, On(x, z, -sink), yaw, scale, false);
+        internal static GameObject Put(string model, float x, float z, float yaw, float scale = 1, float sink = 0) => SceneArt.Place(model, level, On(x, z, -sink), yaw, scale, false);
 
         static void Village()
         {

@@ -56,7 +56,7 @@ namespace WayHome.War
         /// 포탄 한 발을 보낸다. wait만큼 뒤에 쏜다
         void Send(int team, Vector3 to, float size, int by, float wait = 0f)
         {
-            to.x = Mathf.Clamp(to.x, -285f, 285f); to.y = Field.I.Height(to); var s = new Shell { team = team, to = to, size = size, by = by, start = Time.time + wait }; if (team == 0 && guns.Length > 0) { var g = guns[turn++ % guns.Length]; g.Fire(wait); s.from = g.Muzzle; } else s.from = new Vector3(to.x * .6f + Random.Range(-90f, 90f), 40f, team == 0 ? -300f : 330f);
+            to.x = Mathf.Clamp(to.x, -285f, 285f); to.y = Field.At(Field.I.sight, new Unity.Mathematics.float2(to.x, to.z)); var s = new Shell { team = team, to = to, size = size, by = by, start = Time.time + wait }; if (team == 0 && guns.Length > 0) { var g = guns[turn++ % guns.Length]; g.Fire(wait); s.from = g.Muzzle; } else s.from = new Vector3(to.x * .6f + Random.Range(-90f, 90f), 40f, team == 0 ? -300f : 330f);
             s.land = s.start + (team == 0 ? 2.6f : 2.9f); shells.Add(s);
         }
 

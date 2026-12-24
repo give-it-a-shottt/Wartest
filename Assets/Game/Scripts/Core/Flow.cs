@@ -18,7 +18,7 @@ namespace WayHome
             new Chapter { Number = 1, when = "첫날 저녁", place = "동원훈련장", left = 41, scene = "Prototype", ready = true },
             new Chapter { Number = 2, when = "둘째 날 아침", place = "들판", left = 38, scene = "War", ready = true },
             new Chapter { Number = 3, when = "둘째 날 밤", place = "고갯마루", left = 27, scene = "Pass" },
-            new Chapter { Number = 4, when = "셋째 날 낮", place = "신도시", left = 14, scene = "City" },
+            new Chapter { Number = 4, when = "셋째 날 낮", place = "신도시", left = 14, scene = "City", ready = true },
             new Chapter { Number = 5, when = "넷째 날 새벽", place = "한강 다리", left = 5, scene = "Bridge" },
             new Chapter { Number = 6, when = "넷째 날 아침", place = "우리 동네", left = 2, scene = "Home" },
         };
@@ -62,8 +62,10 @@ namespace WayHome
         /// <summary>이어 할 고비. 읽는 쪽이 지운다.</summary>
         [NoAutoStaticsCleanup] public static int Resume;
         /// <summary>지금 미션을 끝냈다. 다음 미션이 있으면 그리로, 없으면 제목 화면으로 간다.</summary>
-        public static void Next() { int n = now + 1; if (now >= 0 && n < Chapters.Length && Chapters[n].ready) Begin(n); else { if (now >= 0) { Data.chapter = -1; Write(); } Title(); } }
-        public static bool HasNext => now >= 0 && now + 1 < Chapters.Length && Chapters[now + 1].ready;
+        /// 다음에 할 미션. 아직 만들지 않은 것은 건너뛴다
+        static int After { get { for (int n = now + 1; n < Chapters.Length; n++) if (Chapters[n].ready) return n; return -1; } }
+        public static void Next() { int n = After; if (now >= 0 && n > 0) Begin(n); else { if (now >= 0) { Data.chapter = -1; Write(); } Title(); } }
+        public static bool HasNext => now >= 0 && After > 0;
         public static void Title() { now = -1; AtTitle = true; Loading.Go(TitleScene, null); }
         public static void Quit()
         {

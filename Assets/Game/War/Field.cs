@@ -21,6 +21,15 @@ namespace WayHome.War
         public static Field I { get; private set; }
 
         public Material ground;
+        public enum Map : byte { Valley, Pass, City, River }
+        [Tooltip("어느 전장의 땅인가")] public Map map;
+        /// <summary>건물 한 채: 가운데 (x, z), 반 크기 (x, z), 도는 각(도), 땅에서 지붕까지의 높이</summary>
+        [System.Serializable] public struct House { public Vector2 at, half; public float yaw, tall; }
+        [Tooltip("총알과 눈길을 막고 병사가 돌아가는 건물")] public House[] houses = new House[0]; [Tooltip("숨을 구덩이 (x, z, 반지름)")] public Vector3[] pits = new Vector3[0]; [Tooltip("풀이 나지 않는 바닥 (x, z, 반 너비, 반 길이)")] public Vector4 bare;
+        /// <summary>건물의 지붕까지 더한 높이표. 눈길과 총알이 막히는지 볼 때 쓴다.</summary>
+        public NativeArray<float> sight;
+        /// <summary>1 m마다 가장 가까운 건물까지의 거리. 안쪽은 음수, 멀면 Far. 건물이 없는 전장에서는 길이가 0이다.</summary>
+        public NativeArray<float> wall; public const float Far = 12f; public bool Town => wall.Length > 0;
         public NativeArray<float> heights;
         /// <summary>땅의 종류 (풀, 길, 그을음, 젖음). 1 m에 하나.</summary>
         public NativeArray<Color32> kinds;
@@ -34,16 +43,51 @@ namespace WayHome.War
 
         void Awake()
         {
-            I = this; heights = Make(Allocator.Persistent, out var craters);
+            I = this; Shader.SetGlobalVector("_TownWave", map == Map.City ? new Vector4(1.1f, .7f) : Vector4.zero); heights = Make(map, pits, Allocator.Persistent, out var craters); Raise();
             HeightMap = new Texture2D(Side, Side, TextureFormat.RFloat, false, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "높이" }; HeightMap.SetPixelData(heights, 0); HeightMap.Apply(false, true);
             Pits = craters.ToArray(); Paint(craters); Solid(); Build(); craters.Dispose();
         }
-        void OnDestroy() { if (heights.IsCreated) heights.Dispose(); if (kinds.IsCreated) kinds.Dispose(); if (rice.IsCreated) rice.Dispose(); if (I == this) I = null; }
+        void OnDestroy() { if (heights.IsCreated) heights.Dispose(); if (kinds.IsCreated) kinds.Dispose(); if (rice.IsCreated) rice.Dispose(); if (sight.IsCreated) sight.Dispose(); if (wall.IsCreated) wall.Dispose(); if (I == this) I = null; }
+
+        // ---------------------------------------------------------------- 건물
+        /// 지붕의 높이와 벽까지의 거리를 1 m 칸에 적는다
+        void Raise()
+        {
+            sight = new NativeArray<float>(heights, Allocator.Persistent); wall = new NativeArray<float>(houses.Length > 0 ? Side * Side : 0, Allocator.Persistent); if (houses.Length == 0) return;
+            var list = new NativeArray<float4>(houses.Length * 2, Allocator.TempJob); for (int i = 0; i < houses.Length; i++) { var b = houses[i]; list[i * 2] = float4(b.at.x, b.at.y, b.half.x, b.half.y); list[i * 2 + 1] = float4(radians(b.yaw), b.tall, At(heights, b.at), 0); } new Stand { list = list, sight = sight, wall = wall }.Run(); list.Dispose();
+        }
+        [BurstCompile] struct Stand : IJob
+        {
+            [ReadOnly] public NativeArray<float4> list; public NativeArray<float> sight, wall;
+            public void Execute()
+            {
+                for (int i = 0; i < wall.Length; i++) wall[i] = Far;
+                for (int k = 0; k < list.Length; k += 2)
+                {
+                    float4 b = list[k], c = list[k + 1]; float r = length(b.zw) + Far; int2 lo = max((int2)floor(b.xy - r) + Size / 2, 0), hi = min((int2)ceil(b.xy + r) + Size / 2, Size);
+                    for (int z = lo.y; z <= hi.y; z++) for (int x = lo.x; x <= hi.x; x++) { int i = z * Side + x; float d = Box(float2(x, z) - Size / 2, b, c.x); if (d < wall[i]) wall[i] = d; if (d < .25f) sight[i] = max(sight[i], c.z + c.y); }
+                }
+            }
+        }
+        /// 돌려 놓은 네모까지의 거리. 안쪽은 음수
+        static float Box(float2 p, float4 b, float yaw) { p -= b.xy; sincos(yaw, out float s, out float c); float2 q = abs(float2(p.x * c - p.y * s, p.x * s + p.y * c)) - b.zw; return length(max(q, 0f)) + min(max(q.x, q.y), 0f); }
+        /// <summary>벽에서 떨어진 거리와 벽에서 멀어지는 쪽</summary>
+        public static float Wall(in NativeArray<float> w, float2 p, out float2 away) { float e = At(w, p + float2(1f, 0)) - At(w, p - float2(1f, 0)), n = At(w, p + float2(0, 1f)) - At(w, p - float2(0, 1f)); away = normalizesafe(float2(e, n), float2(1, 0)); return At(w, p); }
+        /// <summary>건물 안이나 벽에 붙은 자리를 가까운 바깥으로 옮긴다.</summary>
+        public static float2 Free(in NativeArray<float> w, float2 p, float room) { for (int k = 0; k < 8; k++) { float d = Wall(w, p, out float2 away); if (d >= room - .02f) break; p += away * (room - d + .02f); } return p; }
+        public Vector2 Free(Vector2 p, float room) => Town ? (Vector2)Free(wall, p, room) : p;
+        /// <summary>두 자리 사이를 땅과 건물이 막지 않는가</summary>
+        public bool Sees(Vector3 a, Vector3 b) => War.Open(sight, Town, a, b);
 
         // ---------------------------------------------------------------- 높이
         /// <summary>땅의 높이표와 포탄 자국(x, z, 반지름)을 만든다. 언제 불러도 같은 땅이 나온다.</summary>
-        public static NativeArray<float> Make(Allocator allocator, out NativeArray<float3> craters)
+        public static NativeArray<float> Make(Map map, Vector3[] pits, Allocator allocator, out NativeArray<float3> craters)
         {
+            if (map != Map.Valley)
+            {
+                var y = new NativeArray<float>(Side * Side, allocator); craters = new NativeArray<float3>(pits.Length, Allocator.TempJob); for (int i = 0; i < pits.Length; i++) craters[i] = pits[i];
+                if (map == Map.City) new Streets { h = y }.Schedule(Side * Side, 2048).Complete(); new Dig { h = y, craters = craters }.Run(); return y;
+            }
             var h = new NativeArray<float>(Side * Side, allocator); var marks = new NativeArray<float3>(330 + 190, Allocator.TempJob); var rng = new Unity.Mathematics.Random(77);
             for (int i = 0; i < 330; i++) marks[i] = new float3(rng.NextFloat(-1, 1) * lerp(150f, 300f, rng.NextFloat()), (rng.NextFloat(-1, 1) + rng.NextFloat(-1, 1)) * 85f, lerp(1.1f, 4.2f, pow(rng.NextFloat(), 2.2f)));
             // 양편이 버티는 줄을 따라 한두 사람이 숨을 만한 구덩이가 더 있다
@@ -142,7 +186,7 @@ namespace WayHome.War
         void Paint(NativeArray<float3> craters)
         {
             const int N = 1024; var tex = new Texture2D(N, N, TextureFormat.RGBA32, true, true) { wrapMode = TextureWrapMode.Clamp, name = "땅의 종류" };
-            var px = kinds = new NativeArray<Color32>(N * N, Allocator.Persistent); rice = new NativeArray<byte>(N * N, Allocator.Persistent); var fields = new NativeArray<Color32>(N * N, Allocator.TempJob); new Kinds { h = heights, px = px, rice = rice, fields = fields, craters = craters, n = N }.Schedule(N * N, 2048).Complete();
+            var px = kinds = new NativeArray<Color32>(N * N, Allocator.Persistent); rice = new NativeArray<byte>(N * N, Allocator.Persistent); var fields = new NativeArray<Color32>(N * N, Allocator.TempJob); if (map == Map.City) new Pave { h = heights, wall = wall, px = px, craters = craters, n = N, bare = bare }.Schedule(N * N, 2048).Complete(); else new Kinds { h = heights, px = px, rice = rice, fields = fields, craters = craters, n = N }.Schedule(N * N, 2048).Complete();
             tex.SetPixelData(px, 0); tex.Apply(true, true); var crop = new Texture2D(N, N, TextureFormat.RGBA32, true, true) { wrapMode = TextureWrapMode.Clamp, name = "논" }; crop.SetPixelData(fields, 0); crop.Apply(true, true); fields.Dispose();
             ground = new Material(ground) { name = "전장 땅" }; ground.SetTexture("_Control", tex); ground.SetTexture("_Crop", crop); ground.SetVector("_Area", new Vector4(-Size / 2, -Size / 2, Size, Size));
         }
@@ -164,6 +208,44 @@ namespace WayHome.War
                 float yard = smoothstep(19f, 11f, distance(p, Yard) + 3f * b); grass *= 1f - .75f * yard; soot = max(soot, .16f * yard);
                 rice[i] = (byte)(dug > 4.5f && paddy > .6f && dice < .34f && rim > 1.5f && soot < .12f && road < .1f ? 255 : 0);
                 float still = saturate(1f - soot * 1.3f) * (1f - road) * (1f - bank) * smoothstep(.35f, .75f, paddy); fields[i] = new Color32((byte)(dice < .34f ? still * 255 : 0), (byte)(dice is >= .34f and < .66f ? still * 255 : dice is >= .66f and < .82f ? still * 130 : 0), 0, 255);
+                px[i] = new Color32((byte)(grass * 255), (byte)(road * 255), (byte)(soot * 255), (byte)(wet * 255));
+            }
+        }
+
+        // ---------------------------------------------------------------- 신도시: 곧은 길과 네모난 땅
+        /// <summary>신도시의 길. 세로 길은 66 m마다 있고 가운데가 8차선, 가로 길은 76 m마다 있다.</summary>
+        public static class Town_
+        {
+            public const float Gap = 66f, Row = 76f, First = -114f, Avenue = 14f, Lane = 4.5f, Cross = 5.5f;
+            /// 가장 가까운 세로 길의 가운데와 반 너비
+            public static float2 Along(float x) { float k = round(x / Gap); return float2(k * Gap, k == 0f ? Avenue : Lane); }
+            /// 가장 가까운 가로 길의 가운데와 반 너비
+            public static float2 Across(float z) => float2(First + round((z - First) / Row) * Row, Cross);
+            public static bool In(float2 p) => abs(p.x) < 318f && abs(p.y) < 296f;
+            /// <summary>길 가장자리까지의 거리. 길 위는 음수. walk는 그 길의 보도 너비</summary>
+            public static float Edge(float2 p, out float walk) { float2 a = Along(p.x), b = Across(p.y); float da = abs(p.x - a.x) - a.y, db = abs(p.y - b.x) - b.y; walk = da < db ? (a.x == 0f ? 5f : 2.6f) : 2.8f; return min(da, db); }
+            public const float Kerb = .13f;
+        }
+        [BurstCompile] struct Streets : IJobParallelFor
+        {
+            [WriteOnly] public NativeArray<float> h; static float N(float2 p, float size, float2 shift) => noise.snoise(p / size + shift); static float Crest(float n, float round) => 1f - sqrt(n * n + round);
+            public void Execute(int i)
+            {
+                float2 p = float2(i % Side, i / Side) - Size / 2; float y = 1.1f * sin(p.y * .0105f + .4f) + .7f * sin(p.x * .009f + 1.2f), outside = length(max(abs(p) - float2(330f, 306f), 0f)); float2 w = p + 36f * float2(N(p, 240, 5.5f), N(p, 240, 15.5f));
+                float edge = Town_.Edge(p, out _); if (outside <= 0f) y += edge > .3f ? Town_.Kerb : 0f; h[i] = y + smoothstep(0f, 190f, outside) * (18f + 58f * Crest(N(w, 330, 2.5f), .05f) + 20f * Crest(N(w, 150, 8.1f), .07f) + 5f * N(w, 64, 9.1f));
+            }
+        }
+        [BurstCompile] struct Pave : IJobParallelFor
+        {
+            [ReadOnly] public NativeArray<float> h, wall; [ReadOnly] public NativeArray<float3> craters; [WriteOnly] public NativeArray<Color32> px; public int n; public float4 bare;
+            public void Execute(int i)
+            {
+                float2 p = (float2(i % n, i / n) + .5f) * Size / n - Size / 2; float a = noise.snoise(p / 47f), b = noise.snoise(p / 13f + 3f), c = noise.snoise(p / 5f + 9f), soot = 0f, wet = saturate(.38f * noise.snoise(p / 30f + 5f) + .20f * b - .10f);
+                bool town = Town_.In(p); float edge = Town_.Edge(p, out float walk), out_ = length(max(abs(p) - float2(318f, 296f), 0f)); float grass = town ? smoothstep(walk + .5f, walk + 2.5f, edge) * saturate(.50f + .5f * a + .4f * b) : saturate(.62f + .45f * a + .35f * b) * smoothstep(0f, 6f, out_), road = town ? smoothstep(walk + .6f, walk - .2f, edge) : 0f;
+                // 단지 안: 반은 주차장처럼 포장되고 반은 풀밭
+                float lot = town && edge > walk ? smoothstep(-.05f, .12f, noise.snoise(floor(p / 33f) * 3.7f + 11f) + .1f * c) : 0f; road = max(road, lot); grass *= 1f - lot; if (wall.Length > 0) { float near = At(wall, p); grass *= smoothstep(.4f, 1.6f, near); soot = max(soot, .22f * smoothstep(2.2f, .2f, near)); }
+                foreach (var k in craters) { if (k.z <= 0) continue; float d = distance(p, k.xy) / k.z; if (d < 3f) { soot = max(soot, smoothstep(3f, .3f, d + .3f * c) * .9f); grass *= smoothstep(.8f, 1.7f, d + .2f * c); road *= smoothstep(.75f, 1.05f, d + .15f * c); wet = max(wet, smoothstep(.62f, .1f, d) * .6f); } }
+                if (all(abs(p - bare.xy) < bare.zw)) { grass = 0f; road = 1f; }
                 px[i] = new Color32((byte)(grass * 255), (byte)(road * 255), (byte)(soot * 255), (byte)(wet * 255));
             }
         }

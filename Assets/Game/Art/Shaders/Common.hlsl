@@ -15,6 +15,9 @@ struct Attributes
     float4 tangentOS : TANGENT;
     float2 uv : TEXCOORD0;
     float2 lightmapUV : TEXCOORD1;
+#ifdef WAYHOME_COLOR
+    half4 color : COLOR;
+#endif
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
 
@@ -68,6 +71,9 @@ Varyings Vert(Attributes v)
     o.normalWS = n.normalWS;
     o.tangentWS = float4(n.tangentWS, v.tangentOS.w * GetOddNegativeScale());
     o.uv = v.uv;
+#ifdef WAYHOME_COLOR
+    o.extra = v.color;
+#endif
 #if USE_LIGHTMAP_UV_INTERPOLATOR
     o.staticLightmapUV = LightmapAvailable() ? TransformLightmapUV(v.lightmapUV, unity_LightmapST) : float2(0, 0);
 #endif

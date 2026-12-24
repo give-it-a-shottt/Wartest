@@ -91,11 +91,31 @@ namespace WayHome.EditorTools
                 case "TubeLit": m = Flat(slot, C(.80f, .82f, .82f), 0, .6f, C(3.2f, 3.6f, 3.8f)); break;
                 case "PhoneGlow": m = Flat(slot, C(.02f, .02f, .02f), 0, .9f, C(1.5f, 1.75f, 2.0f)); break;
                 case "Notice": m = Flat(slot, Color.white, 0, .12f); m.SetTexture("_BaseMap", Tex("Notice_Color")); break;
+                case "CityWall": m = City(slot, "Plaster", 3.2f, C(1.06f, 1.06f, 1.05f), tintAll: .72f, streak: .34f, variation: .20f); break;
+                case "CityStone": m = City(slot, "Terrazzo", 2f, C(1f, 1f, 1f), tintAll: 1, streak: .4f, smooth: .8f); break;
+                case "CityConcrete": m = City(slot, "Concrete", 3f, C(1f, 1f, 1f), tintAll: 1, streak: .5f); break;
+                case "CityMetal": m = City(slot, "Metal", 2f, C(1.1f, 1.1f, 1.1f), tintAll: 1, streak: .25f, metal: .35f, variation: .2f); break;
+                case "CityPaver": m = City(slot, "Paver", 1.6f, C(1f, 1f, 1f), tintAll: 1, streak: 0, dust: .12f, variation: .45f); break;
+                case "Marks": m = City(slot, "Marks", 1f, C(1f, 1f, 1f), tintAll: 1, streak: 0, dust: .1f, variation: .25f, smooth: .3f, metal: 0); m.SetTexture("_NormalMap", null); m.SetTexture("_MaskMap", Tex("Plaster_Mask")); m.SetFloat("_Cutoff", .42f); m.SetFloat("_Bias", -1); m.SetFloat("_Splash", 0); break;
+                case "Rooms": m = City(slot, "Rooms", 1f, Color.white, 0, 0, 0, 0, 1, 0, 0, 0); m.SetTexture("_NormalMap", null); m.SetFloat("_Rooms", 1f); break;
+                case "RoomsLit": m = Flat(slot, C(.02f, .02f, .02f), 0, .9f, C(2.6f, 2.0f, 1.25f)); m.SetTexture("_EmissionMap", Tex("Rooms_Color")); break;
+                case "LampLit": m = Flat(slot, C(.8f, .8f, .8f), 0, .5f, C(9f, 7.4f, 5.2f)); break;
+                case "Signs": m = Flat(slot, Color.white, 0, .30f); m.SetTexture("_BaseMap", Tex("Signs_Color")); break;
+                case "CarPaint": case "CarPaint0": m = City(slot, "Metal", 2f, C(1.35f, 1.35f, 1.34f), tintAll: 1, streak: 0, dust: .55f, variation: .12f, smooth: 1.5f, metal: 0, splash: .55f, normal: .25f); break;
+                case "CarPaint1": m = City(slot, "Metal", 2f, C(.045f, .047f, .052f), tintAll: 1, streak: 0, dust: .5f, variation: .1f, smooth: 1.6f, metal: 0, splash: .55f, normal: .2f); break;
+                case "CarPaint2": m = City(slot, "Metal", 2f, C(.62f, .64f, .66f), tintAll: 1, streak: 0, dust: .5f, variation: .12f, smooth: 1.5f, metal: .5f, splash: .55f, normal: .25f); break;
+                case "CarPaint3": m = City(slot, "Metal", 2f, C(.07f, .12f, .26f), tintAll: 1, streak: 0, dust: .5f, variation: .12f, smooth: 1.5f, metal: .1f, splash: .55f, normal: .25f); break;
+                case "CarPaint4": m = City(slot, "Metal", 2f, C(.42f, .05f, .04f), tintAll: 1, streak: 0, dust: .5f, variation: .12f, smooth: 1.5f, metal: .1f, splash: .55f, normal: .25f); break;
+                case "BusBlue": m = City(slot, "Metal", 2f, C(.06f, .20f, .46f), tintAll: 1, streak: .2f, dust: .5f, variation: .12f, smooth: 1.3f, metal: 0, splash: .7f, normal: .3f); break;
+                case "BusGreen": m = City(slot, "Metal", 2f, C(.10f, .34f, .16f), tintAll: 1, streak: .2f, dust: .5f, variation: .12f, smooth: 1.3f, metal: 0, splash: .7f, normal: .3f); break;
+                case "CarBurnt": m = City(slot, "Metal", 2f, C(.40f, .25f, .17f), tintAll: 1, streak: .5f, dust: .3f, variation: .8f, smooth: .5f, metal: .2f, splash: .3f, soot: .55f); break;
+                case "LeafGinkgo": m = Leaves("Leaf", C(2.6f, 1.75f, .42f), .06f, 0, slot); break;
+                case "LeafGinkgoFar": m = Leaves("Leaf", C(2.2f, 1.45f, .34f), .06f, 0, slot); break;
                 case "Rope": m = Flat(slot, C(.30f, .25f, .16f), 0, .1f); break;
                 case "PhoneBody": m = Flat(slot, C(.022f, .023f, .026f), .4f, .62f); break;
                 case "PhoneGlass": m = Flat(slot, C(.004f, .004f, .005f), 0, .95f); break;
                 case "LedGreen": m = Flat(slot, C(.05f, .4f, .12f), 0, .5f, C(.1f, 1.6f, .35f)); break;
-                case "Skin": case "Rifle": case "Arms": case "Soldier": case "Sejin": case "EnemyRifle": case "Sniper": case "MachineGun": case "Launcher": case "TankA": case "TankB": case "Howitzer": case "Track": m = Baked1(slot); break;
+                case "Skin": case "Rifle": case "Arms": case "Soldier": case "Sejin": case "EnemyRifle": case "Sniper": case "MachineGun": case "Launcher": case "TankA": case "TankB": case "Apc": case "Howitzer": case "Track": m = Baked1(slot); break;
                 case "Gear": m = Baked1(slot); break;
                 case var man when ArtImporter.Person(man): m = Baked1(slot, slot.StartsWith("ManFoe") ? "Soldier" : "Sejin"); break;
                 default: Debug.LogWarning($"표에 없는 재질: {slot}"); m = Flat(slot, C(.5f, 0, .5f), 0, .2f); break;
@@ -122,6 +142,12 @@ namespace WayHome.EditorTools
             m.SetFloat("_Meters", meters); m.SetColor("_Tint", tint); m.SetFloat("_TintAll", tintAll); m.SetFloat("_BandHeight", band); m.SetColor("_BandColor", bandColor);
             m.SetFloat("_Splash", splash); m.SetFloat("_Dust", dust); m.SetFloat("_Soot", soot); m.SetFloat("_Variation", variation); m.SetFloat("_Smooth", smooth); m.SetFloat("_NormalScale", normal);
             return m;
+        }
+
+        /// 시가지 재질: 꼭짓점 색으로 칠을 바꾼다
+        static Material City(string slot, string set, float meters, Color tint, float tintAll = 0, float streak = .5f, float dust = .2f, float variation = .3f, float smooth = 1, float metal = 1, float splash = .5f, float normal = 1, float soot = 0)
+        {
+            var m = World(slot, set, meters, tint, tintAll, 0, default, splash, dust, soot, variation, smooth, normal); m.shader = Shader.Find("WayHome/City"); m.SetFloat("_Streak", streak); m.SetFloat("_Metal", metal); m.SetFloat("_Cutoff", 0); m.SetFloat("_Bias", 0); return m;
         }
 
         static Material GroundMaterial()

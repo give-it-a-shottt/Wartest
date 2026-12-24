@@ -7,7 +7,7 @@ namespace WayHome.War.EditorTools
     /// <summary>게임 전체(제목, 미션 1, 미션 2)를 담은 실행 파일을 만든다.</summary>
     static class WarBuild
     {
-        const string BootPath = "Assets/Game/Scenes/Title.unity"; static readonly string[] Order = { BootPath, "Assets/Game/Scenes/Prototype.unity", BattleSceneBuilder.Path };
+        const string BootPath = "Assets/Game/Scenes/Title.unity"; static readonly string[] Order = { BootPath, "Assets/Game/Scenes/Prototype.unity", BattleSceneBuilder.Path, CitySceneBuilder.Path };
         /// 편집기에서도 장면 사이를 오갈 수 있게, 빠진 장면이 있으면 목록을 채운다
         [InitializeOnLoadMethod] static void KeepList() { EditorApplication.delayCall += () => { if (EditorApplication.isPlayingOrWillChangePlaymode || !Array.TrueForAll(Order, System.IO.File.Exists)) return; var now = EditorBuildSettings.scenes; if (!Array.TrueForAll(Order, p => Array.Exists(now, s => s.path == p && s.enabled))) EditorBuildSettings.scenes = Array.ConvertAll(Order, s => new EditorBuildSettingsScene(s, true)); }; }
         /// 실행 파일이 맨 먼저 여는 빈 장면
@@ -32,7 +32,7 @@ namespace WayHome.War.EditorTools
         public static void Run()
         {
             string want = System.Environment.GetEnvironmentVariable("WAR_DO") ?? "crowd,forest,scene"; var clock = System.Diagnostics.Stopwatch.StartNew();
-            if (want.Contains("crowd")) { CrowdBaker.Bake(); UnityEngine.Debug.Log($"[전장] 병사 {clock.Elapsed.TotalSeconds:0} s"); } if (want.Contains("forest")) { ForestBaker.Bake(); UnityEngine.Debug.Log($"[전장] 숲 {clock.Elapsed.TotalSeconds:0} s"); } if (want.Contains("scene")) { BattleSceneBuilder.Build(); UnityEngine.Debug.Log($"[전장] 장면 {clock.Elapsed.TotalSeconds:0} s"); } if (want.Contains("player")) WarBuild.Build();
+            if (want.Contains("crowd")) { CrowdBaker.Bake(); UnityEngine.Debug.Log($"[전장] 병사 {clock.Elapsed.TotalSeconds:0} s"); } if (want.Contains("forest")) { ForestBaker.Bake(); UnityEngine.Debug.Log($"[전장] 숲 {clock.Elapsed.TotalSeconds:0} s"); } if (want.Contains("scene")) { BattleSceneBuilder.Build(); UnityEngine.Debug.Log($"[전장] 장면 {clock.Elapsed.TotalSeconds:0} s"); } if (want.Contains("city")) { CitySceneBuilder.Build(); UnityEngine.Debug.Log($"[전장] 신도시 {clock.Elapsed.TotalSeconds:0} s"); } if (want.Contains("player")) WarBuild.Build();
         }
     }
 }
