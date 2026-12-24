@@ -125,6 +125,8 @@ namespace WayHome
         public static string QualityName => Quality == 0 ? "가볍게" : Quality == 1 ? "보통" : "선명하게";
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] static float native = -1f;
         static void ApplyQuality() { var a = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset; if (a == null) return; if (native < 0f) native = a.renderScale; if (Application.isEditor) return; a.renderScale = native * (Quality == 0 ? .70f : Quality == 1 ? .85f : 1f); }
-        public static void ToggleWindow() { if (Screen.fullScreen) Screen.SetResolution(Display.main.systemWidth * 3 / 4, Display.main.systemHeight * 3 / 4, false); else Screen.SetResolution(Display.main.systemWidth, Display.main.systemHeight, FullScreenMode.FullScreenWindow); }
+        /// <summary>창으로 하기를 골랐는가</summary>
+        public static bool Window { get => PlayerPrefs.GetInt("wayhome.window", 0) == 1; private set => PlayerPrefs.SetInt("wayhome.window", value ? 1 : 0); }
+        public static void ToggleWindow() { Window = Screen.fullScreen; if (Screen.fullScreen) Screen.SetResolution(Display.main.systemWidth * 3 / 4, Display.main.systemHeight * 3 / 4, false); else Screen.SetResolution(Display.main.systemWidth, Display.main.systemHeight, FullScreenMode.FullScreenWindow); }
     }
 }

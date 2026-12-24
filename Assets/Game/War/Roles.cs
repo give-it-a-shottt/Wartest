@@ -27,6 +27,8 @@ namespace WayHome.War
         /// <summary>조준경의 배율과, 숨을 참고 있는 정도 (1 넉넉함, 0 바닥남)</summary>
         public float Zoom => 60f / roles[Sniper].fov; public float Breath { get; private set; } = 1f; public bool Holding { get; private set; }
         public event Action Changed;
+        /// <summary>남은 수류탄. 보급 상자에서 다시 채운다.</summary>
+        public int Grenades { get; private set; } = Pouch; public const int Pouch = 3; float tossed = -9f; bool flying, shown; float look;
 
         /// <summary>물음에 답하는 동안에는 숫자 키로 무기를 바꾸지 않는다</summary>
         public static bool Locked;
@@ -35,7 +37,7 @@ namespace WayHome.War
         void Awake() { I = this; rig.weapon.balance = Instantiate(rig.weapon.balance); spec = rig.weapon.balance.oldRifle; foreach (var r in roles) { r.now = r.magazine; r.left = r.reserve; } }
         void OnDestroy() { if (I == this) I = null; }
         /// 시험할 때 줄여 둔 창 크기가 남지 않게, 보통으로 켜면 늘 전체 화면으로 연다
-        static bool Testing => Application.isEditor || Array.Exists(Environment.GetCommandLineArgs(), a => a == "-perf" || a == "-bot");
+        static bool Testing => Options.Window || Application.isEditor || Array.Exists(Environment.GetCommandLineArgs(), a => a == "-perf" || a == "-bot");
         void Start()
         {
             if (!Testing) { var d = Screen.currentResolution; Screen.SetResolution(d.width, d.height, FullScreenMode.FullScreenWindow); } walk = rig.controller.walkSpeed; sprint = rig.controller.sprintSpeed;
@@ -44,7 +46,7 @@ namespace WayHome.War
         static int last;        // 쓰러져 다시 시작해도 고른 무기를 그대로 쥔다
 
         /// <summary>보급 상자: 모든 무기의 탄을 채운다.</summary>
-        public void Refill() { foreach (var r in roles) { r.now = r.magazine; r.left = r.reserve; } var c = roles[Current]; rig.weapon.Give(c.now, c.left); Changed?.Invoke(); }
+        public void Refill() { Grenades = Pouch; foreach (var r in roles) { r.now = r.magazine; r.left = r.reserve; } var c = roles[Current]; rig.weapon.Give(c.now, c.left); Changed?.Invoke(); }
 
         public void Pick(int k, bool atOnce = false)
         {
@@ -57,14 +59,26 @@ namespace WayHome.War
 
         void Update()
         {
-            var key = Keyboard.current; rig.weapon.switching = view.Switching;
+            var key = Keyboard.current; rig.weapon.switching = view.Switching || Time.time - tossed < .62f; Toss();
             if (key != null && rig.CanAct && !rig.inputs.simulated && !Locked)
             {
                 for (int i = 0; i < 3; i++) if (key[(Key)((int)Key.Digit1 + i)].wasPressedThisFrame && i != Current) { if (i == Main || Supply.Near(rig.transform.position)) Pick(i); else Hud.Say("주무기는 보급 상자 곁에서 바꿀 수 있다."); }
                 if (key.digit4Key.wasPressedThisFrame && Current != Bazooka) Pick(Bazooka); else if (rig.inputs.swapDown) Pick(Current == Bazooka ? Main : Bazooka);
             }
-            if (rig.CanAct && !rig.inputs.simulated && !Locked && rig.inputs.nextDown) { if (Current == Bazooka) Pick(Main); else if (Supply.Near(rig.transform.position)) Pick((Current + 1) % 3); else Hud.Say("주무기는 보급 상자 곁에서 바꿀 수 있다."); }
+            if (rig.CanAct && !rig.inputs.simulated && !Locked && !Scoped && rig.inputs.nextDown) { if (Current == Bazooka) Pick(Main); else if (Supply.Near(rig.transform.position)) Pick((Current + 1) % 3); else if (!Scoped) Hud.Say("주무기는 보급 상자 곁에서 바꿀 수 있다."); }
             Scoped = Current == Sniper && rig.weapon.Aim01 > PlayerController.ScopeAt && rig.CanAct; Steady(Time.deltaTime);
+        }
+
+        /// 수류탄: 총을 잠깐 내리고 보는 쪽으로 던진다. 위를 볼수록 멀리 간다
+        void Toss()
+        {
+            if (rig.inputs.grenadeDown && rig.CanAct && !Locked && !Ride.On && Battle.I != null && !rig.weapon.switching && rig.weapon.Current == Weapon.State.Ready && !rig.phone.IsOpen && Time.time - tossed > 1f)
+            {
+                if (Grenades <= 0) Hud.Say("수류탄이 없다. 보급 상자에서 채울 수 있다."); else { Grenades--; tossed = Time.time; flying = shown = true; SoundBank.Play2D(SoundId.MagazineOut, .55f); }
+            }
+            if (flying && Time.time - tossed > .30f) { flying = false; var eye = rig.controller.cam.transform; Vector3 way = Quaternion.AngleAxis(-13f, eye.right) * eye.forward; Grenade.Toss(eye.position + eye.right * .16f + eye.forward * .25f, way * 15.5f, Battle.I.grenade); }
+            // 처음으로 적이 던질 만한 거리에 들어오면 한 번 알려 준다
+            if (shown || Time.time < look || Battle.I == null || !rig.CanAct || Ride.On) return; look = Time.time + 1f; Vector3 me = rig.transform.position; foreach (var m in Battle.I.Men) { if (m.alive == 0 || m.team == 0) continue; float x = m.pos.x - me.x, z = m.pos.y - me.z, d = x * x + z * z; if (d > 100f && d < 576f) { shown = true; Hud.Hint("[G] 수류탄 던지기", 9f); break; } }
         }
 
         /// 조준경: 휠로 배율을 바꾸고, 숨 때문에 조금씩 흔들린다. Shift를 누르면 숨을 참는다

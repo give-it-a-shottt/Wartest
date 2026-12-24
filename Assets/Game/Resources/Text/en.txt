@@ -883,3 +883,8 @@ THE WAY HOME 만드는 사람들	The people who made THE WAY HOME
 OpenGameArt.org의 CC0 녹음	CC0 recordings from OpenGameArt.org
 \n<size=66>귀가</size>\nTHE WAY HOME	\n<size=66>The Way Home</size>\n귀 가
 [W A S D] 몰기	[W A S D] Drive
+[G] 수류탄 던지기	[G] Throw a grenade
+[G] 수류탄	[G] Grenade
+수류탄 던지기	Throw a grenade
+수류탄 {0}	Grenades {0}
+수류탄이 없다. 보급 상자에서 채울 수 있다.	No grenades left. Refill at a supply crate.

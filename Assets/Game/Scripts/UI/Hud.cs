@@ -14,7 +14,7 @@ namespace WayHome
         static readonly Color Paper = new Color(.93f, .91f, .85f), Amber = new Color(.96f, .70f, .30f);
         public const string Controls =
             "[W A S D] 걷기   [Shift] 달리기   [C] 앉기   [Z] 엎드리기\n[Space] 넘기   [왼쪽 버튼] 쏘기   [오른쪽 버튼] 겨누기\n[R] 재장전   [R] 길게 눌러 탄창 확인\n" +
-            "[1] [2] [3] 주무기   [Q] 바주카포   [T] 포격 부르기\n[휠] 조준경 배율   [Shift] 숨 참기\n[E] 줍기 · 타기   [H] 붕대   [F] 손전등   [Tab] 휴대폰\n[Esc] 일시정지   [F1] 도움말   [F2] 화면 정보";
+            "[1] [2] [3] 주무기   [Q] 바주카포   [G] 수류탄   [T] 포격 부르기\n[휠] 조준경 배율   [Shift] 숨 참기\n[E] 줍기 · 타기   [H] 붕대   [F] 손전등   [Tab] 휴대폰\n[Esc] 일시정지   [F1] 도움말   [F2] 화면 정보";
 
         RectTransform[] cross;
         Image hitMark, vignette, black, barBack, bar;
@@ -127,7 +127,7 @@ namespace WayHome
             mark.pivot = Mid; mark.localRotation = Quaternion.Euler(0, 0, 45);
             objectiveName = UiKit.Shadowed(UiKit.Label(goal, "이름", new Vector2(0, 1), new Vector2(24, 0), new Vector2(200, 26), 20, TextAnchor.MiddleLeft, Amber));
             objectiveName.text = "목표";
-            objective = UiKit.Shadowed(UiKit.Label(goal, "내용", new Vector2(0, 1), new Vector2(0, -30), new Vector2(900, 40), 29, TextAnchor.UpperLeft, Paper));
+            objective = UiKit.Shadowed(UiKit.Label(goal, "내용", new Vector2(0, 1), new Vector2(0, -30), new Vector2(490, 40), 29, TextAnchor.UpperLeft, Paper));
             saved = UiKit.Shadowed(UiKit.Label(goal, "저장", new Vector2(0, 1), new Vector2(0, -88), new Vector2(400, 30), 21, TextAnchor.UpperLeft, new Color(Paper.r, Paper.g, Paper.b, .75f)));
             saved.text = "저장했다";
             help = UiKit.Shadowed(UiKit.Label(t, "도움말", new Vector2(0, 1), new Vector2(54, -186), new Vector2(1200, 260), 23, TextAnchor.UpperLeft, Paper));

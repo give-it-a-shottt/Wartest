@@ -588,7 +588,7 @@ namespace WayHome.Tests
                     moved |= n.move.y > .9f; turned |= n.look.x > 0f; held |= n.sprint && n.fire && n.aim; called |= n.callDown && n.answer == 0; seen = $"달리기 {n.sprint} 쏘기 {n.fire} 겨누기 {n.aim}";
                 }
                 Assert.IsTrue(moved, "왼쪽 막대로 움직이지 않음"); Assert.IsTrue(turned, "오른쪽 막대로 돌지 않음"); Assert.IsTrue(held, "방아쇠와 달리기가 인식되지 않음: " + seen); Assert.IsTrue(called, "왼쪽 화살표가 인식되지 않음");
-                Assert.IsTrue(Keys.Pad); Assert.AreEqual("[A] 줍기   [RT] 쏘기   [Y] 주무기   [L Stick] 걷기", Lang.T("[E] 줍기   [왼쪽 버튼] 쏘기   [1] [2] [3] 주무기   [W A S D] 걷기"));
+                Assert.IsTrue(Keys.Pad); Assert.AreEqual("[A] 줍기   [RT] 쏘기   [▶] 주무기   [L Stick] 걷기", Lang.T("[E] 줍기   [왼쪽 버튼] 쏘기   [1] [2] [3] 주무기   [W A S D] 걷기"));
                 Lang.Show(1); Assert.AreEqual("[RT] Fire", Lang.T("[왼쪽 버튼] 쏘기"));
             }
             finally

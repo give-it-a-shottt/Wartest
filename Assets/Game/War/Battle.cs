@@ -194,12 +194,13 @@ namespace WayHome.War
         {
             float2 c = float2(p.x, p.z); float now = Time.time; for (int i = 0; i < men.Length; i++) { var m = men[i]; if (m.alive == 0 || (m.guard & 2) != 0) continue; float l = distance(m.pos, c); if (l > radius || Random.value > .86f - .35f * l / radius) continue; m.flat = Mathf.Max(m.flat, now + seconds + Random.Range(-.3f, 1.1f)); m.fear = Mathf.Max(m.fear, m.flat); men[i] = m; }
         }
-        public void Blast(Vector3 p, float radius, int by)
+        /// <summary>터진 자리 둘레의 사람이 쓰러진다. spare는 봐주는 편 (내 수류탄에 아군은 다치지 않는다)</summary>
+        public void Blast(Vector3 p, float radius, int by, int spare = -1)
         {
             float2 c = float2(p.x, p.z); float ground = p.y - Field.I.Height(p);
             for (int i = 0; i < men.Length; i++)
             {
-                var m = men[i]; if (m.alive == 0 || Mathf.Abs(m.lift - ground) > 5f || (m.guard & 1) != 0 && by != War.Me) continue; float2 d = m.pos - c; float l = length(d) * (m.kneel == 2 ? 1.75f : 1f); if (l > radius || Random.value < l / radius * .55f || (m.guard & 1) != 0 && l > 2.4f && Random.value < .5f) continue; float2 away = l > .1f ? d / l : float2(0, 1); bool a = Random.value < .6f;
+                var m = men[i]; if (m.alive == 0 || m.team == spare || Mathf.Abs(m.lift - ground) > 5f || (m.guard & 1) != 0 && by != War.Me) continue; float2 d = m.pos - c; float l = length(d) * (m.kneel == 2 ? 1.75f : 1f); if (l > radius || Random.value < l / radius * .55f || (m.guard & 1) != 0 && l > 2.4f && Random.value < .5f) continue; float2 away = l > .1f ? d / l : float2(0, 1); bool a = Random.value < .6f;
                 m.yaw = a ? atan2(-away.x, -away.y) : atan2(away.x, away.y) - 1.188f; Lay(new Death { pos = m.pos, yaw = m.yaw, tint = m.tint, phase = m.phase, time = Time.time, team = m.team, clip = (byte)(a ? Clip.BlastA : Clip.BlastB), was = m.clip, by = by, kind = m.kind, size = m.size, lift = m.lift }); score[2 + m.team]++; m.alive = 0; m.target = -1; m.until = Time.time + Random.Range(7f, 14f); m.speed = 0; men[i] = m;
             }
         }

@@ -21,7 +21,7 @@ namespace WayHome
         {
             new Key("Up", "앞으로 걷기", "<Keyboard>/w", null), new Key("Left", "왼쪽으로 걷기", "<Keyboard>/a", null), new Key("Down", "뒤로 걷기", "<Keyboard>/s", null), new Key("Right", "오른쪽으로 걷기", "<Keyboard>/d", null),
             new Key("Sprint", "달리기, 숨 참기", "<Keyboard>/leftShift", "L3"), new Key("Crouch", "누르는 동안 숙이기", "<Keyboard>/leftCtrl", "B"), new Key("Low", "앉기", "<Keyboard>/c", "B"), new Key("Prone", "엎드리기", "<Keyboard>/z", "R3"), new Key("Jump", "넘기, 장면 넘기기", "<Keyboard>/space", "LB"),
-            new Key("Reload", "재장전", "<Keyboard>/r", "X"), new Key("Swap", "바주카포 꺼내기", "<Keyboard>/q", "RB"), new Key("Call", "포격 부르기", "<Keyboard>/t", "◀"), new Key("Interact", "줍기, 열기, 타기", "<Keyboard>/e", "A"), new Key("Bandage", "붕대 감기", "<Keyboard>/h", "▼"), new Key("Light", "손전등", "<Keyboard>/f", "▲"), new Key("Phone", "휴대폰", "<Keyboard>/tab", "View"),
+            new Key("Reload", "재장전", "<Keyboard>/r", "X"), new Key("Swap", "바주카포 꺼내기", "<Keyboard>/q", "Y"), new Key("Grenade", "수류탄 던지기", "<Keyboard>/g", "RB"), new Key("Call", "포격 부르기", "<Keyboard>/t", "◀"), new Key("Interact", "줍기, 열기, 타기", "<Keyboard>/e", "A"), new Key("Bandage", "붕대 감기", "<Keyboard>/h", "▼"), new Key("Light", "손전등", "<Keyboard>/f", "▲"), new Key("Phone", "휴대폰", "<Keyboard>/tab", "View"),
         };
         /// <summary>지금 게임패드로 하고 있는가. 안내 글이 패드의 단추로 바뀐다.</summary>
         [NoAutoStaticsCleanup] public static bool Pad { get; private set; }
@@ -64,7 +64,7 @@ namespace WayHome
             string t = m.Groups[2].Value; if (Pad && Button(t) is { } b) t = b; else if (t == "W A S D") t = string.Join(" ", All.Take(4).Select(k => k.Tag)); else { var key = All.FirstOrDefault(k => Name(k.basic) == t); if (key == null) return m.Value; t = Pad && key.pad != null ? key.pad : key.Tag; } return m.Groups[1].Value + t + m.Groups[3].Value;
         }), "$1");
         /// 키보드와 마우스에만 있는 표시를 패드의 단추로
-        static string Button(string t) => t switch { "W A S D" => "L Stick", "마우스" or "Mouse" => "R Stick", "왼쪽 버튼" or "Left button" or "왼쪽" or "Left" => "RT", "오른쪽 버튼" or "Right button" or "오른쪽" or "Right" => "LT", "휠" or "Wheel" => "▶", "1" or "2" or "3" => "Y", "4" => "RB", "Esc" => "Menu", _ => null };
+        static string Button(string t) => t switch { "W A S D" => "L Stick", "마우스" or "Mouse" => "R Stick", "왼쪽 버튼" or "Left button" or "왼쪽" or "Left" => "RT", "오른쪽 버튼" or "Right button" or "오른쪽" or "Right" => "LT", "휠" or "Wheel" => "▶", "1" or "2" or "3" => "▶", "4" => "Y", "Esc" => "Menu", _ => null };
 
         /// <summary>메뉴가 새 키를 기다릴 때, 방금 누른 키의 자리. 없으면 null.</summary>
         public static string Pressed()
