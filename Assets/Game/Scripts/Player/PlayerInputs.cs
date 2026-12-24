@@ -13,13 +13,15 @@ namespace WayHome
 
         [System.NonSerialized] public Vector2 move, look;
         [System.NonSerialized] public bool fire, fireDown, aim, sprint, crouch, reload;
-        [System.NonSerialized] public bool crouchDown, proneDown, jumpDown, phoneDown, lightDown, interactDown, bandageDown, pauseDown, restartDown, helpDown, hudDown, reloadDown;
+        [System.NonSerialized] public bool crouchDown, proneDown, jumpDown, phoneDown, lightDown, interactDown, bandageDown, pauseDown, restartDown, helpDown, hudDown, reloadDown, swapDown, callDown;
+        /// <summary>게임패드로만: 다음 주무기, 조준경 배율. 물음에 고른 답 (0, 1, 없으면 -1)은 키보드와 함께 쓴다.</summary>
+        [System.NonSerialized] public bool nextDown, zoomDown; [System.NonSerialized] public int answer = -1;
         /// <summary>이야기 장면 넘기기: 누르고 있는 동안, 짧게 눌렀다 뗀 순간. 아무 키나 누른 순간.</summary>
         [System.NonSerialized] public bool skip, skipTap, anyDown; float skipSince;
 
         bool swallowFire;
         InputActionMap map;
-        InputAction aMove, aMouse, aStick, aFire, aAim, aSprint, aCrouch, aReload, aPhone, aLight, aInteract, aBandage, aPause, aRestart, aHelp, aHud, aLow, aProne, aJump, aSkip;
+        InputAction aMove, aMouse, aStick, aFire, aAim, aSprint, aCrouch, aReload, aPhone, aLight, aInteract, aBandage, aPause, aRestart, aHelp, aHud, aLow, aProne, aJump, aSkip, aSwap, aCall, aNext, aZoom;
 
         void Awake()
         {
@@ -33,38 +35,50 @@ namespace WayHome
             aFire = Button("Fire", "<Mouse>/leftButton", "<Gamepad>/rightTrigger");
             aAim = Button("Aim", "<Mouse>/rightButton", "<Gamepad>/leftTrigger");
             aSprint = Button("Sprint", "<Keyboard>/leftShift", "<Gamepad>/leftStickPress");
-            aCrouch = Button("Crouch", "<Keyboard>/leftCtrl", "<Gamepad>/buttonEast");
-            aLow = Button("Low", "<Keyboard>/c", "<Gamepad>/rightStickPress");
-            aProne = Button("Prone", "<Keyboard>/z", "<Gamepad>/dpad/up");
+            aCrouch = Button("Crouch", "<Keyboard>/leftCtrl", null);
+            aLow = Button("Low", "<Keyboard>/c", "<Gamepad>/buttonEast");
+            aProne = Button("Prone", "<Keyboard>/z", "<Gamepad>/rightStickPress");
             aJump = Button("Jump", "<Keyboard>/space", "<Gamepad>/leftShoulder");
-            aSkip = Button("Skip", "<Keyboard>/space", "<Gamepad>/buttonSouth"); aSkip.AddBinding("<Keyboard>/enter");
+            aSkip = Button("Skip", "<Keyboard>/space", "<Gamepad>/leftShoulder"); aSkip.AddBinding("<Keyboard>/enter");
             aReload = Button("Reload", "<Keyboard>/r", "<Gamepad>/buttonWest");
             aPhone = Button("Phone", "<Keyboard>/tab", "<Gamepad>/select");
             aLight = Button("Light", "<Keyboard>/f", "<Gamepad>/dpad/up");
             aInteract = Button("Interact", "<Keyboard>/e", "<Gamepad>/buttonSouth");
             aBandage = Button("Bandage", "<Keyboard>/h", "<Gamepad>/dpad/down");
             aPause = Button("Pause", "<Keyboard>/escape", "<Gamepad>/start");
-            aRestart = Button("Restart", "<Keyboard>/backspace", "<Gamepad>/buttonNorth");
-            aHelp = Button("Help", "<Keyboard>/f1", "<Gamepad>/dpad/left");
-            aHud = Button("Status", "<Keyboard>/f2", "<Gamepad>/dpad/right");
+            aRestart = Button("Restart", "<Keyboard>/backspace", null);
+            aHelp = Button("Help", "<Keyboard>/f1", null);
+            aHud = Button("Status", "<Keyboard>/f2", null);
+            aSwap = Button("Swap", "<Keyboard>/q", "<Gamepad>/rightShoulder"); aCall = Button("Call", "<Keyboard>/t", "<Gamepad>/dpad/left"); aNext = Button("Next", "<Gamepad>/buttonNorth", null); aZoom = Button("Zoom", "<Gamepad>/dpad/right", null); Rebind(); Keys.Changed += Rebind;
+        }
+
+        /// 스틱은 조금 밀면 천천히, 끝까지 밀면 빠르게 돈다
+        static Vector2 Curve(Vector2 s) => s * Mathf.Lerp(.45f, 1.15f, s.sqrMagnitude);
+
+        /// 설정에서 바꾼 키를 입힌다. 장면 넘기기는 '넘기' 키를 함께 쓴다
+        void Rebind()
+        {
+            foreach (var k in Keys.All) { int step = k.action switch { "Up" => 1, "Down" => 2, "Left" => 3, "Right" => 4, _ => 0 }; (step > 0 ? aMove : map.FindAction(k.action)).ApplyBindingOverride(step, k.now); if (k.action == "Jump") aSkip.ApplyBindingOverride(0, k.now); }
         }
 
         InputAction Button(string name, string key, string pad)
         {
             var a = map.AddAction(name, InputActionType.Button, key);
-            a.AddBinding(pad);
+            if (pad != null) a.AddBinding(pad);
             return a;
         }
 
         void OnEnable() => map.Enable();
         void OnDisable() => map.Disable();
-        void OnDestroy() => map.Dispose();
+        void OnDestroy() { Keys.Changed -= Rebind; map.Dispose(); }
 
         void Update()
         {
-            if (simulated) return;
+            if (simulated) return; Keys.Watch();
             move = Vector2.ClampMagnitude(aMove.ReadValue<Vector2>(), 1f);
-            look = aMouse.ReadValue<Vector2>() * mouseSensitivity + aStick.ReadValue<Vector2>() * (stickDegreesPerSecond * Time.deltaTime);
+            look = aMouse.ReadValue<Vector2>() * mouseSensitivity + Curve(aStick.ReadValue<Vector2>()) * (stickDegreesPerSecond * Time.deltaTime);
+            if (Options.Flip) look.y = -look.y; swapDown = aSwap.WasPressedThisFrame(); callDown = aCall.WasPressedThisFrame(); nextDown = aNext.WasPressedThisFrame(); zoomDown = aZoom.WasPressedThisFrame();
+            var board = Keyboard.current; var pad = Gamepad.current; answer = board != null && (board.digit1Key.wasPressedThisFrame || board.numpad1Key.wasPressedThisFrame) || pad != null && pad.dpad.left.wasPressedThisFrame ? 0 : board != null && (board.digit2Key.wasPressedThisFrame || board.numpad2Key.wasPressedThisFrame) || pad != null && pad.dpad.right.wasPressedThisFrame ? 1 : -1;
             fire = aFire.IsPressed(); fireDown = aFire.WasPressedThisFrame();
             if (swallowFire) { swallowFire = fire; fire = fireDown = false; }
             aim = aAim.IsPressed(); sprint = aSprint.IsPressed(); crouch = aCrouch.IsPressed(); reload = aReload.IsPressed();

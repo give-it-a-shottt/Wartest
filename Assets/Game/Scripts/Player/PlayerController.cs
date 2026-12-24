@@ -55,7 +55,7 @@ namespace WayHome
         public void Teleport(Vector3 position, float newYaw) { Teleport(position); yaw = newYaw; pitch = 0f; ApplyLook(); }
 
         /// <summary>폭발의 흔들림. 1이면 바로 옆에서 터진 정도다.</summary>
-        public void Shake(float strength) => shake = Mathf.Max(shake, strength);
+        public void Shake(float strength) => shake = Mathf.Max(shake, strength * Options.Shake);
 
         public void Teleport(Vector3 position)
         {

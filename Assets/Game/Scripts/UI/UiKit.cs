@@ -39,12 +39,15 @@ namespace WayHome
 
         public static Text Label(Transform parent, string name, Vector2 anchor, Vector2 position, Vector2 size, int fontSize, TextAnchor align, Color color)
         {
-            var text = Rect(parent, name, anchor, position, size).gameObject.AddComponent<Text>();
+            var text = Rect(parent, name, anchor, position, size).gameObject.AddComponent<Words>();
             text.font = Font; text.fontSize = fontSize; text.alignment = align; text.color = color;
             text.horizontalOverflow = HorizontalWrapMode.Wrap; text.verticalOverflow = VerticalWrapMode.Overflow;
             text.raycastTarget = false;
             return text;
         }
+
+        /// <summary>설정의 자막 크기를 따르게 한다.</summary>
+        public static Text Subtitle(Text text) { (text as Words)?.Subtitle(); return text; }
 
         public static Text Shadowed(Text text)
         {

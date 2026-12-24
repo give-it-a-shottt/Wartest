@@ -61,8 +61,9 @@ namespace WayHome.War
             if (key != null && rig.CanAct && !rig.inputs.simulated && !Locked)
             {
                 for (int i = 0; i < 3; i++) if (key[(Key)((int)Key.Digit1 + i)].wasPressedThisFrame && i != Current) { if (i == Main || Supply.Near(rig.transform.position)) Pick(i); else Hud.Say("주무기는 보급 상자 곁에서 바꿀 수 있다."); }
-                if (key.digit4Key.wasPressedThisFrame && Current != Bazooka) Pick(Bazooka); else if (key.qKey.wasPressedThisFrame) Pick(Current == Bazooka ? Main : Bazooka);
+                if (key.digit4Key.wasPressedThisFrame && Current != Bazooka) Pick(Bazooka); else if (rig.inputs.swapDown) Pick(Current == Bazooka ? Main : Bazooka);
             }
+            if (rig.CanAct && !rig.inputs.simulated && !Locked && rig.inputs.nextDown) { if (Current == Bazooka) Pick(Main); else if (Supply.Near(rig.transform.position)) Pick((Current + 1) % 3); else Hud.Say("주무기는 보급 상자 곁에서 바꿀 수 있다."); }
             Scoped = Current == Sniper && rig.weapon.Aim01 > PlayerController.ScopeAt && rig.CanAct; Steady(Time.deltaTime);
         }
 
@@ -70,6 +71,7 @@ namespace WayHome.War
         void Steady(float dt)
         {
             var c = rig.controller; if (dt <= 0f) return; bool hold = Scoped && gasp <= 0f && rig.inputs.sprint; if (hold && !Holding) SoundBank.Play2D(SoundId.Heart, .35f); Holding = hold;
+            if (Scoped && rig.inputs.zoomDown && !rig.inputs.simulated) { zoom = (zoom + 1) % zooms.Length; SoundBank.Play2D(SoundId.PhoneTap, .25f); }
             if (Scoped && Mouse.current != null && !rig.inputs.simulated) { float w = Mouse.current.scroll.ReadValue().y; if (Mathf.Abs(w) > .01f) { zoom = Mathf.Clamp(zoom + (w > 0 ? 1 : -1), 0, zooms.Length - 1); SoundBank.Play2D(SoundId.PhoneTap, .25f); } } if (Current == Sniper) c.aimFov = roles[Sniper].fov = zooms[zoom];
             Breath = Mathf.Clamp01(Breath + (hold ? -dt / 5f : dt / 4f)); if (hold && Breath <= 0f) gasp = 2.2f; gasp -= dt; drift += dt;
             float wide = !Scoped ? 0f : (c.IsProne ? .035f : c.IsCrouching ? .10f : .19f) * (c.IsMoving ? 3f : 1f) * (hold ? .06f : gasp > 0f ? 1.7f : 1f); Vector2 want = new Vector2(Mathf.Sin(drift * .83f) + .45f * Mathf.Sin(drift * 2.1f + 1f), Mathf.Sin(drift * 1.27f + 2f) * .8f + .35f * Mathf.Sin(drift * 2.9f)) * wide;

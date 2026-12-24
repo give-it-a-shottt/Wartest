@@ -31,7 +31,7 @@ namespace WayHome.War
         {
             if (!Can) return; riding = true; thrown = false; since = Time.time; rig.Held = true; tank.idle = false; tank.manual = true; yaw = tank.transform.eulerAngles.y; pitch = 6f; aim = tank.transform.position + tank.transform.forward * 80f; look01 = 0f; hidden.Clear(); door.enabled = false;
             foreach (var v in rig.GetComponentsInChildren<WeaponView>(true)) foreach (var r in v.GetComponentsInChildren<Renderer>(true)) if (!r.forceRenderingOff) { r.forceRenderingOff = true; hidden.Add(r); }
-            Build(); canvas.enabled = true; Hud.Vehicle(true); SoundBank.Play2D(SoundId.MagazineIn, .8f); Hud.Hint("[W][A][S][D] 몰기   [왼쪽] 대포   [Space] 기관총   [오른쪽] 조준경   [E] 내리기", 22f); Entered?.Invoke();
+            Build(); canvas.enabled = true; Hud.Vehicle(true); SoundBank.Play2D(SoundId.MagazineIn, .8f); Hud.Hint("[W A S D] 몰기   [왼쪽] 대포   [Space] 기관총   [오른쪽] 조준경   [E] 내리기", 22f); Entered?.Invoke();
         }
         /// <summary>내린다. 전차 옆의 빈 자리에 선다</summary>
         public void Leave()

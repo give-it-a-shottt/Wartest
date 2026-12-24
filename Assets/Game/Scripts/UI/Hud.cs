@@ -13,8 +13,8 @@ namespace WayHome
         static readonly Vector2 Mid = new Vector2(.5f, .5f);
         static readonly Color Paper = new Color(.93f, .91f, .85f), Amber = new Color(.96f, .70f, .30f);
         public const string Controls =
-            "이동 WASD   달리기 Shift   앉기 Ctrl\n사격 왼쪽 버튼   조준 오른쪽 버튼\n재장전 R 짧게   탄창 확인 R 길게\n" +
-            "휴대폰 Tab   손전등 F\n줍기 E   붕대 H\n일시정지 Esc   도움말 F1   화면 정보 F2";
+            "[W A S D] 걷기   [Shift] 달리기   [C] 앉기   [Z] 엎드리기\n[Space] 넘기   [왼쪽 버튼] 쏘기   [오른쪽 버튼] 겨누기\n[R] 재장전   [R] 길게 눌러 탄창 확인\n" +
+            "[1] [2] [3] 주무기   [Q] 바주카포   [T] 포격 부르기\n[휠] 조준경 배율   [Shift] 숨 참기\n[E] 줍기 · 타기   [H] 붕대   [F] 손전등   [Tab] 휴대폰\n[Esc] 일시정지   [F1] 도움말   [F2] 화면 정보";
 
         RectTransform[] cross;
         Image hitMark, vignette, black, barBack, bar;
@@ -26,7 +26,7 @@ namespace WayHome
         bool helpOpen, curtain;
 
         /// <summary>한 문장을 읽는 데 주는 시간(초)</summary>
-        public static float ReadingTime(string text) => 2f + text.Length * .06f;
+        public static float ReadingTime(string text) => 2f + Lang.T(text).Length * (Lang.English ? .042f : .06f);
 
         public static void Say(string text)
         {
@@ -116,7 +116,7 @@ namespace WayHome
             prompt = UiKit.Shadowed(UiKit.Label(t, "상호작용", Mid, new Vector2(0, -90), new Vector2(700, 40), 26, TextAnchor.MiddleCenter, Paper));
             barBack = UiKit.Box(t, "진행 바탕", Mid, new Vector2(0, -130), new Vector2(260, 6), new Color(0, 0, 0, .5f));
             bar = UiKit.Box(barBack.transform, "진행", new Vector2(0, .5f), Vector2.zero, new Vector2(0, 6), Paper);
-            speech = UiKit.Shadowed(UiKit.Label(t, "말", new Vector2(.5f, 0), new Vector2(0, 130), new Vector2(1300, 90), 32, TextAnchor.LowerCenter, Paper));
+            speech = UiKit.Subtitle(UiKit.Shadowed(UiKit.Label(t, "말", new Vector2(.5f, 0), new Vector2(0, 130), new Vector2(1300, 90), 32, TextAnchor.LowerCenter, Paper)));
             notice = UiKit.Shadowed(UiKit.Label(t, "알림", Vector2.one, new Vector2(-50, -294), new Vector2(620, 80), 24, TextAnchor.UpperRight, Paper));
             hint = UiKit.Shadowed(UiKit.Label(t, "조작 안내", new Vector2(.5f, 0), new Vector2(0, 74), new Vector2(1300, 40), 26, TextAnchor.LowerCenter, Paper));
             hint.supportRichText = true;
@@ -130,7 +130,7 @@ namespace WayHome
             objective = UiKit.Shadowed(UiKit.Label(goal, "내용", new Vector2(0, 1), new Vector2(0, -30), new Vector2(900, 40), 29, TextAnchor.UpperLeft, Paper));
             saved = UiKit.Shadowed(UiKit.Label(goal, "저장", new Vector2(0, 1), new Vector2(0, -88), new Vector2(400, 30), 21, TextAnchor.UpperLeft, new Color(Paper.r, Paper.g, Paper.b, .75f)));
             saved.text = "저장했다";
-            help = UiKit.Shadowed(UiKit.Label(t, "도움말", new Vector2(0, 1), new Vector2(54, -186), new Vector2(800, 260), 23, TextAnchor.UpperLeft, Paper));
+            help = UiKit.Shadowed(UiKit.Label(t, "도움말", new Vector2(0, 1), new Vector2(54, -186), new Vector2(1200, 260), 23, TextAnchor.UpperLeft, Paper));
             help.text = Controls;
 
             plates = new[] { new Plate(objective, .62f, 30f), new Plate(saved, .5f), new Plate(speech), new Plate(notice), new Plate(hint), new Plate(help, .72f), new Plate(prompt, .5f) };

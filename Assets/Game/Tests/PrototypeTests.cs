@@ -154,6 +154,25 @@ namespace WayHome.Tests
             Assert.AreEqual(0f, hud.DotVisible, .01f);     // 쏠 수 없을 때는 숨긴다
         }
 
+        [Test]
+        public void 영어로_바꾸면_글이_조각마다_옮겨지고_바꾼_키가_안내에_보인다()
+        {
+            int was = Lang.Now;
+            try
+            {
+                Lang.Show(0); Assert.AreEqual("새 게임", Lang.T("새 게임"));
+                Lang.Show(1);
+                Assert.AreEqual("New game", Lang.T("새 게임"));
+                Assert.AreEqual("Haram: Ten o'clock, 40 meters! In the trench!", Lang.T("이하람: 열 시 방향, 40미터! 교통호 안이다!"));   // 말하는 사람, 끼운 말
+                Assert.AreEqual("Magazine about half full. About 3 spare magazines.", Lang.T("탄창이 절반쯤 남았다. 여분은 3탄창쯤 된다."));
+                Assert.AreEqual("<color=#EDB861>[C]</color> Crouch   <color=#EDB861>[Space]</color> Vault", Lang.T("<color=#EDB861>[C]</color> 앉기   <color=#EDB861>[Space]</color> 넘기"));
+                Assert.AreEqual("[Z] [C] (Tab) [G] [1]", Keys.Swap("[Z] [C] (Tab) [G] [1]"));
+                Assert.IsFalse(Keys.Allowed("<Keyboard>/escape")); Assert.IsTrue(Keys.Allowed("<Keyboard>/g"));
+                foreach (var line in Resources.Load<TextAsset>("Text/en").text.Split('\n')) if (line != "") Assert.AreEqual(2, line.Split('\t').Length, line);
+            }
+            finally { Lang.Show(was); }
+        }
+
         [UnityTest]
         public IEnumerator 휴대폰을_들면_쏠_수_없고_배터리가_기획대로_준다()
         {
@@ -547,6 +566,37 @@ namespace WayHome.Tests
                 InputSystem.RemoveDevice(keyboard); InputSystem.RemoveDevice(mouse);
                 settings.backgroundBehavior = background; settings.editorInputBehaviorInPlayMode = editor;
             }
+        }
+
+        [UnityTest]
+        public IEnumerator 게임패드로도_움직이고_안내가_패드의_단추로_바뀐다()
+        {
+            var settings = InputSystem.settings;
+            var background = settings.backgroundBehavior; var editor = settings.editorInputBehaviorInPlayMode;
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            var pad = InputSystem.AddDevice<Gamepad>(); int was = Lang.Now;
+            try
+            {
+                Lang.Show(0); rig.inputs.simulated = false; InputSystem.QueueStateEvent(pad, new GamepadState()); yield return null; yield return null;   // 메뉴를 닫은 클릭을 무시하는 규칙이 풀리게 손을 뗀 상태부터
+                InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = new Vector2(0, 1), rightStick = new Vector2(1, 0), rightTrigger = 1f, leftTrigger = 1f }.WithButton(GamepadButton.LeftStick).WithButton(GamepadButton.DpadLeft));
+                bool moved = false, turned = false, held = false, called = false; string seen = "";
+                for (int i = 0; i < 4; i++)
+                {
+                    yield return null;
+                    var n = rig.inputs;
+                    moved |= n.move.y > .9f; turned |= n.look.x > 0f; held |= n.sprint && n.fire && n.aim; called |= n.callDown && n.answer == 0; seen = $"달리기 {n.sprint} 쏘기 {n.fire} 겨누기 {n.aim}";
+                }
+                Assert.IsTrue(moved, "왼쪽 막대로 움직이지 않음"); Assert.IsTrue(turned, "오른쪽 막대로 돌지 않음"); Assert.IsTrue(held, "방아쇠와 달리기가 인식되지 않음: " + seen); Assert.IsTrue(called, "왼쪽 화살표가 인식되지 않음");
+                Assert.IsTrue(Keys.Pad); Assert.AreEqual("[A] 줍기   [RT] 쏘기   [Y] 주무기   [L Stick] 걷기", Lang.T("[E] 줍기   [왼쪽 버튼] 쏘기   [1] [2] [3] 주무기   [W A S D] 걷기"));
+                Lang.Show(1); Assert.AreEqual("[RT] Fire", Lang.T("[왼쪽 버튼] 쏘기"));
+            }
+            finally
+            {
+                rig.inputs.simulated = true; Lang.Show(was); InputSystem.RemoveDevice(pad); Keys.Hold(false);
+                settings.backgroundBehavior = background; settings.editorInputBehaviorInPlayMode = editor;
+            }
+            Assert.AreEqual("[E] 줍기", Lang.T("[E] 줍기"));
         }
 
         [UnityTest]

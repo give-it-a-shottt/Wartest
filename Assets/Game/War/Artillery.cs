@@ -43,7 +43,7 @@ namespace WayHome.War
                 nextSalvo = now + Random.Range(24f, 38f); if (front) { Vector2 off = Random.insideUnitCircle.normalized * Random.Range(5f, 10f); Vector3 mid = me + new Vector3(off.x, 0, off.y); int n = Random.Range(3, 6); for (int i = 0; i < n; i++) { Vector2 s = Random.insideUnitCircle * 15f; Vector3 p = mid + (i == 0 ? Vector3.zero : new Vector3(s.x, 0, s.y)); if (Vector3.Distance(p, me) < 4f) p = me + (p - me + Vector3.forward * .1f).normalized * 4.5f; Send(1, p, Random.Range(.8f, 1.1f), -1, i * Random.Range(.35f, .6f)); } }
             }
             if (Marked.HasValue && now > markUntil) Marked = null;
-            var key = UnityEngine.InputSystem.Keyboard.current; if (key != null && !rig.inputs.simulated && rig.CanAct && key.tKey.wasPressedThisFrame) Call();
+            if (!rig.inputs.simulated && rig.CanAct && rig.inputs.callDown) Call();
         }
 
         /// <summary>겨눈 곳에 포격을 부른다.</summary>

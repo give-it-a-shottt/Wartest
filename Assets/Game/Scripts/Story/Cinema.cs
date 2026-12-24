@@ -44,7 +44,7 @@ namespace WayHome
             I = this; var c = gameObject.AddComponent<Canvas>(); canvas = c; c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 40; var s = gameObject.AddComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1920, 1080); s.matchWidthOrHeight = 1f; Transform t = transform;
             black = UiKit.Fill(t, "암전", Color.clear);
             top = Bar(t, "위 띠", 1f); bottom = Bar(t, "아래 띠", 0f);
-            line = UiKit.Shadowed(UiKit.Label(t, "대사", new Vector2(.5f, 0), new Vector2(0, 46), new Vector2(1500, 90), 34, TextAnchor.LowerCenter, Paper)); line.supportRichText = true;
+            line = UiKit.Shadowed(UiKit.Label(t, "대사", new Vector2(.5f, 0), new Vector2(0, 46), new Vector2(1500, 90), 34, TextAnchor.LowerCenter, Paper)); line.supportRichText = true; UiKit.Subtitle(line);
             var box = UiKit.Rect(t, "이름표", new Vector2(0, 0), new Vector2(150, 190), new Vector2(700, 110)); cardGroup = box.gameObject.AddComponent<CanvasGroup>(); UiKit.Box(box, "줄", new Vector2(0, .5f), new Vector2(-22, 0), new Vector2(4, 84), Amber);
             card = UiKit.Shadowed(UiKit.Label(box, "이름", new Vector2(0, 1), new Vector2(0, -6), new Vector2(700, 56), 46, TextAnchor.MiddleLeft, Paper)); cardRole = UiKit.Shadowed(UiKit.Label(box, "하는 일", new Vector2(0, 1), new Vector2(0, -66), new Vector2(1180, 84), 27, TextAnchor.UpperLeft, new Color(Paper.r, Paper.g, Paper.b, .8f)));
             stamp = UiKit.Shadowed(UiKit.Label(t, "때와 곳", new Vector2(.5f, .5f), Vector2.zero, new Vector2(1500, 320), 38, TextAnchor.MiddleCenter, Paper)); stamp.supportRichText = true; stamp.lineSpacing = 1.35f;

@@ -18,9 +18,9 @@ namespace WayHome.War
             born = Time.time; rig.Held = true; Hud.Hide(true); FindAnyObjectByType<BattleHud>().gameObject.SetActive(false); foreach (var v in rig.GetComponentsInChildren<WeaponView>(true)) foreach (var r in v.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = true;
             rig.controller.Teleport(Field.I.On(Stand.x, Stand.y - 7f, .05f), 0f); mission.battle.tankTruce = 1e9f; mission.Mates.Show(false); mission.story.sky.Dark(1.5f, .42f); mission.story.hero.Put(Field.I.On(Stand.x, Stand.y), 14f); mission.story.hero.figure.bow = 3f;
             var c = gameObject.AddComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 50; var s = gameObject.AddComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1920, 1080); s.matchWidthOrHeight = 1f;
-            var left = new Vector2(0, 1); name1 = UiKit.Shadowed(UiKit.Label(transform, "이름", left, new Vector2(166, -150), new Vector2(900, 190), 148, TextAnchor.MiddleLeft, Paper)); name1.text = "귀가"; name2 = UiKit.Shadowed(UiKit.Label(transform, "영어 이름", left, new Vector2(176, -330), new Vector2(900, 40), 30, TextAnchor.MiddleLeft, Amber)); name2.text = "T H E   W A Y   H O M E";
+            var left = new Vector2(0, 1); name1 = UiKit.Shadowed(UiKit.Label(transform, "이름", left, new Vector2(166, -150), new Vector2(1500, 190), 148, TextAnchor.MiddleLeft, Paper)); name1.text = "귀가"; name2 = UiKit.Shadowed(UiKit.Label(transform, "영어 이름", left, new Vector2(176, -330), new Vector2(900, 40), 30, TextAnchor.MiddleLeft, Amber)); name2.text = "T H E   W A Y   H O M E";
             foot = UiKit.Shadowed(UiKit.Label(transform, "아래 글", new Vector2(1, 0), new Vector2(-60, 40), new Vector2(900, 30), 20, TextAnchor.MiddleRight, new Color(Paper.r, Paper.g, Paper.b, .45f))); foot.text = "이 이야기의 인물, 부대, 사건은 모두 지어낸 것입니다.      시험판";
-            menu = Menu.Open(transform, new Vector2(0, .5f), new Vector2(176, -210), TextAnchor.MiddleLeft, 40); menu.Set("", Main());
+            menu = Menu.Open(transform, new Vector2(0, .5f), new Vector2(176, -210), TextAnchor.MiddleLeft, 40); menu.lift = 250f; menu.Set("", Main());
         }
 
         List<Menu.Item> Main()
@@ -37,13 +37,13 @@ namespace WayHome.War
         List<Menu.Item> Skirmish()
         {
             var best = new Menu.Item("", null) { dim = true }; best.text = () => { int n = Flow.Chosen(new Flow.Fight { role = job, night = dark }.Key); return n > 0 ? $"<size=28>최고 기록   {n:N0}점</size>" : "<size=28>아직 기록이 없다</size>"; };
-            return new List<Menu.Item> { new("싸움터로 간다", () => Flow.Skirmish(job, dark)), new(() => $"맡을 일      ‹  {Flow.Jobs[job]}  ›", d => job = (job + d + 5) % 5), new(() => $"때          ‹  {(dark ? "달밤" : "아침")}  ›", _ => dark = !dark), new(() => $"난이도      ‹  {Flow.Levels[Flow.Data.level]}  ›", d => { Flow.Data.level = (Flow.Data.level + d + 3) % 3; Flow.Write(); }), best, new("뒤로", () => menu.Back()) };
+            return new List<Menu.Item> { new("싸움터로 간다", () => Flow.Skirmish(job, dark)), new("맡을 일", () => $"‹  {Flow.Jobs[job]}  ›", d => job = (job + d + 5) % 5), new("때", () => $"‹  {(dark ? "달밤" : "아침")}  ›", _ => dark = !dark), new("난이도", () => $"‹  {Flow.Levels[Flow.Data.level]}  ›", d => { Flow.Data.level = (Flow.Data.level + d + 3) % 3; Flow.Write(); }), best, new("뒤로", () => menu.Back()) };
         }
 
         void Update()
         {
             if (!rig.inputs.simulated && Cursor.lockState != CursorLockMode.None) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) menu.Back(); float t = Time.time - born;
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) menu.Back(); float t = Time.time - born; name1.enabled = name2.enabled = !menu.Raised; if (name1.fontSize != (Lang.English ? 118 : 148)) { name1.fontSize = Lang.English ? 118 : 148; name2.text = Lang.English ? "귀 가" : "T H E   W A Y   H O M E"; }
             if (t > nextFlare) { nextFlare = t + Random.Range(11f, 19f); Flare.Launch(Field.I.On(Random.Range(-90f, 80f), Random.Range(-40f, 40f))); }
         }
 

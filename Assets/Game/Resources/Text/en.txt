@@ -1,0 +1,885 @@
+비었다	empty
+몇 발 안 남았다	only a few rounds left
+얼마 없다	running low
+절반쯤 남았다	about half full
+꽤 남았다	mostly full
+가득 찼다	full
+여분은 없다	No spares
+여분은 한 줌뿐이다	Only a handful to spare
+여분은 한 탄창이 안 된다	Less than one spare magazine
+여분은 {0}탄창쯤 된다	About {0} spare magazines
+탄창이 {0}. {1}.	Magazine {0}. {1}.
+미션 {0}	Mission {0}
+첫날 저녁	Day 1, evening
+동원훈련장	Reserve Training Camp
+둘째 날 아침	Day 2, morning
+들판	The Fields
+둘째 날 밤	Day 2, night
+고갯마루	The Pass
+셋째 날 낮	Day 3, noon
+신도시	New Town
+넷째 날 새벽	Day 4, before dawn
+한강 다리	The Han River Bridge
+넷째 날 아침	Day 4, morning
+우리 동네	My Neighborhood
+쉬움	Easy
+보통	Normal
+어려움	Hard
+소총	Rifle
+저격	Sniper
+기관총	Machine gun
+바주카포	Bazooka
+전차	Tank
+자유 전투	Free Battle
+달밤	Moonlit night
+아침	Morning
+겨누고 쏘면 멀리서도 맞는다. 달리면서 쏘면 거의 맞지 않는다.	Aim before you fire and you will hit at long range. Firing on the run almost never hits.
+포탄 소리가 커지면 [Z]로 엎드린다. 엎드리면 파편을 거의 맞지 않는다.	When the whistle of a shell grows louder, drop flat with [Z]. Shrapnel rarely hits you when prone.
+전차는 옆과 뒤가 약하다. 앞에서는 두 발이 필요하다.	Tanks are weak at the sides and rear. From the front it takes two rockets.
+낮은 담과 모래주머니는 [Space]로 넘는다.	Vault low walls and sandbags with [Space].
+저격총은 [Shift]를 눌러 숨을 참으면 흔들리지 않는다.	Hold [Shift] to hold your breath and steady the sniper rifle.
+분대원이 외치는 방향은 내가 보는 쪽이 열두 시다.	When the squad calls a direction, twelve o'clock is the way you are facing.
+귀가	The Way Home
+거점을 차례로 빼앗아 마을까지 간다	Take the points one by one, all the way to the village
+집까지 {0} km	{0} km to home
+이 싸움을 처음부터	Restart this battle
+계속하기	Continue
+마지막 저장 지점부터	From the last checkpoint
+이 미션을 처음부터	Restart this mission
+설정	Settings
+조작 방법	Controls
+뒤로	Back
+제목 화면으로	Main menu
+게임 끝내기	Quit game
+다음으로	Next
+다시 하기	Try again
+일시정지	Paused
+신호 약함	Weak signal
+배터리가 없다.	The battery is dead.
+나 → {0}	Me → {0}
+붕대 감기를 멈췄다.	Stopped bandaging.
+붕대가 없다.	No bandages left.
+다친 곳이 없다.	I'm not hurt.
+길게 눌러 건너뛰기	Hold to skip
+신호 좋음	Good signal
+신호 한 칸	One bar
+신호 없음	No signal
+집까지 41km	41 km to home
+[W A S D] 움직이기	[W A S D] Move
+[마우스] 둘러보기	[Mouse] Look around
+세진	Sejin
+형, 저 먼저 내려가 있을게요.	Hyunwoo, I'll head down first.
+총 챙겨서 오세요. 늦으면 또 한 소리 들어요.	Grab your rifle and come. Be late and they'll chew us out again.
+다들 사격장으로 내려갔다. 당번은 문단속하고 마지막에 간다.	Everyone has gone down to the range. Whoever is on duty locks up and leaves last.
+엄마	Mom
+훈련 잘 받고 있니. 밥은 먹었고?	Is training going all right? Have you eaten?
+휴대폰을 확인한다	Check the phone
+[Tab] 휴대폰 넣기	[Tab] Put the phone away
+[Tab] 휴대폰 보기	[Tab] Look at the phone
+답장은 사격 끝나고 하자. 휴대폰은 두고 가라지만, 그냥 챙긴다.	I'll answer after the range. We're supposed to leave our phones behind. I'm taking mine.
+침대 위의 총을 챙긴다	Take the rifle from the bed
+나보다 나이가 많은 총이다. 탄약은 사격장에서 준다.	This rifle is older than I am. They hand out ammo at the range.
+사격장으로 간다	Go to the firing range
+사격장에서 탄약을 챙긴다	Get ammo at the firing range
+긴급재난문자	Emergency alert
+[공습경보] 실제 상황입니다. 가까운 지하나 건물 안으로 즉시 대피하십시오.	[AIR RAID WARNING] This is not a drill. Take shelter underground or inside a building immediately.
+전부 한꺼번에 울린다.	Every phone goes off at once.
+천둥인가. 하늘은 맑은데.	Thunder? The sky is clear.
+천둥이 아니다.	That isn't thunder.
+형 어디예요? 다들 뒷산 집결지로 뛰고 있어요. 탄약은 사격장에 그대로 있어요. 빨리요.	Where are you? Everyone's running for the rally point on the hill. The ammo's still at the range. Hurry.
+총소리가 나야 할 시간인데 조용하다.	There should be gunfire by now. It's quiet.
+총을 장전한다	Load the rifle
+[R] 짧게 눌러 재장전	[R] Tap to reload
+영점도 모르는 총이다. 세 발만 맞혀 보자.	I don't even know if the sights are true. Three rounds, just to see.
+표적을 맞힌다	Hit the targets
+탄약 상자에서 다시 채울 수 있다	You can refill at the ammo box
+[오른쪽 버튼] 겨누기	[Right button] Aim
+[왼쪽 버튼] 쏘기	[Left button] Fire
+맞는다. 됐다.	It shoots straight. Good.
+무전기	Radio
+…정문이 뚫렸다. 전 인원 뒷산 집결지로 이동하라.	…main gate is breached. All personnel, move to the rally point on the hill.
+반복한다. 뒷산—	I say again. The hill—
+서쪽 벽이 무너졌다.	The west wall is down.
+뒷산 집결지로 간다	Get to the rally point on the hill
+오른쪽은 막사, 왼쪽은 무너진 담. 어느 쪽이든 조용히 가야 한다.	Barracks on the right, broken wall on the left. Either way, I have to be quiet.
+[Ctrl] 숙이기	[Ctrl] Crouch
+숙이면 발소리가 줄고 덜 들킨다	Crouching softens your steps and makes you harder to spot
+지은	Jieun
+오빠 뉴스 봤어?? 전화가 안 돼. 이거 보면 답장해.	Did you see the news?? Calls won't go through. Answer when you see this.
+정문을 지났다. 총소리가 멀어진다.	I'm past the main gate. The gunfire is fading.
+집결지에는 아무도 없다.	There's no one at the rally point.
+여기까지는 신호가 한 칸 잡힌다.	One bar of signal, up here.
+엄마에게 답장한다	Answer Mom
+밥 먹었어. 걱정 마. 집으로 갈게.	I ate. Don't worry. I'm coming home.
+가지 않는다.	It won't send.
+배터리가 다 됐다. 답장도 할 수 없다.	The battery is dead. I can't even answer.
+…걸어가면 된다. 41킬로미터.	…I can walk. Forty-one kilometers.
+쓰는 중	Typing
+보내는 중…	Sending…
+전송 안 됨	Not sent
+총 챙기기	Take the rifle
+집까지 41 km	41 km to home
+예비군 4년 차. 2박 3일 동원훈련.	Fourth year in the reserves. Three days of training.
+모레 다섯 시면 집에 가는 버스를 탄다.	The day after tomorrow, at five, I get on the bus home.
+예비군	Reservist
+저녁 또 카레래.	Curry for dinner. Again.
+이틀만 참아. 이틀.	Two more days. Just two.
+지은(문자)	Jieun (text)
+오빠 언제 와? 치킨 사 오기로 한 거 안 잊었지?	When are you coming home? You didn't forget the fried chicken, right?
+현우(문자)	Hyunwoo (text)
+모레 저녁. 한 마리면 되지?	Day after tomorrow, evening. One box enough?
+두 마리.	Two boxes.
+뭘 보고 웃어요? 여자 친구?	What are you smiling at? Girlfriend?
+현우	Hyunwoo
+동생. 치킨 사 오래. 두 마리나.	My sister. She wants fried chicken. Two boxes.
+좋겠다. 나는 기다리는 사람도 없는데.	Must be nice. Nobody's waiting up for me.
+그럼 너도 와. 한 마리는 네 거다.	Then come along. One of the boxes is yours.
+진짜죠? 나 진짜 가요.	Really? I'm coming. I mean it.
+세진은 없었다. 발자국만 산 너머로 이어져 있었다.	Sejin was gone. Only footprints, leading over the hill.
+치킨을 사 가기로 했다. 두 마리.	I promised to bring fried chicken. Two boxes.
+걸어서 하루 반. 평소라면 그렇다.	A day and a half on foot. On an ordinary day.
+이동 WASD	Move  WASD
+달리기 Shift	Run  Shift
+앉기 Ctrl	Crouch  Ctrl
+사격 왼쪽 버튼	Fire  Left button
+조준 오른쪽 버튼	Aim  Right button
+재장전 R 짧게	Reload  tap R
+탄창 확인 R 길게	Check magazine  hold R
+휴대폰 Tab	Phone  Tab
+손전등 F	Flashlight  F
+줍기 E	Pick up  E
+붕대 H	Bandage  H
+일시정지 Esc	Pause  Esc
+도움말 F1	Help  F1
+화면 정보 F2	Screen info  F2
+목표	OBJECTIVE
+저장했다	Saved
+휴대폰이 울린다 (Tab)	The phone is buzzing (Tab)
+미션 1	Mission 1
+끝	Complete
+걸린 시간	Time
+{0}분 {1}초	{0} min {1} s
+지나친 적	Enemies avoided
+{0}명	{0}
+남은 탄약	Ammo left
+{0}발	{0} rounds
+배터리	Battery
+명중률	Accuracy
+"훈련 끝나면 전화해."	"Call me when training's over."
+난이도	Difficulty
+소리	Sound
+음악	Music
+마우스 감도	Mouse sensitivity
+시야각	Field of view
+그림 품질	Graphics
+화면	Display
+전체 화면	Full screen
+창	Window
+가볍게	Light
+선명하게	Sharp
+불빛	Flashlight
+왼쪽 버튼	Left button
+지도 보기	View map
+새 메시지 {0}	{0} new messages
+메시지 보기	View messages
+받은 메시지가 없다.	No messages.
+체력	HP
+붕대 {0}	Bandages {0}
+재장전 중	Reloading
+재장전	Reload
+탄약 없음	No ammo
+마지막 탄창	Last mag
+예비 탄창 없음	No spare mags
+예비 탄창 {0}	Spare mags {0}
+탄약 상자 열기	Open the ammo box
+지금은 충분하다. 다른 사람 몫은 남겨 두자.	I have enough for now. Better leave some for the others.
+탄약을 채웠다.	Ammo refilled.
+탄약 줍기	Pick up ammo
+더 들 수 없다.	I can't carry any more.
+탄약을 조금 주웠다.	Picked up a little ammo.
+붕대 챙기기	Take bandages
+붕대를 챙겼다.	Took some bandages.
+방전된 보조 배터리	Dead power bank
+휴대폰 충전하기	Charge the phone
+더는 남아 있지 않다.	There's nothing left in it.
+휴대폰을 조금 충전했다.	Charged the phone a little.
+더 부를 포격이 없다. 고비를 넘거나 전차를 잡으면 하나씩 늘어난다.	No fire missions left. You earn one by winning a stand or stopping a tank.
+포병이 다시 겨누는 중이다.	The guns are still being re-laid.
+땅을 겨누고 불러야 한다.	Aim at the ground to call it in.
+너무 가깝다. 더 먼 곳을 겨눠야 한다.	Too close. Aim farther away.
+포병, 여기 표적! 쏘는 곳에 쏴 줘요!	Artillery, target here! Hit where I'm shooting!
+포병	Artillery
+확인. 여섯 발 간다. 머리 숙여.	Copy. Six rounds on the way. Keep your heads down.
+박도윤 하사	Sgt. Park
+포탄! 엎드려!	Incoming! Get down!
+문태식	Taesik
+로켓이다! 피해!	Rocket! Move!
+아군	Friendly
+적	Enemy
+{0}를 멈췄다. 포격 요청이 하나 늘었다	{0} stopped. One more fire mission available
+명중! 한 발 더 쏘면 멈춘다	Hit! One more will stop it
+곁의 분대가 힘을 얻어 앞으로 나아간다	The squads beside you take heart and push forward
+하람에게	To Haram
+건우	Gunwoo
+숨을 참는 중	Holding breath
+{0}배	{0}x
+[휠]	[Wheel]
+숨 참기 [Shift]	Hold breath [Shift]
+한 발 더	One more
+저격수	Sniper
+적 전차가 우리를 겨눈다	An enemy tank is aiming at us
+움직이면 덜 맞는다	Keep moving to be hit less
+포탄이 떨어진다	Shells incoming
+[Z] 엎드리기	[Z] Go prone
+포신이 이쪽을 겨눈다	A tank gun is turning on you
+뛰어서 피하기	Run for it
+저격수가 겨눈다	A sniper has you in sight
+숨거나 뛰기	Hide or run
+포격	Artillery
+다시 겨누는 중 {0}	Re-laying {0}
+포격 요청 {0}번	Fire missions: {0}
+적이 남아 있다	Enemies still here
+제압 중. 아군이 붙는다	Suppressed. Friendlies moving in
+저격수 {0}명 남음	Snipers left: {0}
+탄이 얼마 없다. 보급 상자까지 {0} m {1}	Low on ammo. Supply crate {0} m {1}
+수류탄	Grenade
+앞쪽	ahead
+뒤쪽	behind you
+왼쪽	to the left
+오른쪽	to the right
+이하람	Haram
+벙커 안에 누가 있어요! 쏘지 마요, 손 들었어요!	Someone's in the bunker! Don't shoot, their hands are up!
+벙커 안을 확인한다	Check inside the bunker
+현우. 네가 제일 가까워. 벙커 안을 봐.	Hyunwoo. You're closest. Look inside.
+어린 병사	Young soldier
+…쏘지 마십시오. 탄창, 비었습니다.	…Please don't shoot. The magazine's empty.
+열여덟쯤 되어 보인다. 총은 발밑에 내려놓았다.	Eighteen, maybe. The rifle is lying at those feet.
+총을 내리고 보내 준다	Lower the rifle and let the soldier go
+포로로 넘긴다	Take the soldier prisoner
+가. 뒤돌아보지 말고 쭉 내려가.	Go. Straight down, and don't look back.
+…고맙습니다. 고맙습니다.	…Thank you. Thank you.
+손 내리지 마. 여기 한 명 있어요!	Keep your hands up. One prisoner here!
+잘했다. 뒤로 넘기면 먹이고 재운다. 규정이 그래.	Good. In the rear they get food and a bed. That's the rule.
+기획 · 이야기 · 프로그램 · 그림	Design · Story · Code · Art
+THE WAY HOME 만드는 사람들	The people who made THE WAY HOME
+3분대	3rd Squad
+박도윤	Park Doyun
+한지호	Han Jiho
+최건우	Choi Gunwoo
+오세진	Oh Sejin
+정현우	Jung Hyunwoo
+만든 도구	Made with
+글꼴	Fonts
+검은고딕	Black Han Sans
+도현	Do Hyeon
+주아	Jua
+나눔손글씨 펜	Nanum Pen Script
+이 이야기에 나오는 사람과 부대와 사건은	The people, units and events in this story
+모두 지어낸 것입니다.	are entirely fictional.
+끝까지 함께 걸어 주셔서 고맙습니다.	Thank you for walking all the way with us.
+밥은 드셨어요?	Have you eaten?
+반짝였다! {0} 방향, {1}!	A glint! {0}, {1}!
+쇠기둥 위	up on the girders
+바위 위	on the rocks
+교통호 안이다!	In the trench!
+뭐 뒤에 숨었어!	Behind some cover!
+뛰어온다!	Coming at us!
+논둑을 따라 첫 교통호까지 간다	Follow the paddy dike to the first trench
+교통호를 지킨다	Hold the trench
+교통호다! 남은 놈들부터 쫓아내!	We're in the trench! Clear out the ones still here!
+교통호를 잡았다! 전원 앞으로!	The trench is ours! Everyone, forward!
+다음은 도로 옆 기관총이다. 저게 살아 있으면 한 발짝도 못 나간다.	Next is the machine gun by the road. While it's alive we don't move an inch.
+도로 옆 기관총 진지를 잠재운다	Silence the machine-gun nest by the road
+다시 간다. 총구가 이쪽을 볼 때는 숨고, 돌아가면 뛰어.	We go again. Hide while it's looking at you, run when it turns away.
+기관총이 멎었다! 지금이다, 앞으로!	The gun's stopped! Now! Forward!
+보급 상자가 올라왔어요. 탄부터 채우세요.	Supply crate's up. Fill your magazines first.
+마을 어귀의 지휘소를 차지한다	Take the command post at the edge of the village
+지휘소를 지킨다	Hold the command post
+지휘소에 들어갔다! 놈들이 되찾으러 온다, 버텨!	We're in the command post! They'll come to take it back. Hold on!
+지휘소만 잡으면 끝난다. 숨 고르고, 다시.	Take the command post and it's over. Catch your breath. Again.
+적이 물러난다. 사격 중지… 사격 중지!	They're pulling back. Cease fire… cease fire!
+다친 사람 없어요? 손 들어 봐요.	Anyone hurt? Put your hand up.
+…조용하네.	…It's so quiet.
+우리 포가 먼저 친다! 그칠 때까지 머리 숙이고 있어!	Our guns go first! Heads down until they stop!
+들판이라 전차가 꼭 나온다. 바주카포 챙겼지?	Open fields mean tanks. You've got the bazooka, right?
+[1] 소총	[1] Rifle
+[2] 저격	[2] Sniper
+[3] 기관총	[3] Machine gun
+[4] 바주카포	[4] Bazooka
+주무기는 보급 상자 곁에서 바꾼다	Change your main weapon at a supply crate
+지금이다! 저 앞 교통호까지, 전원 앞으로!	Now! To that first trench! Everyone, forward!
+볏짚에 붙어서 뛰다가, 포탄 소리가 나면 엎드려!	Run from bale to bale, and hit the dirt when you hear a shell!
+[C] 앉기	[C] Crouch
+[Space] 넘기	[Space] Vault
+[T] 겨눈 곳에 포격 부르기	[T] Call artillery where you aim
+마을을 되찾았다	The village is ours again
+미션 2	Mission 2
+함께 나아간 거리	Distance advanced
+집까지	To home
+숲을 지나 정자까지 간다	Go through the woods to the pavilion
+정자를 지킨다	Hold the pavilion
+정자에 닿았다! 기둥 뒤로 붙어, 남은 놈부터!	We've reached the pavilion! Get behind the pillars. Clear the rest!
+다시 간다. 조명탄이 꺼지면 움직여.	We go again. Move when the flare dies.
+정자는 우리 거다. 숨 돌려.	The pavilion's ours. Take a breath.
+…조용히 해 봐요. 저 바위 위, 뭐가 있어요.	…Quiet for a second. Up on that rock. There's something there.
+바위 지대의 저격수 셋을 찾아 잡는다	Find and take out the three snipers in the rocks
+반짝이면 숨어요. 저 사람들, 두 번은 안 놓쳐요.	If you see a glint, hide. They don't miss twice.
+셋 다예요! 이제 안 반짝여요!	That's all three! No more glints!
+바위를 타고 올라간다! 위에 벙커가 있다!	Up over the rocks! There's a bunker at the top!
+벙커의 기관총을 잠재운다	Silence the machine gun in the bunker
+바위에서 바위로. 총구가 돌아가면 그때 뛰어.	Rock to rock. When the gun turns away, run.
+벙커가 조용하다! 전원 위로!	The bunker's quiet! Everyone, up!
+놈들이 저쪽 비탈에서 다시 모여요. 되찾으러 올 겁니다!	They're gathering again on the far slope. They'll come to take it back!
+능선의 교통호로 들어간다	Get into the trench on the ridge
+날이 밝을 때까지 능선을 지킨다	Hold the ridge until daybreak
+교통호로! 총구는 저쪽 비탈이다!	Into the trench! Guns on the far slope!
+올라온다! 다 올라와요!	Here they come! All of them!
+벙커 옆을 돌아서 교통호로 들어가. 거기서 버틴다.	Go around the bunker and into the trench. That's where we hold.
+…물러난다. 사격 중지. 사격 중지!	…They're falling back. Cease fire. Cease fire!
+형. 하늘 봐요. 날 새요.	Hyunwoo. Look at the sky. It's getting light.
+소리 죽여. 나무 사이로 붙어서 간다.	Not a sound. Stay close to the trees.
+조명탄이 꺼지면 적도 잘 못 본다. 어두울 때 움직이고, 밝을 때 숨어서 쏜다	When the flare dies, the enemy can barely see either. Move in the dark; hide and shoot in the light
+들켰다! 정자까지 뛰어!	They've seen us! Run for the pavilion!
+윽…! 팔, 팔 맞았어!	Ugh…! My arm. They got my arm!
+지호 씨, 움직이지 마요. 제가 묶을게요.	Jiho, hold still. I'll tie it off.
+현우. 내 총 가져가. 난 이제 못 당겨.	Hyunwoo. Take my rifle. I can't pull a trigger now.
+지호의 저격총을 받았다	Got Jiho's sniper rifle
+조준경의 빛이 반짝이면 곧 총알이 온다. 바위 뒤로 숨거나 뛴다	A glint from a scope means a bullet is coming. Get behind a rock or run
+[Shift] 숨 참기	[Shift] Hold breath
+반짝이는 데를 봐. 쏘고 나면 자리를 옮길 거야.	Watch for the glint. They'll move after each shot.
+벙커 안	Inside the bunker
+해가 떴다	The sun is up
+미션 3	Mission 3
+육교의 기관총을 잠재운다	Silence the machine gun on the overpass
+다시 간다. 차 사이로 붙어서 가. 총구가 돌아가면 뛴다.	We go again. Stay tight between the cars. Run when the gun turns away.
+육교가 조용해졌다! 밑으로 지나가, 빨리!	The overpass is quiet! Go under it, quick!
+대로는 저놈들 앞마당이다. 오른쪽 상가를 뚫고 뒤로 돈다.	The avenue is their front yard. We cut through the shops on the right and come around behind.
+상가를 지나 뒷마당으로 돈다	Go through the shops to the back lot
+뒷마당을 지킨다	Hold the back lot
+마당에 들어왔다! 차 뒤를 봐, 다 훑어!	We're in the lot! Check behind the cars. Sweep it all!
+상가 가운데가 뚫려 있다. 거기로 들어가서 뒤로 나온다.	There's a way through the middle of the shops. In there, and out the back.
+마당 정리됐어요! 보급 상자도 있어요.	Lot's clear! There's a supply crate, too.
+잠깐, 조용히. …바퀴 소리다. 장갑차야. 두 대.	Wait. Quiet. …Wheels. Armored cars. Two of them.
+장갑차 두 대를 멈춘다	Stop the two armored cars
+기관포는 벽도 뚫어. 한자리에서 두 번 쏘지 말고, 쏘고 옮겨.	Their cannon goes through walls. Never fire twice from one spot. Shoot, then move.
+교차로가 열렸다! 대로를 건너!	The crossing's open! Get over the avenue!
+왼쪽 앞, 4층 건물. 옥상에 안테나 보이지? 저기를 잡으면 거리가 다 보여.	Front left, the four-story building. See the antenna on the roof? Take that and we see every street.
+쇠 계단으로 옥상에 오른다	Climb the steel stairs to the roof
+옥상을 지킨다	Hold the roof
+현우, 옥상 먼저 치워! 밑은 우리가 막는다!	Hyunwoo, clear the roof first! We'll hold the bottom!
+건물 남쪽 벽에 쇠 계단이 있다. 그걸로 올라가.	There are steel stairs on the south wall. Go up those.
+놈들이 물러난다. …사격 중지.	They're pulling back. …Cease fire.
+형, 거기 발전기 있죠? 노란 거. 줄 한번 당겨 봐요.	Hyunwoo, see the generator? The yellow one. Give the cord a pull.
+3분대, 버려진 차 뒤에 붙어. 전차가 앞장선다.	3rd Squad, get behind the abandoned cars. The tank goes first.
+육교 위에 하나, 창가에도 있어. 벽에 구멍 난 집을 봐.	One on the overpass, more in the windows. Look for walls with holes in them.
+차와 버스, 건물 모퉁이가 몸을 가려 준다	Cars, buses and building corners give you cover
+육교까지, 앞으로! 길 한가운데 서지 마!	To the overpass! Forward! Don't stand in the middle of the road!
+옥상으로 가는 쇠 계단은 건물의 남쪽 벽에 있다	The steel stairs to the roof are on the building's south wall
+[4] 또는 [Q]	[4] or [Q]
+장갑차는 어디를 맞혀도 한 발이면 멈춘다	One rocket stops an armored car, wherever it hits
+첫날 18:52	Day 1, 18:52
+오빠 뉴스 봤어? 거기 어디야	Did you see the news? Where are you
+첫날 19:10	Day 1, 19:10
+현우야 전화가 안 된다	Hyunwoo I can't get through to you
+첫날 19:11	Day 1, 19:11
+현우야	Hyunwoo
+첫날 23:40	Day 1, 23:40
+읽었으면 점 하나라도 찍어	If you read this just send me a dot
+안전 안내	Safety notice
+둘째 날 07:10	Day 2, 07:10
+강 남쪽 주민은 버스로 대피하십시오	Residents south of the river: evacuate by bus
+둘째 날 15:32	Day 2, 15:32
+나 버스 탔어. 엄마가 안 탄대. 오빠가 말 좀 해 봐	I'm on the bus. Mom won't get on. Say something to her
+셋째 날 09:05	Day 3, 09:05
+형 저 건우예요 병원이에요 어머니랑 통화했어요 형 덕분에	It's Gunwoo I'm at the hospital I talked to my mom all thanks to you
+둘째 날 21:05	Day 2, 21:05
+지은이는 보냈다. 엄마는 집에 있을게. 다 가 버리면 네가 어디로 오니	I sent Jieun off. I'll be at home. If we all leave, where would you come back to
+셋째 날 17:30	Day 3, 17:30
+한강 다리는 내일 04시에 모두 끊습니다	All bridges over the Han River will be cut tomorrow at 04:00
+셋째 날 18:02	Day 3, 18:02
+저녁 해 놨다. 식어도 되니까 천천히 와	Dinner's made. It can get cold so take your time
+거리가 조용해졌다	The streets are quiet
+미션 4	Mission 4
+전차에 올라 적 전차 다섯 대를 부순다	Get in the tank and destroy five enemy tanks
+전차는 고쳐 놨다! 어서 타!	The tank's fixed! Get in, quick!
+다섯 대! 다 섰다! 둑까지 그대로 밀어!	Five! That's all of them! Push straight on to the dike!
+다리 앞에 검문소가 있다. 사람부터 쓸고, 그다음에 내려!	There's a checkpoint before the bridge. Sweep it first, then we get out!
+둑 위의 검문소로 간다	Get to the checkpoint on the dike
+검문소를 빼앗는다	Take the checkpoint
+바퀴로 막아! 여기서 못 나오게 해!	Block it with the hull! Nobody gets out of there!
+다시 간다. 둑 위에서 쏘는 놈들부터 치워!	We go again. Clear the ones shooting from the dike first!
+검문소는 우리 거다!	The checkpoint's ours!
+트러스 위의 저격수 셋을 잡는다	Take out the three snipers on the truss
+위를 봐요, 위! 쇠기둥 꼭대기에서 반짝여요!	Look up, up! There's a glint at the top of the girders!
+셋 다예요! 위에는 이제 아무도 없어요!	That's all three! Nobody's left up there!
+앞에… 다리가 없다. 끊어졌어. 내려갔다가 올라간다!	Ahead… there's no bridge. It's broken. We go down and climb back up!
+끊어진 곳을 건너 기관총을 잠재운다	Cross the gap and silence the machine gun
+덩어리에서 덩어리로 내려가. 바닥까지만 가면 안 보인다!	Slab to slab, down. At the bottom they can't see you!
+기관총이 조용하다! 올라와, 올라와!	The gun's quiet! Come on up, come on!
+불빛이 있는 남쪽 끝까지 간다	Get to the lights at the south end
+남쪽 끝에 닿았다	Reached the south end
+다 왔다! 우리 편이다, 쏘지 마! 3분대다!	We made it! We're friendly, don't shoot! 3rd Squad!
+몇 시야. …3시 58분.	What time is it. …3:58.
+현우! 이쪽이야, 올라타! 포는 네가 쏴!	Hyunwoo! Over here, climb in! You take the gun!
+전차 가까이에서 [E]	[E] near the tank
+전차에 탄다	Get in the tank
+벌판을 건넌다! 전차 뒤에 붙어!	We're crossing the open ground! Stay behind the tank!
+현우, 전차로 와! 걸어서는 저 전차들 못 이겨!	Hyunwoo, get to the tank! You can't beat those on foot!
+운전은 내가 한다. 너는 갈 데를 말하고, 쏘기만 해.	I'll drive. You tell me where, and shoot.
+앞이 두꺼워. 놈들 쪽으로 늘 앞을 보여 줘. 옆을 맞으면 아프다.	The front is thick. Always keep it toward them. A hit in the side will hurt.
+옆이나 뒤를 쏘면 한 발이야. 앞이면 두 발이고.	Side or rear, one shot. From the front, two.
+나와! 전차 버려! 다리는 걸어서도 건너!	Out! Leave the tank! We can cross the bridge on foot!
+바주카포로 남은 전차를 부순다	Destroy the remaining tanks with the bazooka
+끊어진 곳의 바닥은 기관총에서 보이지 않는다. 덩어리 뒤로 숨으며 내려간다	The machine gun can't see the bottom of the gap. Work your way down behind the slabs
+여기까지다. 다리가 이 무게를 못 버텨. 내려!	This is as far as it goes. The bridge won't hold the weight. Out!
+잘 있어라, 이 고물. …진짜로 고마웠다.	So long, you old wreck. …Thank you. Really.
+다리 위 쇠기둥에 반짝이는 거. 저격수야. 셋.	That glint on the girders over the bridge. Snipers. Three.
+버려진 차 뒤에서 뒤로 옮겨 간다. 트러스 위에서 반짝이면 곧 총알이 온다	Move from one abandoned car to the next. A glint on the truss means a bullet is coming
+끊어진 곳을 건너 남쪽으로 올라간다	Cross the gap and climb up to the south side
+세진이 뒤처졌다	Sejin has fallen behind
+형! 형… 발목이요. 못 뛰겠어요.	Wait! Hyunwoo… my ankle. I can't run.
+북쪽에서 온다. 쫓아오는 놈들이야. 스물, 아니 더.	They're coming from the north, right behind us. Twenty. No, more.
+다리는 네 시에 끊긴다. 세진은 끊어진 곳 저쪽에 있다.	The bridge goes at four. Sejin is on the far side of the gap.
+세진을 기다린다	Wait for Sejin
+먼저 건넌다	Cross first
+형, 먼저 가요! 저 헤엄 잘 쳐요. 알죠?	Go on ahead! I'm a good swimmer. You know that, right?
+…동네에서 보자. 꼭 와.	…See you in the neighborhood. You'd better come.
+천천히 와! 뒤는 내가 막을게!	Take your time! I'll cover you!
+세진이 건너올 때까지 뒤를 막는다	Hold them off until Sejin gets across
+형! 뒤에! 뒤에 있어요!	Hyunwoo! Behind me! They're behind me!
+못 움직이겠어요, 저 앞에…!	I can't move, they're right there…!
+세진 씨 옆이에요! 쏴요!	They're right next to Sejin! Shoot!
+바닥이에요! 올라갈게요!	I'm at the bottom! Coming up!
+…왔어요. 저 왔어요. 치킨, 두 마리예요.	…I made it. I'm here. That's two boxes of chicken.
+전원 남쪽으로! 5분 남았다!	Everyone south! Five minutes!
+강을 건넜다	Across the river
+미션 5	Mission 5
+첫날 18:41	Day 1, 18:41
+나 → 엄마	Me → Mom
+굴다리를 지나 동네로 들어간다	Go through the underpass into the neighborhood
+이 굴다리를 지나면 우리 동네다.	Past this underpass is my neighborhood.
+벽화는 그대로다. 지은이가 저기 고래를 칠했다.	The mural is still here. Jieun painted the whale.
+시장까지 간다	Get to the market
+상가에 놈들이 있다. 굳이 싸울 필요는 없다.	There are soldiers in the shops. No need to fight them.
+[C] 앉아서 걸으면 발소리가 거의 나지 않는다	[C] Walk crouched and your steps are almost silent
+형 저 건우요. 폰 빌렸어요. 여기 병원에 그 동네 살던 아저씨가 있는데, 상가 왼쪽 철문 뒤가 시장까지 이어진대요. 문고리가 원래 고장이래요. 조심히 가요	it's gunwoo. borrowed a phone. there's a man in the hospital here who used to live around there. he says behind the iron gate left of the shops there's a way through to the market. the latch was always broken. be careful
+왼쪽 철문. …고맙다, 건우야.	The iron gate on the left. …Thanks, Gunwoo.
+발소리가 없다. 여기로는 아무도 안 다닌다.	No footsteps. Nobody comes this way.
+휴대폰은 조용했다. 건우라면 벌써 세 통은 보냈을 텐데.	The phone stayed quiet. Gunwoo would have sent three messages by now.
+시장을 지나 빌라 골목으로 간다	Go through the market to the alley of villas
+토요일마다 엄마랑 오던 시장이다.	The market where Mom and I came every Saturday.
+좌판 뒤에 앉으면 지붕 위에서 보이지 않는다	Crouched behind the stalls, you can't be seen from the roofs
+집으로 간다	Go home
+이 골목은 눈을 감고도 걷는다.	I could walk this alley with my eyes closed.
+골목 위에 한 명이 서 있다. 하필 우리 집 앞이다.	Someone is standing up the alley. Right in front of our building, of all places.
+불 켜진 창은 없다. 2층, 201호.	No lights in the windows. Second floor, number 201.
+엄마 나 왔어	Mom I'm home
+전송됨	Sent
+처음으로 갔다. 그리고 꺼졌다.	It went through, for the first time. Then the phone died.
+문 앞에 선다	Stand at the door
+늘 두던 곳에서 열쇠를 찾는다	Find the key where it always is
+‘현우야. 열쇠는 늘 두던 데 있다. 두드려도 된다. 안 잔다. 밥부터 먹자. 엄마’	‘Hyunwoo. The key is where it always is. Or just knock. I'm not sleeping. Let's eat first. Mom’
+열쇠로 문 열기	Unlock the door
+문을 연다	Open the door
+고추 화분 밑. 고등학교 때부터 여기였다.	Under the chili pots. It's been there since I was in high school.
+총은 신발장 옆에 세워 두었다.	I stood the rifle beside the shoe cabinet.
+된장국 냄새가 났다.	It smelled of soybean stew.
+엄마에게 간다	Go to Mom
+자리를 지킨다	Hold your ground
+처치 {0}	Kills {0}
+쓰러졌다	You are down
+{0}부터 다시 시작한다	Restarting from: {0}
+아군 전차	Friendly tank
+적 전차	Enemy tank
+우리 전차가 맞았다! 연기 뒤로 붙어!	Our tank's hit! Stay behind the smoke!
+한 대 잡았다! 아직 더 있어!	Got one! There are more!
+잡았다! 길이 열렸다, 붙어서 나가자!	Got it! The road's open. Close up and push out!
+{0}다! {1} 방향, {2}미터! {3}	{0}! {1}, {2} meters! {3}
+포 돌려!	Bring the gun around!
+바주카포!	Bazooka!
+옆과 뒤는 한 발, 앞은 두 발	One rocket from the side or rear, two from the front
+저놈 포신이 우리를 본다! 움직여, 옆 보이지 말고!	Its gun is on us! Move, and don't show them our side!
+포신이 이쪽을 본다! 멈추지 말고 움직여!	That gun's turning on us! Keep moving!
+우리 쪽이 밀린다! 앞으로 나와서 쏴!	We're being pushed back! Get up here and shoot!
+기관총이 이쪽으로 돈다! 숙여!	The machine gun's coming around! Down!
+사수가 고개를 숙였다! 계속 쏴, 우리가 붙는다!	The gunner's ducking! Keep firing, we're closing in!
+넘은 고비	Stands won
+쓰러뜨린 적	Enemies down
+멈춘 전차	Tanks stopped
+{0}대	{0}
+쓰러진 횟수	Times down
+{0}번	{0}
+저 아직 여기 있어요…!	I'm still here…!
+건우 씨 못 움직여요! 누가 좀 데려와 줘요!	Gunwoo can't move! Somebody bring him over!
+형, 건우 저기 있어요! 저 혼자는 못 끌어요!	Gunwoo's over there! I can't drag him by myself!
+총알이 자꾸 이쪽으로 와요…!	They keep shooting at me…!
+건우를 끌고 가기	Drag Gunwoo
+제가 앞에서 엄호할게요! 따라와요!	I'll cover you from the front! Follow me!
+윽…! 다리! 다리 맞았어요!	Ugh…! My leg! They got my leg!
+건우 씨가 맞았어요! 여기 교통호까지만 끌고 와 주세요!	Gunwoo's hit! Just get him to this trench!
+기관총부터 끄든, 건우부터 데려오든 네가 정해! 엄호한다!	The gun first, or Gunwoo first. Your call! We'll cover you!
+건우를 하람에게 끌고 온다 [E]	Drag Gunwoo to Haram [E]
+또는	or
+기관총부터 잠재운다	Silence the machine gun first
+[E] 놓기	[E] Let go
+끄는 동안에는 총을 쏠 수 없다	You can't shoot while dragging
+연막 던졌어요! 지금 와요!	Smoke's out! Come on, now!
+됐어요, 제가 볼게요! 고마워요, 현우 씨!	Okay, I've got him! Thank you, Hyunwoo!
+형… 빚졌어요. 꼭 갚을게요.	Hyunwoo… I owe you. I'll pay you back, I swear.
+잘했다. 이제 저 기관총이다!	Good work. Now that machine gun!
+건우를 구했다. 포병이 한 번 더 쏴 주기로 했다	You saved Gunwoo. The artillery will fire one more mission for you
+건우 씨는 뒤로 보냈어요. 걸을 수 있을 거예요.	Gunwoo's on his way to the rear. He should walk again.
+건우 씨는 제가 데려왔어요. …조금만 더 늦었으면 큰일 날 뻔했어요.	I got Gunwoo out. …A little later and it could have gone badly.
+[W][A][S][D] 몰기	[W][A][S][D] Drive
+[왼쪽] 대포	[Left] Cannon
+[Space] 기관총	[Space] Machine gun
+[오른쪽] 조준경	[Right] Sight
+[E] 내리기	[E] Get out
+전차 장갑	TANK ARMOR
+대포	Cannon
+쏠 수 있다	Ready
+장전 중	Loading
+너무 뜨겁다	Overheated
+주무기는 보급 상자 곁에서 바꿀 수 있다.	You can change your main weapon at a supply crate.
+{0}를 빼앗는다	Take the {0}
+차지하는 중	Capturing
+논둑 보급소	Paddy Depot
+첫 교통호	First Trench
+기관총 진지	Machine-Gun Nest
+마을 지휘소	Village Command Post
+예비대	RESERVES
+{0}점	{0} pts
+예비대 20명을 잃었다	Lost 20 reserves
+{0} 뒤에서 다시 일어선다	You will rejoin the fight behind the {0}
+{0}를 빼앗기고 있다	Losing the {0}
+{0}를 지킨다	Hold the {0}
+우리 전차	Our tank
+거점 넷이다. 하나씩 뺏고, 뺏은 건 내주지 마!	Four points. Take them one at a time, and never give one back!
+예비대가 먼저 바닥나는 쪽이 진다. 헛되이 죽지 마라.	Whoever runs out of reserves first loses. Don't die for nothing.
+지금이다! 교통호까지, 전원 앞으로!	Now! To the trench! Everyone, forward!
+나와! 전차 버려! 새 놈을 끌고 올 테니 1분만 버텨!	Out! Leave the tank! I'll bring up another. Hold on for a minute!
+새 전차다! 뒤에 세워 뒀다, 어서 타!	A new tank! It's parked behind you. Get in, quick!
+{0}에 들어왔다! 남은 놈부터 치워!	We're inside the {0}! Clear out the rest!
+{0}를 빼앗았다	{0} taken
+적 예비대 200명이 흩어졌다	200 enemy reserves scattered
+{0}를 잡았다! 다음은 {1}다!	The {0} is ours! Next is the {1}!
+놈들이 {0}를 되찾으러 온다! 돌아와서 막아!	They're coming back for the {0}! Get back here and stop them!
+여기가 마지막이다! 여기를 잃으면 끝이야!	This is the last one! Lose this and it's over!
+{0}를 지켜 냈다	{0} held
+막아 냈다! 숨 돌릴 새 없다, 다시 앞으로!	We held! No time to rest. Forward again!
+{0}를 빼앗겼다	{0} lost
+우리 예비대 140명이 흩어졌다	140 of our reserves scattered
+물러난다! 뒤에서 다시 모인다!	Fall back! We regroup behind!
+놈들이 물러난다! 사격 중지! 우리가 이겼다!	They're pulling out! Cease fire! We won!
+안 되겠다. 물러난다! 전원 뒤로!	It's no good. Fall back! Everyone back!
+들판을 되찾았다	The fields are ours again
+들판을 내주었다	The fields are lost
+빼앗은 거점	Points taken
+지켜 낸 거점	Points held
+내준 거점	Points lost
+새 기록	New record
+최고 기록	Best score
+밤새 산길을 걸었다.	I walked the mountain road all night.
+언덕 너머가 밝았다. 해가 뜨는 줄 알았다.	It was bright beyond the hill. I thought the sun was coming up.
+해가 아니었다.	It wasn't the sun.
+저 가운데 어딘가에 집으로 가는 길이 있다.	Somewhere in the middle of that is the way home.
+포위된 아군 진지	A surrounded friendly position
+집까지 38 km	38 km to home
+형! 현우 형!	Hyunwoo! Hey, Hyunwoo!
+살아 있었네요. 집결지에 아무도 없어서… 형 죽은 줄 알았어요.	You're alive. There was no one at the rally point… I thought you were dead.
+나도 그런 줄 알았어.	I thought so too.
+여기 사람들이 주워 줬어요. 예비군도 총은 쏠 줄 아니까요.	These people picked me up. Even a reservist knows how to shoot, they said.
+인사는 걸으면서 해. 오늘부터 둘 다 3분대다.	Say your hellos while you walk. From today you're both 3rd Squad.
+3분대장	Leader, 3rd Squad
+스물넷	Age 24
+저는… 집에 가야 합니다. 강 건너요.	I… have to get home. Across the river.
+잘됐네. 우리도 그쪽이야.	Good. That's where we're headed.
+의무병	Medic
+스물둘	Age 22
+다치면 저 부르세요. 안 부르는 게 제일 좋고요.	If you get hurt, call me. Best if you never do.
+기관총 사수	Machine gunner
+스물셋	Age 23
+제 오른쪽에 서지 마세요. 탄피가 뜨거워요.	Don't stand on my right. The casings are hot.
+스물다섯	Age 25
+마흔둘, 마흔셋… 말 시키지 마. 세는 중이야.	Forty-two, forty-three… Don't talk to me. I'm counting.
+전차 조종수 출신	Former tank driver
+스물여덟	Age 28
+어제까지는 전차를 몰았지. 오늘은 전차를 잡는다.	Until yesterday I drove a tank. Today I hunt them.
+저 들판을 건너야 남쪽 길이 열린다. 길을 막고 있는 게 저놈들이고.	We have to cross those fields to open the road south. And they are what's blocking it.
+천 명쯤 된다. 우리도 천 명이다.	About a thousand of them. And a thousand of us.
+이름.	Name.
+정현우입니다.	Jung Hyunwoo.
+현우. 뛰라면 뛰고, 엎드리라면 엎드려. 그러면 집에 간다.	Hyunwoo. When I say run, you run. When I say down, you get down. Do that and you go home.
+마을 어귀	Edge of the village
+집까지 36 km	36 km to home
+움직이지 마요. 움직이면 더 아파요.	Don't move. It hurts more if you move.
+형이 먼저 와 줘서 살았어요. 기관총이 바로 앞이었는데.	I'm alive because you came for me first. That gun was right in front of me.
+…괜찮아요. 기관총부터 잡는 게 맞았어요.	…It's okay. You were right to take the gun first.
+그래도 좀 무서웠어요.	I was a little scared, though.
+형은 집에 가면 뭐부터 할 거예요?	What's the first thing you'll do when you get home?
+치킨 사야지. 두 마리.	Buy fried chicken. Two boxes.
+한 마리는 내 거 맞죠?	One of them's mine, right?
+…그래. 네 거 맞아.	…Yeah. It's yours.
+엄마가 밥은 먹었냐고 물어봤거든. 아직 대답을 못 했어.	My mom asked if I'd eaten. I still haven't answered her.
+해 지기 전에 저 고개까지 간다. 거기서 하룻밤만 버티면 반은 온 거다.	We make that pass before dark. Hold out up there one night and we're halfway.
+집까지, 서른여섯 킬로미터.	Thirty-six kilometers to home.
+고갯마루 아래	Below the pass
+집까지 27 km	27 km to home
+하루 종일 걸었는데 산이 나왔다.	We walked all day and came to a mountain.
+이 고개만 넘으면 내리막이라고 했다.	Get over this pass, they said, and it's all downhill.
+건우 씨, 아까 병원 차 탔대요. 형한테 꼭 말해 달래요.	They got Gunwoo on the ambulance. He made me promise to tell you.
+건우 씨요… 병원 차는 탔는데, 아직 못 깨어났대요.	Gunwoo… he's on the ambulance, but he hasn't woken up yet.
+다행이다. 말은 안 많았고?	That's good. Not too talkative?
+…그래. 알려 줘서 고마워.	…Okay. Thanks for telling me.
+엄청 많았대요.	He never stopped.
+이 위가 고갯마루다. 넘어가는 길은 저거 하나고.	The pass is up there. One road over it, and that's it.
+벙커 하나, 기관총 하나. 해 뜨기 전에 우리 것이 돼야 한다.	One bunker, one machine gun. It has to be ours before sunrise.
+조명탄이 뜨면 멈춰. 꺼지면 움직여.	When a flare goes up, freeze. When it dies, move.
+그것만 지키면 살아. 못 지킨 애들을 많이 봤거든.	Do just that and you live. I've seen plenty who couldn't.
+…저 위에 몇 명이나 있는 거예요?	…How many of them are up there?
+우리만큼.	As many as us.
+꺼진다. …지금.	It's dying. …Now.
+집까지 21 km	21 km to home
+해가 뜨자 도시가 보였다.	When the sun came up, we could see the city.
+굴뚝에도, 창문에도, 아무것도 없었다.	Nothing in the chimneys. Nothing in the windows.
+보내도 되는 거였어요?	Was it okay to let him go?
+모르겠어. 열여덟이래.	I don't know. He said he was eighteen.
+…제 동생이랑 같네.	…Same as my little brother.
+…제 이름은 안 물어보십니까.	…You're not going to ask my name.
+뒤에 가면 물어볼 거야. 밥부터 달라고 해.	They'll ask you in the rear. Tell them you want food first.
+이름을 묻지 않은 것이, 산을 내려가는 내내 걸렸다.	I hadn't asked his name. It stayed with me all the way down the mountain.
+뼈는 괜찮아요. 며칠만 총 들지 마요.	The bone's fine. No rifle for a few days.
+며칠이면 끝나 있을까.	Will it be over in a few days, I wonder.
+벙커에서 주웠다. 보조 배터리. 네 전화기에 맞냐?	Found this in the bunker. Power bank. Does it fit your phone?
+…맞아요. 고맙습니다.	…It does. Thank you.
+보조 배터리는 1퍼센트를 채워 주고 죽었다.	The power bank gave me one percent and died.
+그래도 켜졌다. 신호는 없었다.	Still, the phone came on. There was no signal.
+저 도시를 지나면 강이다.	Past that city is the river.
+저희 집은 강 건너예요.	My home's on the other side.
+누가 기다리나.	Somebody waiting?
+엄마요. 동생이랑.	My mom. And my sister.
+…그럼 걸어야지.	…Then we walk.
+내리막은 정말로 내리막이었다.	It really was downhill.
+집까지, 스물한 킬로미터.	Twenty-one kilometers to home.
+집까지 14 km	14 km to home
+고개를 내려오니 도시가 있었다.	Down from the pass, there was a city.
+창이 몇천 개인데, 불 켜진 창은 하나도 없었다.	Thousands of windows, and not one of them lit.
+저기 804동이요. 친구 집이에요. 봄에 집들이 갔었는데.	See building 804? A friend of mine lives there. I went to the housewarming in spring.
+연락은 돼?	Heard from them?
+…이 도시에서 전화 되는 사람 있으면 제가 절할게요.	…If you find anyone in this city whose phone works, I'll bow to them.
+여기 식당… 상이 그대로 차려져 있어요. 국까지 떠 놓고.	This restaurant… the tables are still set. Even the soup is served.
+강까지 14킬로. 곧은 길은 이 대로 하나다.	Fourteen kilometers to the river. This avenue is the only straight road.
+저 앞 육교에 기관총이 있다. 길 한가운데로 걸으면 열 걸음도 못 가.	There's a machine gun on that overpass. Walk down the middle and you won't make ten steps.
+창문도 조심해. 나라면 저기 있을 거야.	Watch the windows, too. That's where I'd be.
+바퀴 소리도 들려. 장갑차면 로켓 한 발이다. 두 발 쏘게 되면 우리가 죽은 거고.	I hear wheels. If it's an armored car, one rocket. If you need two, we're dead.
+현우. 집이 몇 동이라고 했지.	Hyunwoo. Which building did you say you live in?
+아파트 아니에요. 빌라 2층이요.	It's not an apartment block. A small villa, second floor.
+그럼 여기서 헤매지 마. 네 집은 저 건너야.	Then don't get lost here. Your home's over there, across the water.
+중계기 옥상	Relay station roof
+집까지 12 km	12 km to home
+빈집마다 불이 들어왔다.	The lights came on in all the empty homes.
+누가 곧 돌아올 것처럼.	As if someone would be back any minute.
+형. …뭐래요?	Hyunwoo. …What does it say?
+동생은 버스 탔대.	My sister got on the bus.
+엄마는 남았대. 나 오면 집에 아무도 없을까 봐.	Mom stayed. In case I came home and no one was there.
+본대 무전이다. 새벽 네 시에 한강 다리를 끊는다.	Word from headquarters. They blow the Han River bridges at four in the morning.
+…전부요?	…All of them?
+전부. 네 시가 넘으면 우리는 강 북쪽 사람이 되는 거야.	All of them. After four, we're people from north of the river.
+건우한테도 문자 왔어요? 저한테는 병원 밥 맛없대요.	Did Gunwoo text you too? He told me the hospital food is awful.
+…야전병원에서도 왔어요.	…There was a message from the field hospital, too.
+건우가 오늘 새벽에 갔대요. 자다가요. 안 아팠을 거래요.	Gunwoo died early this morning. In his sleep. They say he wasn't in pain.
+…스물셋이었는데.	…He was twenty-three.
+강까지 열두 킬로. 지금 걸으면 닿아. 자면 못 닿고.	Twelve kilometers to the river. Walk now and we make it. Sleep and we don't.
+저는 가야 합니다. 혼자라도요.	I have to go. Even if it's alone.
+뛰라면 뛰고 엎드리라면 엎드리라고 했지.	I told you. When I say run, run. When I say down, get down.
+이번에는 뛰라는 거다. 3분대, 짐 싸.	This time I'm saying run. 3rd Squad, pack up.
+치킨 한 마리는 내 거예요. 잊지 마요.	One box of that chicken is mine. Don't forget.
+새벽 네 시까지, 열두 킬로미터.	Twelve kilometers, before four in the morning.
+한강	The Han River
+집까지 5 km	5 km to home
+강이 보였다. 강 건너가 우리 동네다.	I could see the river. My neighborhood is on the other side.
+다리는 네 시에 끊긴다. 한 시간 이십 분이 남았다.	The bridge goes at four. One hour and twenty minutes left.
+시동은 걸려. 포도 멀쩡하고. …포수가 없어.	The engine starts. The gun's fine. …There's no gunner.
+앞에는 적 전차가 다섯 대다. 걸어서는 못 건너, 이 벌판은.	Five enemy tanks ahead. Nobody crosses that ground on foot.
+저 전차병이었습니다. 운전은 됩니다. 쏠 사람 하나만 주십시오.	I was a tank driver. I can move it. Just give me one person who can shoot.
+형 군대에서 포 쏴 봤다면서요.	Didn't you say you fired one of these in the army?
+구경했다고 했지. 쏴 봤다고는 안 했어.	I said I watched. I never said I fired it.
+보고, 맞추고, 누르면 돼. 나머지는 내가 할게.	You look, you line it up, you press. I'll do the rest.
+다리도 가운데가 주저앉았어. 그래도 사람은 건널 수 있을 거야.	The middle of the bridge has collapsed, too. People should still be able to cross.
+네 시 전에, 여섯이 다 건넌다. 그게 오늘 임무다.	Before four, all six of us cross. That's the job tonight.
+한강 남쪽	South bank of the Han
+집까지 3 km	3 km to home
+무전	Radio
+다리 위 확인. 폭파 2분 전. 모두 떨어져라.	Bridge is clear. Two minutes to demolition. Everyone stand back.
+형. 안 기다렸으면 저, 지금 저기 있었어요.	If you hadn't waited, I'd be out there right now.
+그러니까 치킨은 한 마리로 하자.	So let's make it one box of chicken.
+두 마리라니까요.	Two. We said two.
+세진이가 아직 저쪽에 있습니다. 2분만, 2분만 더 주십시오.	Sejin is still on the other side. Two minutes, please, just two more minutes.
+…나한테 줄 2분이 없다. 없어, 현우야.	…I don't have two minutes to give you. I don't have them, Hyunwoo.
+네 시다.	It's four.
+아무도 말하지 않았다. 돌아갈 길이 없어지는 소리였다.	No one spoke. It was the sound of there being no way back.
+형 저 괜찮아요 북쪽 둑이에요 해 뜨면 헤엄쳐서 가죠 뭐 ㅋㅋ	hey I'm okay I'm on the north bank when the sun's up I'll just swim over lol
+…바보야. 물이 얼음장인데.	…You idiot. That water is ice.
+여섯 다 건넜다. 임무 끝.	All six across. Job done.
+다섯이다. …가자. 가서 기다리자.	There are five of us. …Let's go. We'll go and wait.
+저기 저 굴다리 지나면, 저희 동넵니다.	Past that underpass over there is my neighborhood.
+집까지 삼 킬로미터. 나흘 만에, 처음으로 뛰지 않고 걸었다.	Three kilometers to home. For the first time in four days, we didn't run. We walked.
+넷째 날 07:30	Day 4, 07:30
+집까지 2 km	2 km to home
+다리는 새벽 네 시에 끊어졌다.	The bridge was cut at four in the morning.
+우리는 3시 58분에 건넜다. 여섯 명 다.	We crossed at 3:58. All six of us.
+우리는 3시 58분에 건넜다. 다섯 명이.	We crossed at 3:58. Five of us.
+우리는 강을 따라 동쪽으로 간다. 본대가 거기 있어.	We're following the river east. The main force is there.
+저도…	I'll come…
+정현우.	Jung Hyunwoo.
+훈련 기간, 2박 3일. 오늘이 나흘째다.	Training period, three days. Today is the fourth.
+예비군 정현우. 귀가를 명한다.	Reservist Jung Hyunwoo. You are ordered to go home.
+…예. 귀가하겠습니다.	…Yes, Sergeant. I'm going home.
+붕대는 두 번 감으면 돼요. 세 번은 낭비고.	Wrap a bandage twice. A third time is a waste.
+국밥집 하나 봐 둬. 살아 있는 놈이 사는 거다.	Find us a good soup place. Whoever's alive pays.
+시장 지붕을 조심해. 나라면 거기 있을 거야.	Watch the market roofs. That's where I'd be.
+저는 저쪽이에요. 우리 집부터 보고 올게요.	I'm that way. I'll check on my place first, then come over.
+201호야. 행운빌라. 시장 끝에서 왼쪽 골목.	Number 201. Haengun Villa. The alley on the left at the end of the market.
+밥 남겨 놔요. 치킨이면 더 좋고.	Save me some food. Chicken would be even better.
+세진이는 강 저쪽에 남았다.	Sejin was left on the other side of the river.
+형 먼저 가요, 하고 손을 흔들던 게 마지막이었다.	Go on ahead, and a wave. That was the last of it.
+나흘 만에 혼자가 되었다.	For the first time in four days, I was alone.
+움직이지 마십시오!	Don't move!
+…고개. 고개 위의 그 사람.	…The pass. The one from the pass.
+열여덟.	Eighteen.
+…이 골목은 제 담당입니다.	…This alley is my post.
+아무도 없었다고 보고하겠습니다.	I'll report that there was no one here.
+너는 집이 어디야.	Where's your home?
+멉니다. 형씨는 다 온 모양입니다.	Far. You look like you've reached yours.
+이름을 묻지 못했다. 이번에도.	I didn't get to ask his name. Not this time either.
+엄마.	Mom.
+…왔니.	…You're here.
+응. 나 왔어.	Yeah. I'm home.
+밥은 먹었고?	Have you eaten?
+…아니. 아직.	…No. Not yet.
+국만 데우면 돼. 앉아 있어.	I only have to warm the soup. Sit down.
+저… 형네 집 맞죠.	Um… is this Hyunwoo's place?
+집에 아무도 없었어요. 동생이 쪽지를 붙여 놨더라고요. 이모네로 간다고.	There was no one at home. My brother left a note. He's gone to our aunt's.
+…글씨는 여전히 못 써요.	…His handwriting is still terrible.
+숟가락 하나 더 놓으면 되지. 신발 벗고 들어와요.	It's only one more spoon. Take off your shoes and come in.
+밥을 세 그릇 펐네. 손이 버릇이 돼서.	I've filled three bowls. My hands just do it.
+…놔둬. 같이 오던 애가 있어.	…Leave it. There was someone coming with me.
+그럼 식지 않게 덮어 두자.	Then let's cover it, so it stays warm.
+잘 먹겠습니다.	Thank you for the food.
+41킬로미터. 나흘.	Forty-one kilometers. Four days.
+먹었다고 쓴 첫날의 거짓말을, 이제야 참말로 고쳤다.	On the first day I lied and wrote that I had eaten. Now, at last, it was true.
+강 북쪽까지 갔다가 두 해 뒤에 전역했다. 엽서 한 장이 왔다. ‘귀가 완료.’	Went on north of the river and was discharged two years later. A postcard came. ‘Home safe.’
+이하람 · 문태식 · 한지호	Lee Haram · Moon Taesik · Han Jiho
+하람은 간호대학에 다시 갔다. 태식은 국밥집 이야기를 아직도 한다. 지호는 산에서 나무를 심는다.	Haram went back to nursing school. Taesik still talks about that soup place. Jiho plants trees in the mountains.
+봄에 퇴원했다. 지금도 하루에 열한 통씩 문자를 보낸다.	Left the hospital in spring. Still sends eleven texts a day.
+스물셋. 3분대는 해마다 그날에 모인다. 한 자리는 비워 둔다.	Twenty-three. 3rd Squad meets every year on that day. One seat is left empty.
+이름을 몰랐던 병사	The soldier whose name I didn't know
+포로 교환 명단에 열여덟 살이 스물세 명 있었다. 현우는 하나하나 소리 내어 읽었다.	On the prisoner exchange list there were twenty-three eighteen-year-olds. Hyunwoo read every name aloud.
+수용소에서 겨울을 났다. 현우는 두 번 찾아갔다. 이름은 첫날에 물었다.	Spent the winter in the camp. Hyunwoo visited twice. He asked the name on the first day.
+이모네에서 동생을 찾았다. 치킨은 세 마리를 시켰다.	Found his brother at their aunt's. They ordered three boxes of chicken.
+그해 겨울, 모르는 번호로 문자가 왔다. ‘형, 치킨 안 잊었죠.’	That winter a text came from an unknown number. ‘You didn't forget the chicken, did you?’
+정지은	Jung Jieun
+버스는 남쪽 끝까지 갔다. 열이레 뒤에 돌아와 고래를 다시 칠했다.	The bus went all the way to the southern coast. She came back seventeen days later and painted the whale again.
+매일 저녁 여섯 시 사십일 분에 문자를 한 통 받는다. 이제는 바로 답장한다.	Every evening at 6:41 a text arrives. Now he answers right away.
+보급 받기 (탄약, 붕대)	Take supplies (ammo, bandages)
+아직 적의 자리다	Still in enemy hands
+탄약과 붕대를 채웠다. 숫자 키로 무기를 바꿀 수 있다.	Ammo and bandages refilled. Change weapons with the number keys.
+이 이야기의 인물, 부대, 사건은 모두 지어낸 것입니다.	All people, units and events in this story are fictional.
+시험판	Test build
+이어하기	Continue
+새 게임	New game
+이어하던 기록은 지워진다.	Your current progress will be erased.
+처음부터 시작한다	Start over
+돌아간다	Go back
+미션 고르기	Choose mission
+아직 가 보지 못했다	Not reached yet
+만드는 중	In progress
+들판의 거점 넷을 뺏고 지킨다. 마을까지 차지하면 이긴다.	Take and hold four points in the fields. Take the village and you win.
+끝내기	Quit
+아직 기록이 없다	No record yet
+싸움터로 간다	To the battlefield
+맡을 일	Role
+때	Time
+지붕 위에서 뭔가 반짝였다. 저격수다. 숨어야 한다.	Something glinted on the roof. A sniper. I have to hide.
+언어 / Language	Language
+마우스 위아래	Vertical mouse
+반대로	Inverted
+그대로	Normal
+화면 흔들림	Screen shake
+자막 크기	Subtitle size
+아주 크게	Very large
+크게	Large
+키 바꾸기	Change keys
+바꿀 줄을 고르고 새 키를 누른다.	Pick a line, then press the new key.
+새 키를 누르세요	Press a key
+처음 키로 되돌린다	Reset to defaults
+앞으로 걷기	Walk forward
+왼쪽으로 걷기	Walk left
+뒤로 걷기	Walk back
+오른쪽으로 걷기	Walk right
+달리기, 숨 참기	Run, hold breath
+누르는 동안 숙이기	Crouch while held
+앉기	Crouch
+엎드리기	Go prone
+넘기, 장면 넘기기	Vault, skip scene
+바주카포 꺼내기	Bazooka
+포격 부르기	Call artillery
+줍기, 열기, 타기	Use, open, get in
+붕대 감기	Bandage
+손전등	Flashlight
+휴대폰	Phone
+[W A S D] 걷기	[W A S D] Walk
+[Shift] 달리기	[Shift] Run
+[R] 재장전	[R] Reload
+[R] 길게 눌러 탄창 확인	[R] Hold to check magazine
+[1] [2] [3] 주무기	[1] [2] [3] Main weapon
+[Q] 바주카포	[Q] Bazooka
+[T] 포격 부르기	[T] Call artillery
+[휠] 조준경 배율	[Wheel] Scope zoom
+[E] 줍기 · 타기	[E] Pick up, get in
+[H] 붕대	[H] Bandage
+[F] 손전등	[F] Flashlight
+[Tab] 휴대폰	[Tab] Phone
+[Esc] 일시정지	[Esc] Pause
+[F1] 도움말	[F1] Help
+[F2] 화면 정보	[F2] Screen info
+수류탄! 피해!	Grenade! Move!
+놈들이 옆으로 돈다! {0} 방향!	They're flanking us! {0}!
+{0} 방향, {1}미터!{2}	{0}, {1} meters!{2}
+장갑차	Armored car
+적 장갑차	Enemy armored car
+열두 시	Twelve o'clock
+한 시	One o'clock
+두 시	Two o'clock
+세 시	Three o'clock
+네 시	Four o'clock
+다섯 시	Five o'clock
+여섯 시	Six o'clock
+일곱 시	Seven o'clock
+여덟 시	Eight o'clock
+아홉 시	Nine o'clock
+열 시	Ten o'clock
+열한 시	Eleven o'clock
+아군 예비	Reserves
+적 예비	Enemy
+[E] {0}	[E] {0}
+[Space] 길게 눌러 건너뛰기	Hold [Space] to skip
+강변 벌판	The Riverside Flats
+교차로의 장갑차	Armored Cars at the Crossing
+끊어진 곳 너머	Across the Gap
+능선 지키기	Holding the Ridge
+능선의 벙커	The Bunker on the Ridge
+다리 어귀	The Bridgehead
+다리 위의 저격수	Snipers on the Bridge
+다리의 끝	The End of the Bridge
+마을 어귀 지휘소	The Command Post
+바위 지대의 저격수	Snipers in the Rocks
+비탈 아래 정자	The Pavilion below the Slope
+상가 뒷마당	The Back Lot
+육교의 기관총	The Gun on the Overpass
+<size=150>귀가</size>\nTHE WAY HOME	<size=130>The Way Home</size>\n귀 가
+<size=104>귀가</size>\nTHE WAY HOME	<size=104>The Way Home</size>\n귀 가
+박도윤    이하람    문태식    한지호	Park Doyun    Lee Haram    Moon Taesik    Han Jiho
+OpenGameArt.org의 CC0 녹음	CC0 recordings from OpenGameArt.org
+\n<size=66>귀가</size>\nTHE WAY HOME	\n<size=66>The Way Home</size>\n귀 가
+[W A S D] 몰기	[W A S D] Drive

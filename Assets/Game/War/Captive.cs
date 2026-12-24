@@ -47,16 +47,16 @@ namespace WayHome.War
     /// <summary>두 가지 가운데 하나를 고르는 물음. [1]과 [2]로 답한다. 시간은 멈추지 않는다.</summary>
     public class Verdict : MonoBehaviour
     {
-        public int Answer { get; private set; } = -1; CanvasGroup all; float born;
+        public int Answer { get; private set; } = -1; CanvasGroup all; float born; readonly UnityEngine.UI.Text[] said = new UnityEngine.UI.Text[2]; string[] ways;
         public static Verdict Show(string what, string first, string second)
         {
-            var g = new GameObject("물음"); var c = g.AddComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 30; var s = g.AddComponent<UnityEngine.UI.CanvasScaler>(); s.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1920, 1080); s.matchWidthOrHeight = 1f; var v = g.AddComponent<Verdict>(); v.all = g.AddComponent<CanvasGroup>(); v.all.alpha = 0f; v.born = Time.time;
+            var g = new GameObject("물음"); var c = g.AddComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 30; var s = g.AddComponent<UnityEngine.UI.CanvasScaler>(); s.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1920, 1080); s.matchWidthOrHeight = 1f; var v = g.AddComponent<Verdict>(); v.all = g.AddComponent<CanvasGroup>(); v.all.alpha = 0f; v.born = Time.time; v.ways = new[] { first, second };
             var mid = new Vector2(.5f, .5f); Color paper = new(.93f, .91f, .85f), amber = new(.93f, .72f, .38f); UiKit.Box(g.transform, "물음 바탕", mid, new Vector2(0, -118), new Vector2(1024, 58), new Color(.03f, .03f, .035f, .62f)); UiKit.Shadowed(UiKit.Label(g.transform, "물음 글", mid, new Vector2(0, -118), new Vector2(1200, 44), 28, TextAnchor.MiddleCenter, paper)).text = what;
-            for (int i = 0; i < 2; i++) { var box = UiKit.Box(g.transform, "답", mid, new Vector2(i == 0 ? -262 : 262, -196), new Vector2(500, 74), new Color(.03f, .03f, .035f, .72f)); UiKit.Box(box.transform, "줄", new Vector2(0, .5f), new Vector2(2, 0), new Vector2(4, 74), amber); var t = UiKit.Label(box.transform, "글", mid, new Vector2(8, 0), new Vector2(470, 60), 28, TextAnchor.MiddleCenter, paper); t.supportRichText = true; t.text = $"<color=#EDB861>[{i + 1}]</color>  {(i == 0 ? first : second)}"; } return v;
+            for (int i = 0; i < 2; i++) { var box = UiKit.Box(g.transform, "답", mid, new Vector2(i == 0 ? -262 : 262, -196), new Vector2(500, 74), new Color(.03f, .03f, .035f, .72f)); UiKit.Box(box.transform, "줄", new Vector2(0, .5f), new Vector2(2, 0), new Vector2(4, 74), amber); var t = UiKit.Label(box.transform, "글", mid, new Vector2(8, 0), new Vector2(470, 60), 28, TextAnchor.MiddleCenter, paper); t.supportRichText = true; v.said[i] = t; } return v;
         }
         void Update()
         {
-            all.alpha = Mathf.MoveTowards(all.alpha, GameSession.IsPlaying ? 1f : 0f, Time.unscaledDeltaTime * 4f); var k = UnityEngine.InputSystem.Keyboard.current; if (k == null || !GameSession.IsPlaying || Time.time - born < .5f) return; if (k.digit1Key.wasPressedThisFrame || k.numpad1Key.wasPressedThisFrame) Answer = 0; else if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame) Answer = 1;
+            all.alpha = Mathf.MoveTowards(all.alpha, GameSession.IsPlaying ? 1f : 0f, Time.unscaledDeltaTime * 4f); for (int i = 0; i < 2; i++) said[i].text = $"<color=#EDB861>[{(Keys.Pad ? i == 0 ? "◀" : "▶" : i == 0 ? "1" : "2")}]</color>  {ways[i]}"; var hand = PlayerRig.Instance != null ? PlayerRig.Instance.inputs : null; if (hand == null || hand.simulated || !GameSession.IsPlaying || Time.time - born < .5f) return; if (hand.answer >= 0) Answer = hand.answer;
         }
         /// <summary>촬영이 대신 고른다</summary>
         public void Press(int k) => Answer = k;

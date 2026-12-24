@@ -9,7 +9,7 @@ namespace WayHome.War
     public class Ending : MonoBehaviour
     {
         [NoAutoStaticsCleanup] public static bool Skip, Test; [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetStatics() => Skip = Test = false;
-        const string Words = "<size=30>기획 · 이야기 · 프로그램 · 그림</size>\nTHE WAY HOME 만드는 사람들\n\n\n<size=30>3분대</size>\n박도윤    이하람    문태식    한지호\n최건우    오세진    정현우\n\n\n<size=30>만든 도구</size>\nUnity    Blender\n\n\n<size=30>글꼴</size>\n검은고딕    도현    주아    나눔손글씨 펜    Noto Sans KR\n<size=24>SIL Open Font License 1.1</size>\n\n\n이 이야기에 나오는 사람과 부대와 사건은\n모두 지어낸 것입니다.\n\n\n\n\n끝까지 함께 걸어 주셔서 고맙습니다.\n\n\n\n<size=54>밥은 드셨어요?</size>";
+        const string Words = "<size=30>기획 · 이야기 · 프로그램 · 그림</size>\nTHE WAY HOME 만드는 사람들\n\n\n<size=30>3분대</size>\n박도윤    이하람    문태식    한지호\n최건우    오세진    정현우\n\n\n<size=30>만든 도구</size>\nUnity    Blender\n\n\n<size=30>글꼴</size>\n검은고딕    도현    주아    나눔손글씨 펜    Noto Sans KR\n<size=24>SIL Open Font License 1.1</size>\n\n\n<size=30>소리</size>\nOpenGameArt.org의 CC0 녹음\n\n\n이 이야기에 나오는 사람과 부대와 사건은\n모두 지어낸 것입니다.\n\n\n\n\n끝까지 함께 걸어 주셔서 고맙습니다.\n\n\n\n<size=54>밥은 드셨어요?</size>";
         Text roll, title; float at, held; bool over;
 
         public static IEnumerator Roll(Mission6 mission)
