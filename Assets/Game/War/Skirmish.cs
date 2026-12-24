@@ -152,7 +152,7 @@ namespace WayHome.War
         // ---------------------------------------------------------------- 끝
         void End(bool win)
         {
-            won = win; final = Score; defending = false; done = Ended = true; Inside = Contested = false; Hud.Objective(""); battle.Truce(20f); record = Flow.Free != null && Flow.Record(Flow.Free.Key, final); if (win) { battle.over = true; Settle(); Charge(14f); Music.Sting("won", .5f); } else Music.Sting("fell", .5f); StartCoroutine(Close_());
+            won = win; final = Score; defending = false; done = Ended = true; Inside = Contested = false; Hud.Objective(""); battle.Truce(20f); record = Flow.Free != null && Flow.Record(Flow.Free.Key, final); if (win) { if (Flow.Free != null) Feats.Won(Flow.Free, Deaths); battle.over = true; Settle(); Charge(14f); Music.Sting("won", .5f); } else Music.Sting("fell", .5f); StartCoroutine(Close_());
         }
         IEnumerator Close_()
         {

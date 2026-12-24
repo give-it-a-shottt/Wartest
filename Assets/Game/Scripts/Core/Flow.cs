@@ -68,7 +68,7 @@ namespace WayHome
         /// <summary>미션 안의 저장 지점. 미션 1은 Checkpoint 전체를, 큰 전투는 고비의 번호를 적는다.</summary>
         public static void Mark(int stage, Checkpoint point = null) { if (!Running) return; Data.chapter = now; Data.stage = stage; Data.checkpoint = point == null ? "" : JsonUtility.ToJson(point); Write(); }
 
-        public static void NewGame() { var old = Data; data = new Save { level = old.level, reached = old.reached }; for (int i = 0; i < old.keys.Count; i++) if (old.keys[i].StartsWith("free_")) Keep(old.keys[i], old.values[i]); Begin(0); }
+        public static void NewGame() { var old = Data; data = new Save { level = old.level, reached = old.reached }; for (int i = 0; i < old.keys.Count; i++) if (old.keys[i].StartsWith("free_") || old.keys[i].StartsWith("feat_")) Keep(old.keys[i], old.values[i]); Begin(0); }
         /// <summary>미션을 이야기부터 시작한다.</summary>
         public static void Begin(int chapter) { AtTitle = false; Free = null; now = chapter; opening = true; Checkpoint.Last = null; Mission1.StartAt = null; Data.chapter = chapter; Data.stage = 0; Data.checkpoint = ""; Data.reached = Mathf.Max(Data.reached, chapter); Write(); Loading.Go(Chapters[chapter].scene, Chapters[chapter]); }
         public static void Continue()

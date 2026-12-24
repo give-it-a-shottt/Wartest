@@ -903,3 +903,38 @@ OpenGameArt.org의 CC0 녹음	CC0 recordings from OpenGameArt.org
 바위 지대	Rocks
 능선 교통호	Ridge Trench
 지금이다! {0}까지, 전원 앞으로!	Now! To the {0}! Everyone, forward!
+기록	Records
+첫날 밤	First Night
+동원훈련장을 빠져나왔다	Escaped the reserve training camp
+들판을 건너	Across the Fields
+들판의 전투를 마쳤다	Finished the battle in the fields
+고개를 넘어	Over the Pass
+밤의 고갯마루를 지났다	Made it over the mountain pass at night
+텅 빈 거리	Empty Streets
+신도시의 전투를 마쳤다	Finished the battle in the new town
+새벽 네 시	Four in the Morning
+한강 다리를 건넜다	Crossed the Han River bridge
+집에 도착했다	Reached home
+빈자리 없는 밥상	No Empty Seat
+건우와 세진이 함께 집에 왔다	Geonu and Sejin came home with you
+돌아보지 말고	Don't Look Back
+어린 병사를 집으로 보냈다	Sent the young soldier home
+쉬운 길은 없다	No Easy Road
+어려움에서 미션 하나를 마쳤다	Finished a mission on Hard
+한 번도 쓰러지지 않고	Never Down
+큰 전투 하나를 쓰러지지 않고 마쳤다	Finished a large battle without falling
+쇠를 멈추는 법	Stopping Steel
+한 전투에서 바주카포로 전차나 장갑차 셋을 멈췄다	Stopped three armored vehicles with rockets in one battle
+먼 곳	Far Away
+저격총으로 200미터 밖의 적을 맞혀 쓰러뜨렸다	Took down an enemy beyond 200 meters with the sniper rifle
+한 번에 넷	Four at Once
+수류탄 하나로 적 넷을 쓰러뜨렸다	Took down four enemies with one grenade
+되찾은 땅	Ground Retaken
+자유 전투에서 이겼다	Won a Free Battle
+세 싸움터	Three Battlefields
+세 싸움터의 자유 전투에서 모두 이겼다	Won a Free Battle on all three battlefields
+철갑	Armored
+전차를 몰고 자유 전투에서 이겼다	Won a Free Battle as a tank driver
+끝까지 서 있다	Last One Standing
+자유 전투에서 한 번도 쓰러지지 않고 이겼다	Won a Free Battle without falling once
+아직 알 수 없다	Not yet known

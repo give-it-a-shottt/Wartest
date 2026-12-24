@@ -155,6 +155,22 @@ namespace WayHome.Tests
         }
 
         [Test]
+        public void 해낸_일은_조건이_맞을_때_한_번만_기록된다()
+        {
+            Assert.IsTrue(Flow.NoDisk); var keys = new System.Collections.Generic.List<string>(Flow.Data.keys); var values = new System.Collections.Generic.List<int>(Flow.Data.values); int level = Flow.Data.level, seen = 0; Flow.Data.keys.Clear(); Flow.Data.values.Clear(); Flow.Data.level = 1; Feats.Earned += _ => seen++;
+            bool Has(string id) => System.Array.Find(Feats.All, f => f.id == id).Done;
+            try
+            {
+                Feats.Finish(0, 3); Assert.IsTrue(Has("camp")); Assert.IsFalse(Has("clean")); Assert.AreEqual(1, Feats.Count); Feats.Finish(0, 3); Assert.AreEqual(1, seen, "같은 일을 두 번 알리지 않는다");
+                Feats.Finish(1, 1); Assert.IsFalse(Has("clean")); Flow.Choose("soldier", 0); Feats.Finish(2, 0); Assert.IsTrue(Has("clean")); Assert.IsFalse(Has("boy")); Flow.Choose("soldier", 1); Feats.Finish(2, 2); Assert.IsTrue(Has("boy"));
+                Flow.Choose("geonu", 1); Flow.Choose("sejin", 0); Feats.Finish(5, 0); Assert.IsTrue(Has("home")); Assert.IsFalse(Has("table")); Flow.Choose("sejin", 1); Feats.Finish(5, 0); Assert.IsTrue(Has("table")); Assert.IsFalse(Has("hard")); Flow.Data.level = 2; Feats.Finish(3, 4); Assert.IsTrue(Has("hard"));
+                Feats.Won(new Flow.Fight { map = 0, role = 4 }, 2); Assert.IsTrue(Has("free") && Has("tank")); Assert.IsFalse(Has("steady")); Feats.Won(new Flow.Fight { map = 1 }, 0); Assert.IsTrue(Has("steady")); Assert.IsFalse(Has("grounds")); Feats.Won(new Flow.Fight { map = 2, night = true }, 1); Assert.IsTrue(Has("grounds"));
+                foreach (var f in Feats.All) { Lang.Show(1); Assert.AreNotEqual(f.name, Lang.T(f.name)); Assert.AreNotEqual(f.text, Lang.T(f.text)); }
+            }
+            finally { Lang.Show(0); Feats.Earned = null; Flow.Data.keys = keys; Flow.Data.values = values; Flow.Data.level = level; foreach (var b in Object.FindObjectsByType<FeatBanner>(FindObjectsInactive.Include)) Object.DestroyImmediate(b.gameObject); }
+        }
+
+        [Test]
         public void 영어로_바꾸면_글이_조각마다_옮겨지고_바꾼_키가_안내에_보인다()
         {
             int was = Lang.Now;

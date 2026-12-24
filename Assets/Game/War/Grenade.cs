@@ -33,7 +33,7 @@ namespace WayHome.War
                 if (hit) { float into = -Vector3.Dot(speed, n); speed = Vector3.Reflect(speed, n) * .34f; q = stop + n * .06f; if (into > 1.4f && Time.time > knock) { knock = Time.time + .12f; SoundBank.PlayAt(SoundId.Footstep, q, Mathf.Clamp01(into * .1f), 1.6f); } if (n.y > .6f && speed.magnitude < .7f) still = true; }
                 transform.position = q; transform.Rotate(620f * dt * Mathf.Clamp01(speed.magnitude * .2f), 340f * dt * Mathf.Clamp01(speed.magnitude * .2f), 0);
             }
-            if (Time.time - born < fuse) return; var b = Battle.I; Vector3 e = transform.position; if (b != null) { if (Splash.Wet(ref e)) { Splash.Up(e, .6f); b.Boom(e, .55f, SoundId.Boom); } else { Fx.Explosion(e, .55f, .62f); b.Boom(e, .6f, SoundId.Boom); } b.Blast(e, Reach, War.Me, 0); b.Harm(e, Radius, Damage, .75f); } Destroy(gameObject);
+            if (Time.time - born < fuse) return; var b = Battle.I; Vector3 e = transform.position; if (b != null) { if (Splash.Wet(ref e)) { Splash.Up(e, .6f); b.Boom(e, .55f, SoundId.Boom); } else { Fx.Explosion(e, .55f, .62f); b.Boom(e, .6f, SoundId.Boom); } int had = b.Kills; b.Blast(e, Reach, War.Me, 0); if (b.Kills - had >= 4) Feats.Earn("grenade"); b.Harm(e, Radius, Damage, .75f); } Destroy(gameObject);
         }
 
         void Update()

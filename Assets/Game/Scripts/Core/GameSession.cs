@@ -101,7 +101,7 @@ namespace WayHome
             if (Phase != SessionPhase.Playing) return;
             LogPath = Telemetry.Current.Finish("complete", rig);
             Enter(SessionPhase.Complete);
-            LockCursor(false); ShowResult();
+            LockCursor(false); ShowResult(); if (Flow.Running) Feats.Finish(Flow.Current, Telemetry.Current.deaths);
         }
 
         void Enter(SessionPhase phase) { Phase = phase; phaseStart = Time.unscaledTime; }

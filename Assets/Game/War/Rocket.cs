@@ -22,7 +22,7 @@ namespace WayHome.War
             for (puff += l; puff > 1.1f; puff -= 1.1f) Fx.Smoke(b - d / l * puff, Random.insideUnitSphere * .35f, Random.Range(.35f, .62f), Random.Range(1.5f, 2.6f), new Color(.72f, .70f, .66f, .55f));
             var tank = Tank.Hit(a, d / l, l, team, out Vector3 at); bool stop = tank != null; if (Physics.Raycast(a, d / l, out var hit, l, Layers.WorldMask, QueryTriggerInteraction.Ignore) && (!stop || hit.distance < Vector3.Distance(a, at) - .3f)) { at = hit.point; stop = true; tank = hit.collider.GetComponentInParent<Tank>(); if (tank != null && tank.Team == team) tank = null; }
             if (!stop && Time.time - born > .05f && Battle.I.Struckby(a, d / l, l, 1 - team, out Vector3 body)) { at = body; stop = true; } if (!stop && Time.time - born < 4f && Mathf.Abs(b.x) < 420f && Mathf.Abs(b.z) < 420f) return;
-            if (stop) { if (tank != null) tank.Strike(at, speed.normalized, by); else Fx.Explosion(at, .55f, .7f); Battle.I.Boom(at, tank != null ? .8f : .7f, SoundId.Boom); Battle.I.Blast(at, Reach, by); Battle.I.Harm(at, 6f, 70f, by == War.Me ? .6f : 1f); } Destroy(gameObject);
+            if (stop) { if (tank != null) { bool was = tank.Dead; tank.Strike(at, speed.normalized, by); if (by == War.Me && !was && tank.Dead && ++Battle.I.rockets >= 3) Feats.Earn("rocket"); } else Fx.Explosion(at, .55f, .7f); Battle.I.Boom(at, tank != null ? .8f : .7f, SoundId.Boom); Battle.I.Blast(at, Reach, by); Battle.I.Harm(at, 6f, 70f, by == War.Me ? .6f : 1f); } Destroy(gameObject);
         }
     }
 }

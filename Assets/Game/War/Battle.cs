@@ -220,6 +220,8 @@ namespace WayHome.War
         }
 
         // ---------------------------------------------------------------- 플레이어가 쏜 총
+        /// 이 싸움에서 내 바주카포로 멈춘 전차
+        internal int rockets;
         bool Aimed(Vector3 from, Vector3 dir, float reach, float damage, out Vector3 point, out bool head)
         {
             int best = -1; float nearest = reach; head = false; point = default; float3 o = from, d = normalize((float3)dir);
@@ -237,7 +239,7 @@ namespace WayHome.War
                 if (Rod(o, d, float3(m.pos.x, y + .12f, m.pos.y), float3(m.pos.x, y + (low ? .98f : 1.42f), m.pos.y) + fwd * .05f, .25f, out t) && t < nearest - .02f) { nearest = t; best = i; head = false; }
             }
             if (best < 0) return false; point = from + (Vector3)(d * nearest); var hit = men[best]; hit.hp -= damage * (head ? 3f : 1f) / 100f + (head ? .5f : 0); hit.think = Mathf.Min(hit.think, Time.time + .4f);
-            if (hit.hp <= 0) { deaths.Clear(); men[best] = Think.Fell(ref hit, d.xz, Time.time, Random.Range(8f, 15f), Random.value, War.Me, deaths, score); foreach (var x in deaths) Lay(x); deaths.Clear(); } else men[best] = hit;
+            if (hit.hp <= 0) { if (nearest > 200f && Roles.I != null && Roles.I.Current == Roles.Sniper) Feats.Earn("far"); deaths.Clear(); men[best] = Think.Fell(ref hit, d.xz, Time.time, Random.Range(8f, 15f), Random.value, War.Me, deaths, score); foreach (var x in deaths) Lay(x); deaths.Clear(); } else men[best] = hit;
             return true;
         }
         /// <summary>이 병사가 눈에 보이는가. 자동 시험이 쓴다.</summary>

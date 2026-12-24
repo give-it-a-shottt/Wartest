@@ -29,7 +29,15 @@ namespace WayHome.War
             list.Add(new Menu.Item("새 게임", () => { if (!Flow.CanContinue) { Flow.NewGame(); return; } menu.Set("이어하던 기록은 지워진다.", new List<Menu.Item> { new("처음부터 시작한다", Flow.NewGame), new("돌아간다", () => menu.Back()) }, true); }));
             list.Add(new Menu.Item("미션 고르기", () => { var pick = new List<Menu.Item>(); foreach (var c in Flow.Chapters) { int n = c.Number - 1; bool open = c.ready && n <= Flow.Data.reached; pick.Add(new Menu.Item(open ? $"{c.Name}      <size=26><color=#A8A499>{c.when},  집까지 {c.left} km</color></size>" : c.ready ? $"{c.Name}      <size=26>아직 가 보지 못했다</size>" : $"{c.Name}      <size=26>만드는 중</size>", () => Flow.Begin(n)) { dim = !open }); } pick.Add(new Menu.Item("뒤로", () => menu.Back())); menu.Set("", pick, true); }));
             list.Add(new Menu.Item("자유 전투", () => menu.Set("거점 넷을 뺏고 지킨다. 마지막 거점까지 차지하면 이긴다.", Skirmish(), true)));
+            list.Add(new Menu.Item($"기록      <size=26><color=#A8A499>{Feats.Count} / {Feats.All.Length}</color></size>", () => menu.Set("", Records(), true)));
             list.Add(new Menu.Item("설정", () => menu.Set("", Menu.Settings(menu, rig.inputs), true))); list.Add(new Menu.Item("끝내기", Flow.Quit)); return list;
+        }
+
+        /// 해낸 일. 아직인 것은 흐리게, 이야기를 미리 알려 주는 것은 가려서 보여 준다
+        List<Menu.Item> Records()
+        {
+            var list = new List<Menu.Item>(); foreach (var f in Feats.All) { bool done = f.Done; string tone = done ? "#F5BD61" : "#ABA89E", quiet = done ? "#EDE8D9" : "#ABA89E", name = $"<color={tone}>{f.name}</color>", text = $"<size=23><color={quiet}>{(done || !f.secret ? f.text : "아직 알 수 없다")}</color></size>"; list.Add(new Menu.Item(name, () => text, null)); }
+            list.Add(new Menu.Item("뒤로", () => menu.Back())); return list;
         }
 
         /// 자유 전투를 고르는 자리: 맡을 일, 때, 난이도
