@@ -49,7 +49,8 @@ namespace WayHome.War
             base.Awake(); stars = new GameObject("조명탄").AddComponent<StarShell>(); stars.sky = sky; stars.rig = rig;
         }
         /// 조명탄은 먼 도시까지 비추지 않는다. 밤에는 검은 모양만 남긴다
-        void LateUpdate() { if (town == null || sky == null || shaded == sky.Night) return; shaded = sky.Night; lit ??= town.sharedMaterials; town.sharedMaterials = shaded ? System.Array.ConvertAll(lit, _ => shadow) : lit; }
+        void LateUpdate() => Shade();
+        internal void Shade() { if (town == null || sky == null || shaded == sky.Night) return; shaded = sky.Night; lit ??= town.sharedMaterials; town.sharedMaterials = shaded ? System.Array.ConvertAll(lit, _ => shadow) : lit; }
         /// 이야기의 때에 맞춰 밤을 만든다
         internal void Night(float how) { bright = want = how; sky.Dark(how, Glow); }
         internal StarShell Stars => stars; /// <summary>이야기 장면이 병사들을 비켜 세우는 자리</summary>

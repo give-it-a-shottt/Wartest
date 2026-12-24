@@ -43,8 +43,15 @@ namespace WayHome
 
         public static string T(string s)
         {
-            if (string.IsNullOrEmpty(s) || Now == 0 && !Keys.Moved) return s; if (done.TryGetValue(s, out var r)) return r;
-            r = Now == 0 ? s : Whole(s); if (Keys.Moved) r = Keys.Swap(r); if (done.Count > 3000) done.Clear(); return done[s] = r;
+            if (string.IsNullOrEmpty(s) || Now == 0 && !Keys.Moved) return Josa(s); if (done.TryGetValue(s, out var r)) return r;
+            r = Now == 0 ? Josa(s) : Whole(s); if (Keys.Moved) r = Keys.Swap(r); if (done.Count > 3000) done.Clear(); return done[s] = r;
+        }
+
+        /// 이름 뒤에 붙인 "를"은 받침이 있으면 "을"로 보여 준다 (육교 밑를 → 육교 밑을)
+        static string Josa(string s)
+        {
+            int i = s == null ? -1 : s.IndexOf('를', 0); while (i >= 0) { if (i > 0 && s[i - 1] >= '가' && s[i - 1] <= '힣' && (s[i - 1] - '가') % 28 != 0) s = s.Substring(0, i) + "을" + s.Substring(i + 1); i = s.IndexOf('를', i + 1); }
+            return s;
         }
 
         static bool Korean(string s) { foreach (char c in s) if (c >= '가' && c <= '힣') return true; return false; }

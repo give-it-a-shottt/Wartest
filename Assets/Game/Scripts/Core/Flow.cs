@@ -37,13 +37,16 @@ namespace WayHome
         [NoAutoStaticsCleanup] public static bool AtTitle;
 
         /// <summary>자유 전투에서 고른 것: 맡을 일(0 소총, 1 저격, 2 기관총, 3 바주카포, 4 전차)과 때</summary>
-        public sealed class Fight { public int role; public bool night; public string Key => $"free_{role}{(night ? "n" : "d")}"; }
+        public sealed class Fight { public int map, role; public bool night; public string Key => $"free_{(map == 0 ? "" : map + "_")}{role}{(night ? "n" : "d")}"; }
+        /// <summary>자유 전투의 싸움터: 이름, 장면, 전차를 몰 수 있는가, 때 (-1 고를 수 있음, 0 낮만, 1 밤만), 이기고 졌을 때의 말</summary>
+        public static readonly (string name, string scene, bool tank, int when, string won, string lost)[] Grounds = { ("들판", "War", true, -1, "들판을 되찾았다", "들판을 내주었다"), ("신도시", "City", false, 0, "거리를 되찾았다", "거리를 내주었다"), ("고갯마루", "Pass", false, 1, "고개를 되찾았다", "고개를 내주었다") };
         /// <summary>자유 전투를 하는 중이면 그 조건, 이야기를 하는 중이면 없음</summary>
         [NoAutoStaticsCleanup] public static Fight Free;
         public static readonly string[] Jobs = { "소총", "저격", "기관총", "바주카포", "전차" };
-        public static void Skirmish(int role, bool night)
+        public static void Skirmish(int map, int role, bool night)
         {
-            AtTitle = false; now = -1; opening = false; Resume = 0; Checkpoint.Last = null; Mission1.StartAt = null; Free = new Fight { role = role, night = night }; Keep("free_role", role); Keep("free_night", night ? 1 : 0); Write(); Loading.Go("War", new Chapter { when = night ? "자유 전투   달밤" : "자유 전투   아침", place = "들판", left = -1 });
+            var ground = Grounds[map]; if (!ground.tank && role == 4) role = 0; if (ground.when >= 0) night = ground.when == 1; Keep("free_map", map);
+            AtTitle = false; now = -1; opening = false; Resume = 0; Checkpoint.Last = null; Mission1.StartAt = null; Free = new Fight { map = map, role = role, night = night }; Keep("free_role", role); Keep("free_night", night ? 1 : 0); Write(); Loading.Go(ground.scene, new Chapter { when = map == 1 ? "자유 전투   한낮" : night ? "자유 전투   달밤" : "자유 전투   아침", place = ground.name, left = -1 });
         }
         static void Keep(string key, int value) { int k = Data.keys.IndexOf(key); if (k < 0) { Data.keys.Add(key); Data.values.Add(value); } else Data.values[k] = value; }
         /// <summary>가장 높은 점수를 적는다. 새 기록이면 참</summary>
@@ -104,7 +107,7 @@ namespace WayHome
         IEnumerator Run(string scene, Flow.Chapter chapter)
         {
             var c = gameObject.AddComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 100; var s = gameObject.AddComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1920, 1080); s.matchWidthOrHeight = 1f; var paper = new Color(.93f, .91f, .85f);
-            black = UiKit.Fill(transform, "검은 화면", Color.clear); text = UiKit.Label(transform, "글", new Vector2(.5f, .5f), Vector2.zero, new Vector2(1500, 320), 38, TextAnchor.MiddleCenter, paper); text.supportRichText = true; text.lineSpacing = 1.35f; text.text = chapter == null ? "<size=104>귀가</size>\nTHE WAY HOME" : $"{chapter.when}\n<size=66>{chapter.place}</size>\n{(chapter.left < 0 ? "거점을 차례로 빼앗아 마을까지 간다" : $"집까지 {chapter.left} km")}";
+            black = UiKit.Fill(transform, "검은 화면", Color.clear); text = UiKit.Label(transform, "글", new Vector2(.5f, .5f), Vector2.zero, new Vector2(1500, 320), 38, TextAnchor.MiddleCenter, paper); text.supportRichText = true; text.lineSpacing = 1.35f; text.text = chapter == null ? "<size=104>귀가</size>\nTHE WAY HOME" : $"{chapter.when}\n<size=66>{chapter.place}</size>\n{(chapter.left < 0 ? "거점을 차례로 빼앗고 지킨다" : $"집까지 {chapter.left} km")}";
             tip = UiKit.Label(transform, "도움말", new Vector2(.5f, 0), new Vector2(0, 92), new Vector2(1500, 40), 24, TextAnchor.MiddleCenter, new Color(paper.r, paper.g, paper.b, .6f)); tip.supportRichText = true; tip.text = chapter == null ? "" : tips[UnityEngine.Random.Range(0, tips.Length)].Replace("[", "<color=#EDB861>[").Replace("]", "]</color>"); line = UiKit.Box(transform, "진행", new Vector2(.5f, 0), new Vector2(0, 66), new Vector2(0, 3), new Color(.93f, .72f, .38f, .8f));
             while (alpha < 1f) yield return null; float began = Time.unscaledTime; AsyncOperation load = null;
 #if UNITY_EDITOR

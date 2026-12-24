@@ -57,7 +57,7 @@ namespace WayHome.War
         {
             var w = Battle.I; if (w == null) return; var (_, a, b, full, most) = Operation.I.Count; if (Time.frameCount % 6 == 0) { ours.text = a.ToString("N0"); theirs.text = b.ToString("N0"); }
             ourBar.rectTransform.sizeDelta = new Vector2(340 * a / full, 10); theirBar.rectTransform.sizeDelta = new Vector2(340 * b / most, 10); front.anchoredPosition = new Vector2(Mathf.Lerp(front.anchoredPosition.x, Bar((w.line.x + Mathf.Min(w.line.y, w.line.x + 60f)) * .5f), .02f), 0); Guide();
-            mark = Mathf.MoveTowards(mark, 0, Time.deltaTime * 1.5f); if (Time.frameCount % 5 == 0) kills.text = Operation.I.Corner; kills.color = Color.Lerp(Dim, new Color(1f, .74f, .36f), mark); kills.transform.localScale = Vector3.one * (1f + mark * .16f);
+            mark = Mathf.MoveTowards(mark, 0, Time.deltaTime * 1.5f); if (Time.frameCount % 5 == 0) kills.text = Operation.I.Corner; kills.color = Color.Lerp(new Color(Dim.r, Dim.g, Dim.b, .88f), new Color(1f, .74f, .36f), mark); kills.transform.localScale = Vector3.one * (1f + mark * .16f);
             Scoping(); Hurt(); Dangers(); GetComponent<Canvas>().enabled = !Cinema.Playing && GameSession.Instance.Phase != SessionPhase.Complete; note.enabled = Time.time < noteUntil && GameSession.IsPlaying;
         }
 

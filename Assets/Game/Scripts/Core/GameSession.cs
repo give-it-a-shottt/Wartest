@@ -118,7 +118,7 @@ namespace WayHome
         {
             sameRun = fromSave;
             if (!fromSave) { Checkpoint.Last = null; Mission1.StartAt = null; }
-            Time.timeScale = 1f; if (Flow.Free != null) { Flow.Skirmish(Flow.Free.role, Flow.Free.night); return; } if (!fromSave && Flow.Running) { Flow.Begin(Flow.Current); return; }
+            Time.timeScale = 1f; if (Flow.Free != null) { Flow.Skirmish(Flow.Free.map, Flow.Free.role, Flow.Free.night); return; } if (!fromSave && Flow.Running) { Flow.Begin(Flow.Current); return; }
             var scene = SceneManager.GetActiveScene();
 #if UNITY_EDITOR
             // 빌드 목록에 없는 장면도 에디터에서 다시 시작할 수 있게 한다

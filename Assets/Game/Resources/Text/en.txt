@@ -888,3 +888,18 @@ OpenGameArt.org의 CC0 녹음	CC0 recordings from OpenGameArt.org
 수류탄 던지기	Throw a grenade
 수류탄 {0}	Grenades {0}
 수류탄이 없다. 보급 상자에서 채울 수 있다.	No grenades left. Refill at a supply crate.
+거점 넷을 뺏고 지킨다. 마지막 거점까지 차지하면 이긴다.	Take and hold four points. Take the last one and you win.
+거점을 차례로 빼앗고 지킨다	Take the points one by one, and hold them
+싸움터	Battlefield
+한낮	Midday
+거리를 되찾았다	The streets are ours again
+거리를 내주었다	The streets are lost
+고개를 되찾았다	The pass is ours again
+고개를 내주었다	The pass is lost
+버스 정류장	Bus Stop
+육교 밑	Overpass
+중계기 건물 앞	Relay Building
+산 아래 길목	Foot of the Mountain
+바위 지대	Rocks
+능선 교통호	Ridge Trench
+지금이다! {0}까지, 전원 앞으로!	Now! To the {0}! Everyone, forward!

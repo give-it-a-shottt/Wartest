@@ -160,7 +160,7 @@ namespace WayHome.Tests
             int was = Lang.Now;
             try
             {
-                Lang.Show(0); Assert.AreEqual("새 게임", Lang.T("새 게임"));
+                Lang.Show(0); Assert.AreEqual("새 게임", Lang.T("새 게임")); Assert.AreEqual("육교 밑을 빼앗는다 정자를", Lang.T("육교 밑를 빼앗는다 정자를"));   // 받침에 맞는 조사
                 Lang.Show(1);
                 Assert.AreEqual("New game", Lang.T("새 게임"));
                 Assert.AreEqual("Haram: Ten o'clock, 40 meters! In the trench!", Lang.T("이하람: 열 시 방향, 40미터! 교통호 안이다!"));   // 말하는 사람, 끼운 말
