@@ -32,7 +32,7 @@ namespace WayHome
         /// <summary>무기를 바꾸는 중.</summary>
         [NonSerialized] public bool switching;
 
-        public bool Lowered => !Armed || switching || rig.controller.IsVaulting || rig.phone.IsOpen || rig.vitals.IsBandaging || rig.controller.IsSprinting;
+        public bool Lowered => !Armed || switching || rig.controller.IsVaulting || rig.phone.IsOpen || rig.vitals.IsBandaging || rig.controller.IsSprinting || rig.controller.burden < 1f;
 
         public delegate bool CrowdRay(Vector3 from, Vector3 direction, float reach, float damage, out Vector3 point, out bool head);
         /// <summary>군중 전투가 있을 때 총알이 누구를 맞혔는지 묻는다.</summary>

@@ -4,13 +4,22 @@ using UnityEngine;
 
 namespace WayHome.War.EditorTools
 {
-    /// <summary>시험 전투만 담은 실행 파일을 만든다.</summary>
+    /// <summary>게임 전체(제목, 미션 1, 미션 2)를 담은 실행 파일을 만든다.</summary>
     static class WarBuild
     {
+        const string BootPath = "Assets/Game/Scenes/Title.unity"; static readonly string[] Order = { BootPath, "Assets/Game/Scenes/Prototype.unity", BattleSceneBuilder.Path };
+        /// 편집기에서도 장면 사이를 오갈 수 있게, 빠진 장면이 있으면 목록을 채운다
+        [InitializeOnLoadMethod] static void KeepList() { EditorApplication.delayCall += () => { if (EditorApplication.isPlayingOrWillChangePlaymode || !Array.TrueForAll(Order, System.IO.File.Exists)) return; var now = EditorBuildSettings.scenes; if (!Array.TrueForAll(Order, p => Array.Exists(now, s => s.path == p && s.enabled))) EditorBuildSettings.scenes = Array.ConvertAll(Order, s => new EditorBuildSettingsScene(s, true)); }; }
+        /// 실행 파일이 맨 먼저 여는 빈 장면
+        internal static void Boot()
+        {
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(BootPath) != null) return; var s = UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Single); var cam = new GameObject("카메라") { tag = "MainCamera" }.AddComponent<Camera>(); cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(.02f, .02f, .025f); cam.gameObject.AddComponent<AudioListener>(); new GameObject("시작").AddComponent<WayHome.Boot>(); UnityEditor.SceneManagement.EditorSceneManager.SaveScene(s, BootPath);
+        }
         public static void Build()
         {
-            PlayerSettings.enableFrameTimingStats = true; PlayerSettings.productName = "귀가 - 1000 대 1000 시험"; string to = Environment.GetEnvironmentVariable("WAR_OUT") ?? "Build/WarTest.exe";
-            var r = BuildPipeline.BuildPlayer(new[] { BattleSceneBuilder.Path }, to, BuildTarget.StandaloneWindows64, BuildOptions.None); Debug.Log($"[전장] 실행 파일 {r.summary.result} {r.summary.totalSize / 1048576} MB, 오류 {r.summary.totalErrors}, {r.summary.totalTime}"); EditorApplication.Exit(r.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded ? 0 : 1);
+            PlayerSettings.enableFrameTimingStats = true; PlayerSettings.productName = "귀가 The Way Home"; string to = Environment.GetEnvironmentVariable("WAR_OUT") ?? "Build/WayHome.exe"; Boot();
+            var scenes = Order; EditorBuildSettings.scenes = Array.ConvertAll(scenes, s => new EditorBuildSettingsScene(s, true));
+            var r = BuildPipeline.BuildPlayer(scenes, to, BuildTarget.StandaloneWindows64, BuildOptions.None); Debug.Log($"[전장] 실행 파일 {r.summary.result} {r.summary.totalSize / 1048576} MB, 오류 {r.summary.totalErrors}, {r.summary.totalTime}"); EditorApplication.Exit(r.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded ? 0 : 1);
         }
     }
 }

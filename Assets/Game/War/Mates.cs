@@ -5,12 +5,12 @@ using Random = UnityEngine.Random;
 
 namespace WayHome.War
 {
-    /// <summary>플레이어와 함께 다니는 3분대 다섯 명. 싸우는 것은 전투의 규칙이 맡고, 여기서는 세우고, 본 것을 말하게 한다.</summary>
+    /// <summary>플레이어와 함께 다니는 3분대 여섯 명. 싸우는 것은 전투의 규칙이 맡고, 여기서는 세우고, 본 것을 말하게 한다.</summary>
     public class Mates
     {
-        public static readonly string[] Names = { "박도윤 하사", "최건우", "이하람", "한지호", "문태식" }; static readonly float2[] places = { new(-4f, 5f), new(4.4f, 4.2f), new(-7.4f, 1f), new(7.6f, 0), new(.6f, -4.4f) };
+        public static readonly string[] Names = { "박도윤 하사", "최건우", "이하람", "한지호", "문태식", "오세진" }; static readonly float2[] places = { new(-4f, 5f), new(4.4f, 4.2f), new(-7.4f, 1f), new(7.6f, 0), new(.6f, -4.4f), new(-3.2f, -3.0f) };
         static readonly string[] hours = { "열두", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열", "열한" };
-        static readonly byte[] roles = { Cast.Sergeant, Cast.Gunner, Cast.Medic, Cast.Sniper, Cast.Rocket }; static readonly float[] sizes = { 1f, 1.045f, .97f, .985f, 1.01f };
+        static readonly byte[] roles = { Cast.Sergeant, Cast.Gunner, Cast.Medic, Cast.Sniper, Cast.Rocket, Cast.Friend }; static readonly float[] sizes = { 1f, 1.045f, .97f, .985f, 1.01f, .98f };
         readonly Battle b; readonly PlayerRig rig; readonly int squad; float next, warned; int talker = 1; Grenade told; bool flanked;
         public int First => squad * War.PerSquad;
 
@@ -20,8 +20,16 @@ namespace WayHome.War
             for (int j = 0; j < War.PerSquad; j++) { var m = men[First + j]; if (j >= Names.Length) { m.alive = 0; m.until = 1e9f; } else { m.slot = places[j]; m.pos = m.goal = q.at + m.slot; m.guard = 1; m.nerve = .5f; m.basis = 9999f; m.kind = roles[j]; m.size = sizes[j]; m.tint = 0f; } men[First + j] = m; }
         }
 
+        /// <summary>이야기 장면에서는 배우가 대신 나오므로 감춘다. 다시 보일 때는 플레이어 곁의 제자리에 선다.</summary>
+        public void Show(bool on)
+        {
+            var men = b.Men; float2 at = float2(rig.transform.position.x, rig.transform.position.z); for (int j = 0; j < Names.Length; j++) { var m = men[First + j]; m.size = on ? sizes[j] : 0f; if (on) { m.pos = m.goal = at + places[j]; m.speed = 0f; m.yaw = m.face = 0f; } men[First + j] = m; }
+        }
+
         internal string Hour(Vector3 to) { Vector3 f = rig.controller.cam.transform.forward; float a = Vector3.SignedAngle(new Vector3(f.x, 0, f.z), new Vector3(to.x, 0, to.z), Vector3.up); return hours[((int)Mathf.Round(a / 30f) + 12) % 12] + " 시"; }
-        string Who() { talker = 1 + (talker + Random.Range(0, 3)) % 4; return Names[talker]; }
+        string Who() { for (int k = 0; k < 8; k++) { talker = 1 + (talker + Random.Range(0, 3)) % (Names.Length - 1); if (b.Men[First + talker].alive == 1) break; } return Names[talker]; }
+        /// <summary>자리를 비웠던 사람이 분대로 돌아온다.</summary>
+        public void Back(int j) { var men = b.Men; var m = men[First + j]; m.size = sizes[j]; m.alive = 1; m.hp = 1f; m.target = -1; m.speed = 0f; m.pos = m.goal = b.Squads[squad].at + places[j]; men[First + j] = m; }
 
         /// 할 말이 있으면 돌려준다. 급한 것부터: 수류탄, 옆으로 도는 적, 가까운 적
         public string Speak(bool quiet)

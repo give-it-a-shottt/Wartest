@@ -58,6 +58,16 @@ namespace WayHome
         Vector3 lastPosition; float lastYaw;
         [HideInInspector] public float stoop;               // 총알을 피해 몸을 숙이고 달리는 정도
         [HideInInspector] public float prone, throwing;     // 엎드린 정도, 던지는 동작의 때 (0이면 던지지 않는다)
+        // ---- 이야기 장면의 몸짓
+        /// <summary>말하는 정도. 고개와 손이 조금 움직인다.</summary>
+        [HideInInspector] public float talk;
+        /// <summary>앉은 정도, 엉덩이가 닿는 높이(m), 뒤로 기댄 각도, 한쪽 다리를 뻗은 정도, 고개를 숙인 각도.</summary>
+        [HideInInspector] public float seat, seatHeight = .42f, recline, stretch, bow;
+        /// <summary>손을 둘 자리(몸 기준, m), 팔꿈치가 향할 쪽, 손목을 돌린 각도, 정도(0~1).</summary>
+        public struct Hand { public Vector3 at, elbow; public float roll, weight; }
+        [System.NonSerialized] public Hand right, left; float seatNow, bowNow, rightNow, leftNow;
+        /// <summary>자리를 옮긴 뒤 지금 자세를 바로 잡는다.</summary>
+        public void Settle() { lastPosition = transform.position; lastYaw = transform.eulerAngles.y; crouchNow = crouch; aimNow = aiming ? 1f : 0f; seatNow = seat; bowNow = bow; walk = Mathf.Clamp01(speed / .8f); attention = gaze != null ? 1f : 0f; rightNow = right.weight; leftNow = left.weight; turn = 0f; }
         Vector2 flinchDirection, eyes; float attention;     // 고개를 돌린 각도(좌우, 위아래)와 눈길을 준 정도
         bool dead;
 
@@ -103,6 +113,7 @@ namespace WayHome
             aimNow = Mathf.MoveTowards(aimNow, aiming ? 1f : 0f, dt / .28f);
             walk = Mathf.MoveTowards(walk, Mathf.Clamp01(speed / .8f), dt / .18f);
             turn = Mathf.MoveTowards(turn, speed < .3f ? Mathf.Clamp01(yawRate / 90f) : 0f, dt / .2f);
+            seatNow = Mathf.MoveTowards(seatNow, seat, dt / .7f); bowNow = Mathf.MoveTowards(bowNow, bow, dt * 40f); rightNow = Mathf.MoveTowards(rightNow, right.weight, dt / .45f); leftNow = Mathf.MoveTowards(leftNow, left.weight, dt / .45f);
             flinch = Mathf.MoveTowards(flinch, 0f, dt / .35f); recoil = Mathf.MoveTowards(recoil, 0f, dt / .09f);
 
             Vector2 seen = eyes; bool sees = gaze != null && Toward(gaze.position, out seen);
@@ -134,8 +145,9 @@ namespace WayHome
             at.x += step * .022f * walk * (1f - run) + Mathf.Sin(time * .6f) * .006f * (1f - walk);
             Quaternion hipTurn = Quaternion.Euler(Mathf.Lerp(2f * walk + 6f * run + 9f * stoop, 6f, low), reachOut * -Mathf.Lerp(5f, 8f, run), step * 3f * walk);
             at.y = Mathf.Min(at.y, Mathf.Lerp(at.y, Mathf.Min(Highest(cLegR, right, at, hipTurn), Highest(cLegL, left, at, hipTurn)), walk));
+            float sit = Mathf.SmoothStep(0, 1, seatNow); if (sit > 0f) { at = Vector3.Lerp(at, new Vector3(0f, seatHeight + .095f + breath * .002f, -.02f), sit); at.z -= Mathf.Sin(sit * Mathf.PI) * .05f; hipTurn = Quaternion.Slerp(hipTurn, Quaternion.Euler(-6f - recline * .7f, 0f, 0f), sit); }
             Set(jHips, at, hipTurn);
-            float lean = Mathf.Lerp(2.5f * walk + 11f * run + 3f * aim + 17f * stoop, 13f, low) + breath * .5f - hit * 13f, share = aimPitch * aim;
+            float lean = Mathf.Lerp(2.5f * walk + 11f * run + 3f * aim + 17f * stoop, 13f, low) + breath * .5f - hit * 13f, share = aimPitch * aim; lean = Mathf.Lerp(lean, 9f + breath * .6f - recline, sit) + Mathf.Sin(sit * Mathf.PI) * 22f;
             Quaternion back = Quaternion.Euler(lean * .5f + share * .25f, reachOut * -1f + flinchDirection.x * hit * 14f, flinchDirection.y * hit * 9f);
             Quaternion chest = Quaternion.Euler(lean + share * .55f + breath * .5f, reachOut * (unarmed ? 6f : 4f) * (1f - aim) + flinchDirection.x * hit * 22f, flinchDirection.y * hit * 12f);
             Turn(jSpine, back); Turn(jTorso, chest);
@@ -145,18 +157,23 @@ namespace WayHome
             Quaternion look = Quaternion.Euler(Mathf.Lerp(-7f + lean * .15f, share + 1f, aim), Mathf.Lerp(glance, 0f, aim), Mathf.Lerp(-5f, 1.5f, aim));
             if (attention > 0f)     // 누군가를 볼 때는 고개를 기울이지 않고 눈을 맞춘다. 아주 조금씩 움직여야 살아 있어 보인다
                 look = Quaternion.Slerp(look, Quaternion.Euler(eyes.y + Mathf.Sin(time * 1.3f) * .9f, eyes.x + Mathf.Sin(time * .83f) * 1.3f, Mathf.Sin(time * .47f) * 1.6f), Mathf.SmoothStep(0, 1, attention) * (1f - aim));
+            if (talk > 0f) look *= Quaternion.Euler(Mathf.Sin(time * 4.7f) * 1.9f * talk + Mathf.Max(0f, Mathf.Sin(time * 1.9f)) * 2.4f * talk, Mathf.Sin(time * 2.9f) * 2.2f * talk, Mathf.Sin(time * 3.3f) * 1.5f * talk);
+            if (bowNow > 0f) look *= Quaternion.Euler(bowNow, 0f, 0f);
             Turn(jNeck, Quaternion.Slerp(chest, look, .5f)); Turn(jHead, look);
 
             if (unarmed)
             {
                 float swing = Mathf.Cos(phase * Mathf.PI * 2f) * Mathf.Lerp(17f, 40f, run) * walk;      // 팔은 반대쪽 발과 함께 나간다
-                Hang(cArmR, -swing, 1f, run * walk, breath); Hang(cArmL, swing, -1f, run * walk, breath);
+                float say = talk * (1f - walk) * (1f - sit); Hang(cArmR, -swing + 16f * say * Mathf.Max(0f, Mathf.Sin(time * 2.3f)), 1f, Mathf.Max(run * walk, say * (.35f + .3f * Mathf.Sin(time * 2.3f))), breath); Hang(cArmL, swing, -1f, run * walk, breath);
+                if (sit > 0f) { Vector3 lap = new Vector3(.13f, seatHeight + .20f, .27f); Place(cArmR, lap, new Vector3(.7f, -.6f, -.5f), 0f, sit * (1f - recline / 60f)); Place(cArmL, new Vector3(-lap.x, lap.y, lap.z), new Vector3(-.7f, -.6f, -.5f), 0f, sit * (1f - recline / 60f)); }
+                Hands();
                 Leg(cLegR, phase, low, 0f, right, g, true); Leg(cLegL, Mathf.Repeat(phase + .5f, 1f), low, 0f, left, g, false);
                 return;
             }
 
             // ---- 총: 개머리판이 어깨에 닿은 채로 회전한다
             Quaternion ready = Quaternion.Euler(38f + breath * .8f + bounce * 2f * walk, -30f + reachOut * 3f, 6f);
+            ready = Quaternion.Slerp(ready, Quaternion.Euler(6f, -64f, 12f), sit);
             Quaternion rotation = Quaternion.Slerp(ready, Quaternion.Euler(share - recoil * 1.6f + Mathf.Sin(time * 1.1f) * .3f, Mathf.Sin(time * .8f) * .35f, 0f), aim);
             Vector3 pocket = InFigure(torso.position) + chest * (Shoulder - jTorso.restPosition) + chest * Vector3.Lerp(new Vector3(.015f, -.085f, .02f), new Vector3(0, 0, -.018f * recoil), aim);
             Vector3 gunAt = pocket + rotation * (jGun.restPosition - Shoulder);
@@ -173,8 +190,18 @@ namespace WayHome
             Reach(cArmR, gunAt + rotation * jGun.rest * handR, chest * Vector3.Lerp(new Vector3(.8f, -1f, -.5f), ElbowR, aim), rotation * jGun.rest * gripR);
             Reach(cArmL, gunAt + rotation * jGun.rest * handL, chest * ElbowL, rotation * jGun.rest * gripL);
 
+            Hands();
+
             // ---- 다리
             Leg(cLegR, phase, low, aim, right, g, true); Leg(cLegL, Mathf.Repeat(phase + .5f, 1f), low, aim, left, g, false);
+        }
+
+        /// 이야기 장면에서 정한 자리로 손을 옮긴다
+        void Hands() { if (rightNow > 0f) Place(cArmR, right.at, right.elbow == default ? new Vector3(.8f, -1f, -.4f) : right.elbow, right.roll, Mathf.SmoothStep(0, 1, rightNow)); if (leftNow > 0f) Place(cArmL, left.at, left.elbow == default ? new Vector3(-.8f, -1f, -.4f) : left.elbow, left.roll, Mathf.SmoothStep(0, 1, leftNow)); }
+        void Place(Chain arm, Vector3 to, Vector3 elbow, float roll, float weight)
+        {
+            Quaternion before = Quaternion.Inverse(transform.rotation) * arm.c.bone.rotation; Vector3 now = InFigure(arm.c.bone.position), was = Vector3.ProjectOnPlane(InFigure(arm.b.bone.position) - InFigure(arm.a.bone.position), now - InFigure(arm.a.bone.position)).normalized;
+            Reach(arm, Vector3.Lerp(now, to, weight), Vector3.Slerp(was, elbow.normalized, weight), arm.c.rest); Vector3 lower = Quaternion.Inverse(transform.rotation) * (arm.c.bone.position - arm.b.bone.position); Quaternion natural = Quaternion.AngleAxis(roll, lower) * Quaternion.FromToRotation(arm.restLower, lower) * arm.c.rest; arm.c.bone.rotation = transform.rotation * Quaternion.Slerp(before, natural, weight);
         }
 
         /// 엎드려 쏘기: 배를 땅에 대고 두 팔꿈치로 가슴을 받친다. 다리는 뒤로 벌려 뻗는다
@@ -274,7 +301,8 @@ namespace WayHome
 
             Vector3 kneel = right ? new Vector3(.13f, .125f, -.40f) : new Vector3(-.13f, rest.y, .27f);
             at = Vector3.Lerp(at, kneel, low * (1f - walk)); pitch = Mathf.Lerp(pitch, right ? 58f : 0f, low * (1f - walk));
-            Vector3 knee = new Vector3(side * Mathf.Lerp(.12f, .22f, low), right ? -.25f * low : 0f, 1f);
+            float sit = Mathf.SmoothStep(0, 1, seatNow); if (sit > 0f) { float far = right ? stretch : 0f, ground = Mathf.InverseLerp(.35f, .10f, seatHeight); at = Vector3.Lerp(at, new Vector3(side * Mathf.Lerp(.13f, .17f, ground), rest.y + .02f * far, Mathf.Lerp(Mathf.Lerp(right ? .43f : .37f, right ? .50f : .56f, ground), .80f, far)), sit); pitch = Mathf.Lerp(pitch, -22f * far, sit); toe = Mathf.Lerp(toe, side * (9f + 14f * far), sit); }
+            Vector3 knee = new Vector3(side * Mathf.Lerp(.12f, .22f, low), right ? -.25f * low : 0f, 1f); knee = Vector3.Lerp(knee, new Vector3(side * .2f, 1f, .5f), sit);
             Reach(leg, at, knee, Quaternion.Euler(pitch, toe, 0) * leg.c.rest);
         }
 

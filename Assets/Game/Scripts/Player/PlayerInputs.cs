@@ -14,10 +14,12 @@ namespace WayHome
         [System.NonSerialized] public Vector2 move, look;
         [System.NonSerialized] public bool fire, fireDown, aim, sprint, crouch, reload;
         [System.NonSerialized] public bool crouchDown, proneDown, jumpDown, phoneDown, lightDown, interactDown, bandageDown, pauseDown, restartDown, helpDown, hudDown, reloadDown;
+        /// <summary>이야기 장면 넘기기: 누르고 있는 동안, 짧게 눌렀다 뗀 순간. 아무 키나 누른 순간.</summary>
+        [System.NonSerialized] public bool skip, skipTap, anyDown; float skipSince;
 
         bool swallowFire;
         InputActionMap map;
-        InputAction aMove, aMouse, aStick, aFire, aAim, aSprint, aCrouch, aReload, aPhone, aLight, aInteract, aBandage, aPause, aRestart, aHelp, aHud, aLow, aProne, aJump;
+        InputAction aMove, aMouse, aStick, aFire, aAim, aSprint, aCrouch, aReload, aPhone, aLight, aInteract, aBandage, aPause, aRestart, aHelp, aHud, aLow, aProne, aJump, aSkip;
 
         void Awake()
         {
@@ -35,6 +37,7 @@ namespace WayHome
             aLow = Button("Low", "<Keyboard>/c", "<Gamepad>/rightStickPress");
             aProne = Button("Prone", "<Keyboard>/z", "<Gamepad>/dpad/up");
             aJump = Button("Jump", "<Keyboard>/space", "<Gamepad>/leftShoulder");
+            aSkip = Button("Skip", "<Keyboard>/space", "<Gamepad>/buttonSouth"); aSkip.AddBinding("<Keyboard>/enter");
             aReload = Button("Reload", "<Keyboard>/r", "<Gamepad>/buttonWest");
             aPhone = Button("Phone", "<Keyboard>/tab", "<Gamepad>/select");
             aLight = Button("Light", "<Keyboard>/f", "<Gamepad>/dpad/up");
@@ -68,6 +71,7 @@ namespace WayHome
             crouchDown = aLow.WasPressedThisFrame(); proneDown = aProne.WasPressedThisFrame(); jumpDown = aJump.WasPressedThisFrame();
             phoneDown = aPhone.WasPressedThisFrame(); lightDown = aLight.WasPressedThisFrame();
             interactDown = aInteract.WasPressedThisFrame(); bandageDown = aBandage.WasPressedThisFrame();
+            bool was = skip; skip = aSkip.IsPressed(); if (skip && !was) skipSince = Time.unscaledTime; skipTap = was && !skip && Time.unscaledTime - skipSince < .32f; anyDown = Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame || fireDown || skip && !was;
             pauseDown = aPause.WasPressedThisFrame(); restartDown = aRestart.WasPressedThisFrame(); helpDown = aHelp.WasPressedThisFrame();
             hudDown = aHud.WasPressedThisFrame(); reloadDown = aReload.WasPressedThisFrame();
         }

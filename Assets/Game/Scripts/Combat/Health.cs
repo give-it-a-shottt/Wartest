@@ -26,8 +26,12 @@ namespace WayHome
         /// <summary>저장 지점에서 되살릴 때 쓴다.</summary>
         public void Set(float value) => Current = Mathf.Clamp(value, 1f, Max);
 
+        /// <summary>받는 피해의 배율. 난이도가 정한다.</summary>
+        [System.NonSerialized] public float hurt = 1f;
+
         public void Apply(DamageInfo info)
         {
+            info.amount *= hurt;
             if (IsDead || info.amount <= 0f) return;
             Current = Mathf.Max(0f, Current - info.amount);
             LastDamageTime = Time.time;

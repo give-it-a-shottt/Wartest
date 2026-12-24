@@ -43,6 +43,7 @@ namespace WayHome.War.EditorTools
                 var battle = new GameObject("전투").AddComponent<Battle>(); battle.rig = rig; battle.ally = AssetDatabase.LoadAssetAtPath<CrowdBody>($"{Baked}/Sejin.asset"); battle.foe = AssetDatabase.LoadAssetAtPath<CrowdBody>($"{Baked}/Soldier.asset"); battle.sun = RenderSettings.sun.transform; battle.obstacles = blocks.ToArray();
                 battle.shotMaterial = Make("총알", "WayHome/Shots"); battle.shotMaterial.SetTexture("_Flash", Tex("Fx_Flash")); battle.shotMaterial.SetTexture("_Puff", Tex("Fx_Smoke")); battle.shadeMaterial = Make("먼 그림자", "WayHome/Shade"); new GameObject("전투 정보").AddComponent<BattleHud>(); systems.AddComponent<Roles>().rig = rig; var mission = new GameObject("미션 2").AddComponent<Mission2>(); mission.rig = rig; mission.battle = battle; mission.gun = Gun(); battle.grenade = B.Mat("수류탄", new Color(.075f, .085f, .045f), .3f, .35f); battle.mission = mission; battle.lethal = .007f;
                 Models(rig.GetComponentInChildren<WeaponView>(true)); var look = SceneArt.Place("Launcher", null, Vector3.zero, 0, 1, false); foreach (var r in look.GetComponentsInChildren<Renderer>(true)) if (r.name is not ("Rocket" or "Fins")) r.gameObject.SetActive(false); look.name = "로켓 본"; look.SetActive(false); battle.rocketLook = look; mission.tanks = new[] { Armor("TankA", 0, 7, 1.75f, 3.75f), Armor("TankB", 1, 5, 1.65f, 3.35f) };
+                mission.story = Story(rig, mission);
                 var arty = battle.guns = mission.guns = new GameObject("포병").AddComponent<Artillery>(); arty.battle = battle; arty.rig = rig; arty.streak = B.Sprite("포탄 줄기"); arty.guns = guns.Select(Howitzer).ToArray();
                 var meadow = battle.meadow = new GameObject("풀과 숲").AddComponent<Meadow>(); meadow.tufts = Tufts(); meadow.grass = Make("전장 풀", "WayHome/Grass"); var card = SceneArt.Get("GrassCard"); foreach (string n in new[] { "_BaseMap", "_NormalMap" }) meadow.grass.SetTexture(n, card.GetTexture(n)); meadow.grass.SetColor("_Tint", card.GetColor("_Tint")); meadow.grass.SetFloat("_Cutoff", card.GetFloat("_Cutoff")); meadow.grass.SetFloat("_Wind", card.GetFloat("_Wind")); meadow.grass.SetColor("_Rice", new Color(1.30f, 1.16f, .66f));
                 meadow.forest = Make("먼 숲", "WayHome/Forest"); meadow.forest.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(ForestBaker.Path)); meadow.forest.SetFloat("_Size", ForestBaker.Size);
@@ -51,6 +52,14 @@ namespace WayHome.War.EditorTools
                 Debug.Log($"[전장] 만듦: 물건 {level.childCount}, 장애물 {blocks.Count}, 플레이어 {rig.transform.position:F1}, 높이 {h.Min():0.0} ~ {h.Max():0.0}");
             }
             finally { h.Dispose(); }
+        }
+
+        /// 이야기 장면의 배우와 쉴 때 앉는 상자. 모두 꺼 둔다
+        static Story2 Story(PlayerRig rig, Mission2 mission)
+        {
+            B.Film(rig); var root = new GameObject("이야기").transform; var s = root.gameObject.AddComponent<Story2>(); s.mission = mission; s.sky = root.gameObject.AddComponent<Daylight>(); s.sky.sun = RenderSettings.sun;
+            s.hero = B.Player(root, "정현우", "Sejin", "Rifle"); s.sejin = B.Player(root, "오세진", "ManOh", "Rifle"); s.doyun = B.Player(root, "박도윤", "ManDoyun", "Rifle"); s.haram = B.Player(root, "이하람", "ManHaram", "Rifle"); s.geonu = B.Player(root, "최건우", "ManGeonu", "MachineGun"); s.jiho = B.Player(root, "한지호", "ManJiho", "Sniper"); s.taesik = B.Player(root, "문태식", "ManTaesik", "Launcher");
+            s.seats = Enumerable.Range(0, 3).Select(i => { var g = new GameObject("앉는 상자").transform; g.SetParent(root, false); SceneArt.Place("Crate", g, Vector3.zero, i * 37f, .46f, false); g.gameObject.SetActive(false); return g; }).ToArray(); return s;
         }
 
         /// 곡사포를 놓을 자리: 뒤쪽 능선에서 가장 평평한 곳. 플레이어가 시작하는 자리의 양쪽이다

@@ -121,7 +121,7 @@ namespace WayHome.EditorTools
 
             mission.rig = rig; mission.phoneView = rig.GetComponentInChildren<PhoneView>();
             mission.destination = Marker("목적지", mission.hill);
-            BuildSejin();
+            BuildSejin(); BuildStory(rig);
             mission.enemies = BuildEnemies(balance);
             once.AddRange(mission.enemies.GetComponentsInChildren<EnemyAI>(true));
             mission.once = once.ToArray();
@@ -730,12 +730,44 @@ namespace WayHome.EditorTools
             return body;
         }
 
+        /// 이야기 장면의 배우 한 사람. 꺼 둔 채로 둔다
+        internal static Performer Player(Transform parent, string name, string model, string gun)
+        {
+            var root = new GameObject(name).transform; root.SetParent(parent, false); var body = Figure(root, model, gun, 0); var p = root.gameObject.AddComponent<Performer>(); p.figure = body.anim; p.face = root.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(s => s.name.EndsWith("_LOD0"));
+            foreach (var r in body.gun.GetComponentsInChildren<Renderer>(true)) if (r.name.EndsWith("_Far") || r.name == "Fins") r.gameObject.SetActive(false); root.gameObject.SetActive(false); return p;
+        }
+
+        /// 이야기 장면을 트는 물건: 카메라를 빌리고, 띠와 대사를 그리고, 배경을 흐린다
+        internal static Cinema Film(PlayerRig rig)
+        {
+            const string path = Root + "/Balance/이야기 화면.asset"; var look = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
+            if (look == null) { look = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(look, path); var d = look.Add<DepthOfField>(true); d.name = "DepthOfField"; d.mode.Override(DepthOfFieldMode.Bokeh); d.focusDistance.Override(3f); d.focalLength.Override(50f); d.aperture.Override(3.2f); AssetDatabase.AddObjectToAsset(d, look); EditorUtility.SetDirty(look); AssetDatabase.SaveAssets(); }
+            var c = new GameObject("이야기 화면").AddComponent<Cinema>(); c.rig = rig; c.look = look; return c;
+        }
+
         /// 같은 생활관의 예비군 오세진. 문 앞에서 두 마디 하고 먼저 사격장으로 내려간다
+        [MenuItem("The Way Home/이야기 장면 다시 넣기", priority = 41)]
+        static void AddStoryFromMenu() { if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) AddStory(); }
+
+        /// 다 만든 장면에 배우와 이야기 화면을 넣는다. 구워 둔 빛은 그대로 둔다. 이미 있으면 새것으로 바꾼다
+        public static void AddStory()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single); materials.Clear(); SceneArt.Again(); foreach (var g in scene.GetRootGameObjects()) if (g.name is "이야기" or "이야기 화면" or "오세진") Object.DestroyImmediate(g);
+            mission = Object.FindAnyObjectByType<Mission1>(FindObjectsInactive.Include); level = scene.GetRootGameObjects().First(g => g.name == "맵").transform; BuildSejin(); BuildStory(mission.rig); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene, ScenePath); AssetDatabase.SaveAssets(); Debug.Log("이야기 장면의 배우를 넣었습니다.");
+        }
+
+        static void BuildStory(PlayerRig rig)
+        {
+            var calm = Asset("전쟁 전의 하늘", "Skybox/Panoramic"); calm.CopyPropertiesFromMaterial(RenderSettings.skybox); calm.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>($"{Root}/Art/Textures/CalmSky.exr")); EditorUtility.SetDirty(calm); mission.war.dusk = RenderSettings.skybox; EditorUtility.SetDirty(mission.war);
+            Film(rig); var root = new GameObject("이야기").transform; var s = root.gameObject.AddComponent<Story1>(); s.mission = mission; s.calm = calm; mission.scenes = s; s.hero = Player(root, "정현우", "Sejin", "Rifle"); s.sejin = Player(root, "오세진", "ManOh", "Rifle"); s.first = Player(root, "예비군 하나", "ManAlly", "Rifle"); s.second = Player(root, "예비군 둘", "ManAlly", "Rifle");
+            var hand = new GameObject("손에 든 휴대폰"); var palm = s.hero.figure.armL.end; Debug.Log($"[이야기] 왼손 뼈 {palm.position:F3} 오른손 뼈 {s.hero.figure.armR.end.position:F3}"); hand.transform.SetPositionAndRotation(new Vector3(.100f, 1.452f, palm.position.z + .055f), Quaternion.LookRotation(Vector3.down, Vector3.forward)); hand.transform.SetParent(palm, true); SceneArt.Place("Phone", hand.transform, Vector3.zero, 0, 1, false); var glass = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.DestroyImmediate(glass.GetComponent<Collider>()); glass.name = "켜진 화면"; glass.transform.SetParent(hand.transform, false); glass.transform.localPosition = new Vector3(0, 0, -.0062f); glass.transform.localScale = new Vector3(.066f, .143f, 1); var r = glass.GetComponent<MeshRenderer>(); r.sharedMaterial = SceneArt.Get("PhoneGlow"); r.shadowCastingMode = ShadowCastingMode.Off; hand.SetActive(false); s.phone = hand;
+        }
+
         static void BuildSejin()
         {
             var root = new GameObject("오세진").transform;
             root.SetPositionAndRotation(new Vector3(21.75f, 0, 27.55f), Quaternion.Euler(0, 14, 0));       // 문 옆 벽 앞. 형광등이 얼굴 앞쪽에서 비친다
-            var body = Figure(root, "Sejin", "Rifle", 0);
+            var body = Figure(root, "ManOh", "Rifle", 0);
             var stand = root.gameObject.AddComponent<CapsuleCollider>(); stand.radius = .26f; stand.height = 1.75f; stand.center = Vector3.up * .9f;
             var actor = root.gameObject.AddComponent<Actor>(); actor.figure = body.anim; actor.solid = stand;
             actor.path = new[] { new Vector3(20.3f, 0, 27.0f), new Vector3(20, 0, 25.2f), new Vector3(19.6f, 0, 22.2f), new Vector3(10, 0, 20), new Vector3(5, 0, 19) };

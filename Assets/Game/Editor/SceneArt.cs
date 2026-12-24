@@ -19,6 +19,8 @@ namespace WayHome.EditorTools
         [NoAutoStaticsCleanup] static readonly Dictionary<string, Mesh> boxes = new Dictionary<string, Mesh>();
         const string BoxLibrary = Root + "/Generated/Boxes.asset";
 
+        /// 이미 만든 장면에 물건을 더 넣을 때: 상자 모음을 지우지 않는다
+        public static void Again() { materials.Clear(); }
         public static void Begin()
         {
             Directory.CreateDirectory(Root + "/Materials"); Directory.CreateDirectory(Root + "/Generated");

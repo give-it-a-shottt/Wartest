@@ -59,6 +59,11 @@ namespace WayHome
         public Component[] once;            // 한 번만 쓰는 물건과 적. 저장할 때 번호로 기억한다
         public Vector3 hill = new Vector3(0, 1.5f, 106);
 
+        [Header("이야기 장면")]
+        public Story1 scenes;
+        /// <summary>차례대로 하는 중이 아니어도 시작 장면을 튼다. 촬영이 쓴다.</summary>
+        [NoAutoStaticsCleanup] public static bool WithStory;
+
         public MissionStep Step { get; private set; }
         /// <summary>지금 이야기를 진행하고 있는가. 시험에서 멈출 수 있다.</summary>
         public bool Running => story != null;
@@ -141,7 +146,7 @@ namespace WayHome
             Save();
         }
 
-        void Save() { if (rig.health.IsDead) return; Checkpoint.Capture(Step, rig, once); Hud.Saved(); }
+        void Save() { if (rig.health.IsDead) return; Checkpoint.Capture(Step, rig, once); Flow.Mark((int)Step, Checkpoint.Last); Hud.Saved(); }
 
         /// 저장 지점 바로 옆에 서 있던 적은 순찰로의 먼 쪽 끝에서 다시 시작한다
         void ClearRespawn()
@@ -190,10 +195,15 @@ namespace WayHome
 
         IEnumerator Barracks()
         {
-            rig.Held = true;
-            Hud.Title("18:40\n<size=62>동원훈련장</size>\n집까지 41km");
-            yield return Wait(4.2f);
-            Hud.Title(null); rig.Held = false;
+            bool tale = (Flow.Opening | WithStory) && scenes != null && Cinema.I != null && !Cinema.Mute; WithStory = false;
+            if (tale) yield return Cinema.I.Show(scenes.Opening(), scenes.Opened);
+            else
+            {
+                rig.Held = true;
+                Hud.Title("18:40\n<size=62>동원훈련장</size>\n집까지 41km");
+                yield return Wait(4.2f);
+                Hud.Title(null); rig.Held = false;
+            }
             yield return Wait(1.2f);
 
             Hud.Hint("[W A S D] 움직이기   [마우스] 둘러보기", 12f);
@@ -389,6 +399,7 @@ namespace WayHome
             Hud.Objective(null);
             yield return Say("…걸어가면 된다. 41킬로미터.", 1.2f);
             Checkpoint.Last = null;
+            if (scenes != null && Cinema.I != null) yield return Cinema.I.Show(scenes.Closing(), scenes.Closed);
             GameSession.Instance.Complete();
         }
 

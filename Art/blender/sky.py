@@ -157,7 +157,7 @@ def main():
         sky = mix(sky, haze * mixin * .9 + body * (1 - mixin), m)
     # 먼 불빛과 포연 기둥
     r = np.random.default_rng(77)
-    for k in range(5):
+    for k in range(0 if CALM else 5):
         x0 = r.uniform(-2.6, 2.6); w = r.uniform(.020, .045); lean = r.uniform(.3, .8)
         dx = (lon[None] - x0 - lean * np.maximum(el, 0) ** 1.2 * 1.3 + math.pi) % (2 * math.pi) - math.pi
         spread = w * (.45 + 7 * np.maximum(el, 0)); top = r.uniform(.30, .75)
@@ -177,16 +177,17 @@ def main():
         s = (d[..., 1] > lo_) & (d[..., 1] <= hi_)
         print("AMBIENT", nm, np.round(np.clip(sky[s], 0, 8).mean(0), 3))
     import OpenImageIO as oiio
-    path = os.path.join(OUT, "Textures", "DuskSky.exr"); os.makedirs(os.path.dirname(path), exist_ok=True)
+    path = os.path.join(OUT, "Textures", "CalmSky.exr" if CALM else "DuskSky.exr"); os.makedirs(os.path.dirname(path), exist_ok=True)
     img = np.ascontiguousarray(np.minimum(sky, 60)[::-1].astype(np.float16))
     o = oiio.ImageOutput.create(path); spec = oiio.ImageSpec(W, H, 3, "half"); spec.attribute("compression", "zip")
     o.open(path, spec); o.write_image(img); o.close()
     t = np.clip(sky * .8, 0, None); t = t * (2.51 * t + .03) / (t * (2.43 * t + .59) + .14)
     small = resize(t, 1600, 800)[380:]
-    save_png(os.path.join(PREVIEW, "sky.png"), small, srgb=True)
+    save_png(os.path.join(PREVIEW, "sky_calm.png" if CALM else "sky.png"), small, srgb=True)
 
 
 C3 = np.array([.75, .85, 1.0], np.float32)
+CALM = "calm" in sys.argv      # 전쟁이 나기 전의 하늘: 포연 기둥과 불빛이 없다
 
 if __name__ == "__main__":
     main()

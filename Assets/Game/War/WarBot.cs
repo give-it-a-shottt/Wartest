@@ -14,7 +14,7 @@ namespace WayHome.War
     {
         static string Arg(string n) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : null; }
         static int deaths; static float began; static readonly StringBuilder log = new();
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Go() { if (Environment.GetCommandLineArgs().Contains("-bot")) DontDestroyOnLoad(new GameObject("자동 조종").AddComponent<WarBot>().gameObject); }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Go() { if (Environment.GetCommandLineArgs().Contains("-bot")) { Cinema.Mute = true; DontDestroyOnLoad(new GameObject("자동 조종").AddComponent<WarBot>().gameObject); } }
 
         // 고비마다 지나가는 길: 볏짚 더미 사이, 교통호 안, 마을 어귀
         static readonly Vector2[][] ways = { new Vector2[] { new(-12, -110), new(-16, -78), new(-12, -45), new(-14, -13) }, new Vector2[] { new(-14, -13), new(-19, 4), new(-7, 18), new(-12, 33) }, new Vector2[] { new(20, 76), new(24, 96), new(20, 122), new(21, 134) }, new Vector2[] { new(21, 134) }, new Vector2[] { new(21, 134) } };

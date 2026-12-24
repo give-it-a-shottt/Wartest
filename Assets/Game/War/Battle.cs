@@ -25,6 +25,8 @@ namespace WayHome.War
         {
             int n = 0; for (int i = 0; i < men.Length; i++) { var m = men[i]; bool gait = m.alive == 1 && m.clip >= Clip.Walk && m.clip <= Clip.Press; if (gait && was[i].z > .5f && distance(m.pos, float2(was[i].x, was[i].y)) < .4f) n++; was[i] = new Vector3(m.pos.x, m.pos.y, gait ? 1 : 0); } return n;
         }
+        /// <summary>이야기 장면에서 양편이 총을 쏘지 않게 한다.</summary>
+        [System.NonSerialized] public bool hush;
         public int Alive(int team) => score[team];
         public int Lost(int team) => score[2 + team];
         public int Kills { get; private set; }
@@ -91,10 +93,10 @@ namespace WayHome.War
         {
             float dt = Mathf.Min(Time.deltaTime, .05f); if (dt <= 0f) return; double t0 = Time.realtimeSinceStartupAsDouble; tick++; shots.Clear(); deaths.Clear(); courage = Mathf.MoveTowards(courage, 0, dt * .012f);
             var h = Field.I.heights; Vector3 me = rig.transform.position;
-            new Think { men = men, squads = squads, h = h, crowd = density, cellStart = cellStart, cellItems = cellItems, score = score, shots = shots, deaths = deaths, time = Time.time, covers = covers, walls = walls, solids = blocks, owner = owner, seen = rig.CanAct, heading = normalizesafe(float2(rig.transform.forward.x, rig.transform.forward.z), float2(0, 1)), line = line, prize = prize, charge = charge, over = over, lethal = lethal, playerPush = .25f + courage, seed = (uint)(tick * 7919 + 13), tick = tick, player = me, muzzleA = ally.muzzleStand, kneelA = ally.muzzleKneel, proneA = ally.muzzleProne, muzzleB = foe.muzzleStand, kneelB = foe.muzzleKneel, proneB = foe.muzzleProne, lowly = rig.controller.IsProne }.Run();
+            new Think { men = men, squads = squads, h = h, crowd = density, cellStart = cellStart, cellItems = cellItems, score = score, shots = shots, deaths = deaths, time = Time.time, covers = covers, walls = walls, solids = blocks, owner = owner, seen = rig.CanAct, heading = normalizesafe(float2(rig.transform.forward.x, rig.transform.forward.z), float2(0, 1)), line = line, prize = prize, charge = charge, over = over, hush = hush, lethal = lethal, playerPush = .25f + courage, seed = (uint)(tick * 7919 + 13), tick = tick, player = me, muzzleA = ally.muzzleStand, kneelA = ally.muzzleKneel, proneA = ally.muzzleProne, muzzleB = foe.muzzleStand, kneelB = foe.muzzleKneel, proneB = foe.muzzleProne, lowly = rig.controller.IsProne }.Run();
             Hulls(); before.CopyFrom(men); new Step { hulls = hulls, men = men, before = before, cellStart = cellStart, cellItems = cellItems, clips = clips, obstacles = blocks, near = near, squads = squads, dt = dt, time = Time.time, detour = detour, me = float2(me.x, me.z) }.Schedule(men.Length, 128).Complete();
             foreach (var d in deaths) Lay(d); Hear(); foreach (var s in shots) Trace(s);
-            Echo(); Threaten(me); Bomb(me); Teams(me); Drift(me);
+            Echo(); if (!hush) { Threaten(me); Bomb(me); Teams(me); } Drift(me);
             if (tick % 30 == 0) { float a = 0, b = 0; int na = 0, nb = 0; foreach (var q in squads) if (q.alive > 1 && q.foeDistance < 150f) { if (q.team == 0) { a += q.mean.y; na++; } else { b += q.mean.y; nb++; } } if (na > 0 && nb > 0) Front = (a / na + b / nb) * .5f; }
             ThinkMs = Mathf.Lerp(ThinkMs, (float)(Time.realtimeSinceStartupAsDouble - t0) * 1000f, .05f);
         }

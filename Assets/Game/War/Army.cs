@@ -16,7 +16,7 @@ namespace WayHome.War
     /// <summary>사람의 종류. 얼굴, 장구, 총이 다르다. CrowdBaker가 만드는 차례와 같다.</summary>
     public static class Cast
     {
-        public const int Allies = 6, Count = 10, Rifle = 0, Sergeant = 1, Medic = 2, Gunner = 3, Sniper = 4, Rocket = 5, Foe = 6, FoeGunner = 7, FoeRocket = 8, FoeOfficer = 9;
+        public const int Allies = 7, Count = 11, Rifle = 0, Sergeant = 1, Medic = 2, Gunner = 3, Sniper = 4, Rocket = 5, Friend = 6, Foe = 7, FoeGunner = 8, FoeRocket = 9, FoeOfficer = 10;
         /// 분대에서 j번째 사람이 맡는 일
         public static byte Role(int team, int j, float dice) => (byte)(team == 0 ? j switch { 0 => Sergeant, 3 => Gunner, 6 => Medic, 8 => Rocket, 9 => dice < .4f ? Sniper : Rifle, _ => dice < .72f ? Rifle : dice < .82f ? Sniper : dice < .92f ? Rocket : Sergeant } : j switch { 0 => FoeOfficer, 2 => FoeGunner, 5 => FoeRocket, 7 => dice < .5f ? FoeGunner : Foe, _ => dice < .76f ? Foe : dice < .88f ? FoeRocket : FoeOfficer });
         public static bool Heavy(int kind) => kind == Gunner || kind == FoeGunner;
@@ -78,7 +78,7 @@ namespace WayHome.War
         public NativeList<Shot> shots; public NativeList<Death> deaths;
         [ReadOnly] public NativeArray<float4> covers; [ReadOnly] public NativeArray<float3> walls, solids; public NativeArray<int> owner;      // 숨을 곳 (x, z, 반지름, 0 물건 / 1 구덩이와 교통호), 총알을 막는 건물, 숨을 곳의 주인
         public bool seen; public float2 heading; int hunts;
-        public float2 line, prize; public bool charge, over;       // 아군과 적이 넘지 않는 선 (z), 되찾으러 갈 자리, 함께 전진하는 중, 적이 물러나는 중
+        public float2 line, prize; public bool charge, over, hush;       // 아군과 적이 넘지 않는 선 (z), 되찾으러 갈 자리, 함께 전진하는 중, 적이 물러나는 중
         public float time, lethal, playerPush; public uint seed; public int tick; public float3 player, muzzleA, kneelA, proneA, muzzleB, kneelB, proneB; public bool lowly; Random rng;
 
         public void Execute()
@@ -205,7 +205,7 @@ namespace WayHome.War
                 {
                     var t = men[m.target];
                     if (t.alive == 0) { m.target = -1; m.think = time + rng.NextFloat(.2f, .9f); }
-                    else { float2 d = t.pos - m.pos; m.face = atan2(d.x, d.y); if (up && time >= m.next && abs(War.Turn(m.yaw, m.face)) < .14f) Fire(ref m, t, i); }
+                    else { float2 d = t.pos - m.pos; m.face = atan2(d.x, d.y); if (up && !hush && time >= m.next && abs(War.Turn(m.yaw, m.face)) < .14f) Fire(ref m, t, i); }
                 }
                 else if (q.order != Order.March) m.face = atan2(ahead.x, ahead.y) + (m.nerve - .5f) * .7f;
             }

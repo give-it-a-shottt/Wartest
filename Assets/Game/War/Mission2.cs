@@ -17,7 +17,11 @@ namespace WayHome.War
         public enum Stage { Trench, Nest, Post, Quiet, End }
         public static Mission2 I { get; private set; }
 
-        public PlayerRig rig; public Battle battle; public Transform gun; public Artillery guns; [Tooltip("꺼 둔 전차 본: 아군, 적")] public Tank[] tanks;
+        public PlayerRig rig; public Battle battle; public Transform gun; public Artillery guns; [Tooltip("꺼 둔 전차 본: 아군, 적")] public Tank[] tanks; public Story2 story;
+        /// <summary>차례대로 하는 중이 아니어도 시작 장면을 튼다. 촬영이 쓴다.</summary>
+        public static bool WithStory;
+        /// <summary>제목 화면의 배경으로만 쓰이는 중이다.</summary>
+        public bool Dormant { get; private set; }
 
         /// <summary>전차가 나타나서 지나가는 길: 적 여섯 대, 아군 두 대. 전장을 만들 때 이 길 위에는 물건을 두지 않는다.</summary>
         public static readonly Vector2[][] Ways =
@@ -34,12 +38,12 @@ namespace WayHome.War
         public static readonly Vector3 Gun = new(34, 0, 54);
         static readonly string[] names = { "첫 교통호", "기관총 진지", "마을 어귀 지휘소", "", "" };
         static readonly string[] goals = { "논둑을 따라 첫 교통호까지 간다", "도로 옆 기관총 진지를 잠재운다", "마을 어귀의 지휘소를 차지한다", "", "" };
-        public const float QuietSeconds = 38f;
+        public const float QuietSeconds = 17f;
 
         // 쓰러져서 장면을 다시 불러와도 남는 것
         static Telemetry run; static Stage saved; static int banked, tries; static float spent, total; static readonly float[] took = new float[3]; static readonly int[] fell = new int[3];
 
-        public Stage Now { get; private set; } public int Passed => Mathf.Min((int)Now, 3); public string Name => names[(int)Now]; public Nest Nest { get; private set; } public Mates Mates { get; private set; }
+        public Stage Now { get; private set; } public int Passed => Mathf.Min((int)Now, 3); public string Name => names[(int)Now]; public Rescue Rescue { get; private set; } public Nest Nest { get; private set; } public Mates Mates { get; private set; }
         /// <summary>지금 고비를 푼 정도 (0~1). 교통호와 지휘소는 버틴 시간, 기관총 진지는 아군이 다가간 정도.</summary>
         public float Progress { get; private set; }
         /// <summary>플레이어가 전선을 밀고 있는 정도 (0~1)</summary>
@@ -52,7 +56,7 @@ namespace WayHome.War
 
         void Awake()
         {
-            I = this; if (run != Telemetry.Current) { run = Telemetry.Current; saved = Stage.Trench; banked = tries = steel = 0; spent = total = 0; Array.Clear(took, 0, 3); Array.Clear(fell, 0, 3); }
+            I = this; Dormant = Flow.AtTitle; if (Dormant) From = Stage.Nest; if (run != Telemetry.Current || Flow.Running && Loading.Busy) { run = Telemetry.Current; saved = Flow.Running ? (Stage)Mathf.Clamp(Flow.Resume, 0, 2) : Stage.Trench; Flow.Resume = 0; banked = tries = steel = 0; spent = total = 0; Array.Clear(took, 0, 3); Array.Clear(fell, 0, 3); }
             string[] a = Environment.GetCommandLineArgs(); int k = Array.IndexOf(a, "-stage"); if (k >= 0 && tries == 0 && saved == Stage.Trench) saved = (Stage)Mathf.Clamp(int.Parse(a[k + 1]), 0, 2); Now = From ?? saved; From = null; tries++; before = banked;
         }
         /// <summary>시험할 때 고를 수 있는 시작 고비. 한 번 쓰면 지워진다.</summary>
@@ -60,7 +64,7 @@ namespace WayHome.War
         void OnDestroy() { if (I == this) I = null; }
 
         /// 전투가 병사를 세우기 전에 묻는다: 양편의 선
-        public Unity.Mathematics.float2 Begin() { int s = Mathf.Min((int)Now, 2); return new(hold[s] + gain[s] * Push, foe[s]); }
+        public Unity.Mathematics.float2 Begin() { if (Dormant) return new(-52f, 8f); int s = Mathf.Min((int)Now, 2); return new(hold[s] + gain[s] * Push, foe[s]); }
 
         /// 세 진지에 지키는 분대를 둔다. 이미 지나온 진지는 비운다
         public void Post(Battle b)
@@ -79,16 +83,19 @@ namespace WayHome.War
         IEnumerator Start()
         {
             var at = start[Mathf.Min((int)Now, 3)]; rig.controller.Teleport(Field.I.On(at.x, at.y, .05f), 0f); lastKill = Time.time + 20f; battle.PlayerKill += _ => { lastKill = Time.time; Push = Mathf.Min(1f, Push + .05f); warned = false; }; rig.health.Died += _ => { banked = Kills; steel = Tanks; if (Now <= Stage.Post) fell[(int)Now]++; };
+            if (Dormant) { TitleScreen.Begin(this); yield return null; Armor(1, true); yield break; }
             yield return null; Hud.Objective(goals[(int)Now]); bool test = Array.Exists(Environment.GetCommandLineArgs(), a => a == "-perf"); if (test) yield break;
-            Armor((int)Now, true); bool first = tries <= 1;
+            bool first = tries <= 1, tale = (Flow.Opening | WithStory) && first && Now == Stage.Trench && story != null && Cinema.I != null; WithStory = false;
+            if (tale) { ChargeAt = float.MaxValue; yield return Cinema.I.Show(story.Opening(), story.Opened); lastKill = Time.time + 20f; battle.tankTruce = Time.time + 14f; }
+            Armor((int)Now, true);
             if (Now == Stage.Trench)
             {
                 // 우리 포병이 먼저 두드린다. 그치면 호루라기와 함께 뛰어나간다
                 float wait = first ? 17f : 6f; ChargeAt = Time.time + wait; if (guns != null) guns.opening = ChargeAt - 1.5f; Tell("박도윤 하사: 우리 포가 먼저 친다! 그칠 때까지 머리 숙이고 있어!", 1.2f); if (first) { Tell("문태식: 들판이라 전차가 꼭 나온다. 바주카포 챙겼지?", 1f); Hud.Hint("[1] 소총   [2] 저격   [3] 기관총   [4] 바주카포      주무기는 보급 상자 곁에서 바꾼다", 11f); }
                 while (Time.time < ChargeAt) yield return null; Charge(26f); lines.Clear(); nextLine = Time.time; Tell("박도윤 하사: 지금이다! 저 앞 교통호까지, 전원 앞으로!", .2f); Tell("박도윤 하사: 볏짚에 붙어서 뛰다가, 포탄 소리가 나면 엎드려!", 3f); Hud.Hint("[Z] 엎드리기   [C] 앉기   [Space] 넘기      [T] 겨눈 곳에 포격 부르기", 14f);
             }
-            else if (Now == Stage.Nest) { Tell("박도윤 하사: 다시 간다. 총구가 이쪽을 볼 때는 숨고, 돌아가면 뛰어.", 1.5f); }
-            else if (Now == Stage.Post) Tell("박도윤 하사: 지휘소만 잡으면 끝난다. 숨 고르고, 다시.", 1.5f);
+            else if (Now == Stage.Nest) { Rescue = Rescue.Begin(this); Tell("박도윤 하사: 다시 간다. 총구가 이쪽을 볼 때는 숨고, 돌아가면 뛰어.", 1.5f); }
+            if (Now == Stage.Post) Rescue.Absent(this); if (Now == Stage.Post) Tell("박도윤 하사: 지휘소만 잡으면 끝난다. 숨 고르고, 다시.", 1.5f);
         }
 
         void Charge(float seconds) { battle.charge = true; chargeUntil = Time.time + seconds; Vector3 me = rig.transform.position; Flare.Launch(Field.I.On(Mathf.Clamp(me.x + 14f, -60, 60), me.z + 24f)); SoundBank.Play2D(SoundId.Whistle, .7f); }
@@ -123,9 +130,10 @@ namespace WayHome.War
 
         void Update()
         {
-            if (lines.Count > 0 && Time.time > nextLine + lines.Peek().wait) { var l = lines.Dequeue(); Hud.Say(l.text); nextLine = Time.time + Hud.ReadingTime(l.text); }
+            if (Dormant) { if (Time.deltaTime > 0f) Nest.Tick(Time.deltaTime, false, false); return; }
+            if (Cinema.Playing) { } else if (lines.Count > 0 && Time.time > nextLine + lines.Peek().wait) { var l = lines.Dequeue(); Hud.Say(l.text); nextLine = Time.time + Hud.ReadingTime(l.text); }
             else if (Now <= Stage.Post && !rig.health.IsDead) { string say = Mates.Speak(Time.time > nextLine + 1.5f); if (say != null) { Hud.Say(say); nextLine = Time.time + 2.6f; } }
-            float dt = Time.deltaTime; if (dt <= 0f) return; Watch(); int s = (int)Now; bool act = GameSession.IsPlaying && !rig.health.IsDead;
+            float dt = Time.deltaTime; if (dt <= 0f) return; Watch(); int s = (int)Now; bool act = GameSession.IsPlaying && !rig.health.IsDead && !Cinema.Playing;
             // 양편의 선: 플레이어가 잘 싸우면 앞으로, 오래 숨어 있으면 뒤로
             if (Now <= Stage.Post)
             {
@@ -153,7 +161,7 @@ namespace WayHome.War
             }
             else if (Now == Stage.Nest)
             {
-                Progress = Nest.Press; if (Nest.AtPlayer && seen < 1) { seen = 1; Tell("최건우: 기관총이 이쪽으로 돈다! 숙여!"); } if (Nest.Down && !cheered) { cheered = true; Tell("박도윤 하사: 사수가 고개를 숙였다! 계속 쏴, 우리가 붙는다!"); }
+                Progress = Nest.Press; if (Nest.AtPlayer && seen < 1) { seen = 1; Tell("한지호: 기관총이 이쪽으로 돈다! 숙여!"); } if (Nest.Down && !cheered) { cheered = true; Tell("박도윤 하사: 사수가 고개를 숙였다! 계속 쏴, 우리가 붙는다!"); }
                 if (Nest.Crew == 0) Solve("박도윤 하사: 기관총이 멎었다! 지금이다, 앞으로!", "이하람: 보급 상자가 올라왔어요. 탄부터 채우세요.");
             }
             else if (Now == Stage.Post)
@@ -162,15 +170,16 @@ namespace WayHome.War
                 if (Inside && Time.time > nextRaid && Raiders() < 5) { if (seen < 1) { seen = 1; Tell("박도윤 하사: 지휘소에 들어갔다! 놈들이 되찾으러 온다, 버텨!"); Push = Mathf.Max(Push, .8f); } nextRaid = Time.time + 14f; Raid(yard); }
                 if (Progress >= 1f) Won();
             }
-            else if (Now == Stage.Quiet && Time.time - quietAt > QuietSeconds) { Now = Stage.End; GameSession.Instance.Complete(); }
+            else if (Now == Stage.Quiet && Time.time - quietAt > QuietSeconds) { Now = Stage.End; StartCoroutine(Finish()); }
         }
+        IEnumerator Finish() { if (story != null && Cinema.I != null) yield return Cinema.I.Show(story.Closing(), story.Closed); GameSession.Instance.Complete(); }
 
         /// <summary>마당에 있는 적의 수와 그 가운데 처음부터 지키던 수. 자동 시험이 적는다.</summary>
         public string Close { get { Vector3 y = new(Field.Yard.x, 0, Field.Yard.y); return $"{Foes(y, 13f)}({Near(2, y, 13f)})"; } }
         /// 마지막 고비: 적 전체가 능선 너머로 물러난다
         void Won()
         {
-            foreach (int k in new[] { 0, 1, 2 }) for (int j = 0; j < War.PerSquad; j++) { int i = (guards + k) * War.PerSquad + j; var m = battle.Men[i]; m.guard = 0; var men = battle.Men; men[i] = m; } Solve("박도윤 하사: 적이 물러난다. 사격 중지… 사격 중지!", "이하람: 다친 사람 없어요? 손 들어 봐요.", "세진: …조용하네.", "여기서 집까지, 삼십팔 킬로미터."); battle.over = true; quietAt = Time.time; for (int q = battle.Squads.Length / 2; q < battle.Squads.Length; q++) { var u = battle.Squads[q]; u.raid = u.post = 0; var all = battle.Squads; all[q] = u; }
+            foreach (int k in new[] { 0, 1, 2 }) for (int j = 0; j < War.PerSquad; j++) { int i = (guards + k) * War.PerSquad + j; var m = battle.Men[i]; m.guard = 0; var men = battle.Men; men[i] = m; } Solve("박도윤 하사: 적이 물러난다. 사격 중지… 사격 중지!", "이하람: 다친 사람 없어요? 손 들어 봐요.", "세진: …조용하네."); battle.over = true; quietAt = Time.time; for (int q = battle.Squads.Length / 2; q < battle.Squads.Length; q++) { var u = battle.Squads[q]; u.raid = u.post = 0; var all = battle.Squads; all[q] = u; }
         }
 
         /// 되찾으러 온 사람 가운데 아직 서 있는 수
@@ -184,7 +193,7 @@ namespace WayHome.War
         void Solve(params string[] said)
         {
             int s = (int)Now; took[s] = spent; total += spent; Write(s); spent = 0; Now = (Stage)(s + 1); saved = Now <= Stage.Post ? Now : Stage.Trench; Progress = 0; Push = .35f; seen = 0; warned = cheered = false; nextRaid = 0; lastKill = Time.time + 15f;
-            Charge(26f); battle.tankTruce = Time.time + 8f; if (guns != null) guns.Grant(1); Armor((int)Now, false); lines.Clear(); nextLine = Time.time; foreach (string t in said) Tell(t, .6f); Hud.Objective(goals[(int)Now]); if (Now < Stage.Quiet) Hud.Saved(); banked = Kills;
+            Charge(26f); battle.tankTruce = Time.time + 8f; if (guns != null) guns.Grant(1); Armor((int)Now, false); lines.Clear(); nextLine = Time.time; foreach (string t in said) Tell(t, .6f); if (Now == Stage.Nest) Rescue = Rescue.Begin(this); else if (Rescue != null && Now == Stage.Post) { string word = Rescue.End(); if (word != null) Tell(word, .6f); } Hud.Objective(goals[(int)Now]); if (Now < Stage.Quiet) { Hud.Saved(); Flow.Mark((int)Now); } banked = Kills;
         }
 
         /// 균형을 고치려고 이 PC에만 적어 둔다: 고비마다 걸린 시간, 쓰러진 횟수, 명중률

@@ -38,12 +38,26 @@ namespace WayHome
         {
             rig.health.Damaged += d => { Telemetry.Current.damageTaken += d.amount; SoundBank.Play2D(SoundId.Hurt, .8f); };
             rig.health.Died += _ => OnDeath();
+            if (Flow.AtTitle) return; if (Flow.Running) rig.health.hurt = Flow.Hurt;
             LockCursor(true);
+        }
+
+        Panel panel;
+        System.Collections.Generic.List<Menu.Item> PauseItems(Menu m) => new()
+        {
+            new Menu.Item("계속하기", () => SetPaused(false)), new Menu.Item("마지막 저장 지점부터", () => Restart(true)), new Menu.Item("이 미션을 처음부터", () => Restart(false)),
+            new Menu.Item("설정", () => m.Set("설정", Menu.Settings(m, rig.inputs), true)), new Menu.Item("조작 방법", () => { var list = new System.Collections.Generic.List<Menu.Item>(); foreach (string s in Hud.Controls.Split('\n')) list.Add(new Menu.Item(s, null) { dim = false }); list.Add(new Menu.Item("뒤로", () => m.Back())); m.Set("조작 방법", list, true); }),
+            new Menu.Item("제목 화면으로", () => { Time.timeScale = 1f; Flow.Title(); }), new Menu.Item("게임 끝내기", Flow.Quit),
+        };
+        void ShowResult()
+        {
+            if (rig.inputs.simulated) return; panel = Panel.Open(null, 0f, new Vector2(.5f, 0), new Vector2(0, -420), TextAnchor.MiddleCenter, 34); var list = new System.Collections.Generic.List<Menu.Item>();
+            if (Flow.HasNext) list.Add(new Menu.Item("다음으로", Flow.Next)); list.Add(new Menu.Item("다시 하기", () => Restart(false))); list.Add(new Menu.Item("제목 화면으로", () => { if (Flow.HasNext) { Flow.Data.chapter = Flow.Current + 1; Flow.Data.stage = 0; Flow.Data.checkpoint = ""; Flow.Data.reached = Mathf.Max(Flow.Data.reached, Flow.Current + 1); Flow.Write(); } Flow.Title(); })); panel.menu.Set("", list);
         }
 
         void Update()
         {
-            var input = rig.inputs;
+            var input = rig.inputs; if (Flow.AtTitle) return;
             switch (Phase)
             {
                 case SessionPhase.Playing:
@@ -54,16 +68,10 @@ namespace WayHome
                     if (input.pauseDown || lostFocus) SetPaused(true);
                     break;
                 case SessionPhase.Paused:
-                    if (input.pauseDown || input.fireDown) SetPaused(false);
-                    else if (input.reloadDown) Restart(true);
-                    else if (input.restartDown) Restart(false);
-                    if (Mathf.Abs(input.move.x) > .5f) input.ChangeSensitivity(1f + Mathf.Sign(input.move.x) * Time.unscaledDeltaTime);
+                    if (input.pauseDown && (panel == null || !panel.menu.Back())) SetPaused(false);
                     break;
                 case SessionPhase.Dead:
                     if (Time.unscaledTime - phaseStart > 3f) Restart(true);
-                    break;
-                case SessionPhase.Complete:
-                    if (input.restartDown) Restart(false);
                     break;
             }
         }
@@ -74,6 +82,8 @@ namespace WayHome
             Time.timeScale = paused ? 0f : 1f;
             LockCursor(!paused);
             if (!paused) rig.inputs.SwallowFire();
+            if (panel != null) { panel.Close(); panel = null; }
+            if (paused && !rig.inputs.simulated) { panel = Panel.Open("일시정지", .72f, new Vector2(0, .5f), new Vector2(190, 40), TextAnchor.MiddleLeft); panel.menu.Set("", PauseItems(panel.menu)); }
         }
 
         void OnDeath()
@@ -88,7 +98,7 @@ namespace WayHome
             if (Phase != SessionPhase.Playing) return;
             LogPath = Telemetry.Current.Finish("complete", rig);
             Enter(SessionPhase.Complete);
-            LockCursor(false);
+            LockCursor(false); ShowResult();
         }
 
         void Enter(SessionPhase phase) { Phase = phase; phaseStart = Time.unscaledTime; }
@@ -105,7 +115,7 @@ namespace WayHome
         {
             sameRun = fromSave;
             if (!fromSave) { Checkpoint.Last = null; Mission1.StartAt = null; }
-            Time.timeScale = 1f;
+            Time.timeScale = 1f; if (!fromSave && Flow.Running) { Flow.Begin(Flow.Current); return; }
             var scene = SceneManager.GetActiveScene();
 #if UNITY_EDITOR
             // 빌드 목록에 없는 장면도 에디터에서 다시 시작할 수 있게 한다

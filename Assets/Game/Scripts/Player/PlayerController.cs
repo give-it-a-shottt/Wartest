@@ -36,6 +36,7 @@ namespace WayHome
         void Awake()
         {
             body = GetComponent<CharacterController>();
+            if (!rig.inputs.simulated) baseFov = Options.Fov;
             yaw = transform.eulerAngles.y; body.slopeLimit = steepest; body.stepOffset = .45f;
         }
 
@@ -111,9 +112,10 @@ namespace WayHome
             float dt = Time.deltaTime;
             if (vault > 0f) { Vault(dt); return; }
             bool busy = rig.phone.IsOpen || rig.vitals.IsBandaging || rig.weapon.Current != Weapon.State.Ready;
+            bool loaded = burden < 1f; if (loaded) lying = false;
             // 자세: Ctrl은 누르는 동안 앉기, C는 앉기 켜고 끄기, Z는 눕기, Space는 일어서기와 넘기
-            if (input.proneDown) { lying = !lying; low = false; } else if (input.crouchDown) { low = lying || !low; lying = false; }
-            if (input.jumpDown) { if (lying) { lying = false; low = false; } else if (low) low = false; else if (body.isGrounded && !input.crouch) { if (!TryVault()) vertical = 4.7f; else return; } }
+            if (input.proneDown && !loaded) { lying = !lying; low = false; } else if (input.crouchDown) { low = lying || !low; lying = false; }
+            if (input.jumpDown && !loaded) { if (lying) { lying = false; low = false; } else if (low) low = false; else if (body.isGrounded && !input.crouch) { if (!TryVault()) vertical = 4.7f; else return; } }
             if (input.sprint && input.move.y > .5f && low && !busy && !input.aim && !input.fire) low = false;
             bool Room(float to) => !Physics.SphereCast(transform.position + Vector3.up * (body.radius + .02f), body.radius * .9f, Vector3.up, out _, to - body.radius * 2f, Layers.WorldMask, QueryTriggerInteraction.Ignore);
             IsProne = lying || body.height < crouchHeight - .05f && !Room(crouchHeight); IsCrouching = !IsProne && (low || input.crouch || body.height < standHeight - .05f && !Room(standHeight));
@@ -123,9 +125,9 @@ namespace WayHome
             body.center = Vector3.up * (height * .5f);
             cam.transform.localPosition = Vector3.up * (height - Mathf.Lerp(.24f, .14f, Mathf.InverseLerp(proneHeight, crouchHeight, height)));
 
-            IsSprinting = input.sprint && input.move.y > .5f && !IsCrouching && !IsProne && !busy && !input.aim && !input.fire;
+            IsSprinting = input.sprint && input.move.y > .5f && !IsCrouching && !IsProne && !busy && !loaded && !input.aim && !input.fire;
             float speed = IsProne ? proneSpeed : IsCrouching ? crouchSpeed : IsSprinting ? sprintSpeed : input.aim && !busy ? aimSpeed : walkSpeed;
-            if (rig.vitals.IsBandaging) speed *= .45f;
+            speed *= burden; if (rig.vitals.IsBandaging) speed *= .45f;
             else if (rig.phone.IsOpen) speed *= .75f;
 
             Vector3 wish = transform.TransformDirection(new Vector3(input.move.x, 0, input.move.y)) * speed;
@@ -140,6 +142,8 @@ namespace WayHome
             UpdateFootsteps(moved.magnitude);
         }
         bool lastGrounded;
+        /// <summary>사람을 끌거나 무거운 것을 들고 있을 때의 빠르기 배율. 1보다 작으면 뛰거나 눕거나 쏠 수 없다.</summary>
+        [System.NonSerialized] public float burden = 1f;
 
         /// 앞을 막은 낮은 담, 모래주머니, 무너진 벽을 짚고 넘는다 (0.4 m ~ 1.45 m)
         bool TryVault()

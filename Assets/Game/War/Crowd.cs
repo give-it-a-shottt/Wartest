@@ -22,7 +22,7 @@ namespace WayHome.War
         public void Execute()
         {
             used = 0; for (int i = 0; i < Buckets; i++) count[i] = 0;
-            for (int i = 0; i < men.Length; i++) { var m = men[i]; if (m.alive == 0) continue; var c = clips[m.clip]; float f = m.phase * c.y; int a = min((int)f, c.y - 1); Add(m.pos, 0, m.yaw, m.team, float4(c.x + a, c.x + (a + 1) % c.y, f - a, 0), float4(m.last, smoothstep(0, 1, m.fade), 0, 0), m.tint, m.kind, m.size); }
+            for (int i = 0; i < men.Length; i++) { var m = men[i]; if (m.alive == 0 || m.size <= 0f) continue; var c = clips[m.clip]; float f = m.phase * c.y; int a = min((int)f, c.y - 1); Add(m.pos, 0, m.yaw, m.team, float4(c.x + a, c.x + (a + 1) % c.y, f - a, 0), float4(m.last, smoothstep(0, 1, m.fade), 0, 0), m.tint, m.kind, m.size); }
             for (int i = 0; i < bodies.Length; i++)
             {
                 var d = bodies[i]; float age = time - d.time; if (d.team > 1 || age > bodyLife) continue; var c = clips[d.clip]; float f = min(age * 30f, c.y - 1); int a = (int)f; var was = clips[d.was];

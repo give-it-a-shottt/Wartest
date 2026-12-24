@@ -46,7 +46,7 @@ namespace WayHome.War.EditorTools
         public static void Bake()
         {
             System.IO.Directory.CreateDirectory(Out); EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            Bake("Sejin", "Rifle", "SejinFar", "SejinGun", new Vector2(.473f, .818f), .55f, new[] { (0f, .47f, .050f, .055f), (-.26f, 0f, .052f, .085f), (-.52f, -.26f, .045f, .11f) }, "Ally", "Doyun", "Haram", "Geonu:MachineGun", "Jiho:Sniper", "Taesik");
+            Bake("Sejin", "Rifle", "SejinFar", "SejinGun", new Vector2(.473f, .818f), .55f, new[] { (0f, .47f, .050f, .055f), (-.26f, 0f, .052f, .085f), (-.52f, -.26f, .045f, .11f) }, "Ally", "Doyun", "Haram", "Geonu:MachineGun", "Jiho:Sniper", "Taesik", "Oh");
             Bake("Soldier", "EnemyRifle", "SoldierFar", "SoldierGun", new Vector2(.854f, .592f), .43f, new[] { (0f, .43f, .040f, .045f), (-.25f, 0f, .046f, .080f), (-.48f, -.25f, .042f, .10f) }, "FoeA", "FoeB", "FoeC", "FoeD");
             AssetDatabase.SaveAssets(); Debug.Log("[군중] 굽기 끝");
         }

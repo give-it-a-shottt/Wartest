@@ -12,7 +12,7 @@ namespace WayHome
         public PlayerInteractor interactor;
         static readonly Vector2 Mid = new Vector2(.5f, .5f);
         static readonly Color Paper = new Color(.93f, .91f, .85f), Amber = new Color(.96f, .70f, .30f);
-        const string Controls =
+        public const string Controls =
             "이동 WASD   달리기 Shift   앉기 Ctrl\n사격 왼쪽 버튼   조준 오른쪽 버튼\n재장전 R 짧게   탄창 확인 R 길게\n" +
             "휴대폰 Tab   손전등 F\n줍기 E   붕대 H\n일시정지 Esc   도움말 F1   화면 정보 F2";
 
@@ -58,6 +58,11 @@ namespace WayHome
             I.curtain = !string.IsNullOrEmpty(text);
             if (I.curtain) { I.title.text = text; I.black.color = new Color(.02f, .02f, .025f, 1f); }
         }
+
+        /// <summary>이야기 장면 동안 화면 표시를 모두 치운다.</summary>
+        /// <summary>쓰러졌을 때와 끝났을 때의 글을 미션이 정한다. 없으면 미션 1의 글이 나온다.</summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] public static System.Func<SessionPhase, (string, string)> Words;
+        public static void Hide(bool hide) { if (I != null) I.GetComponent<Canvas>().enabled = !hide; }
 
         /// <summary>포격으로 길이 바뀌면 레이더의 지도를 새로 그린다.</summary>
         public static void Resurvey() { if (I != null) I.Status.Resurvey(); }
@@ -136,7 +141,7 @@ namespace WayHome
             small = UiKit.Label(t, "작은 글", Mid, new Vector2(0, -60), new Vector2(1200, 420), 28, TextAnchor.MiddleCenter, Paper);
         }
 
-        void OnDestroy() { if (I == this) I = null; }
+        void OnDestroy() { if (I == this) { I = null; Words = null; } }
 
         void Start()
         {
@@ -192,17 +197,14 @@ namespace WayHome
 
         void UpdateOverlay(SessionPhase phase)
         {
-            float target = phase == SessionPhase.Playing ? (curtain ? 1f : 0f) : phase == SessionPhase.Paused ? .72f : .94f;
+            float target = phase == SessionPhase.Playing ? (curtain ? 1f : 0f) : phase == SessionPhase.Paused ? 0f : phase == SessionPhase.Complete && Cinema.Staying ? .66f : .94f;
             float alpha = Mathf.MoveTowards(black.color.a, target, Time.unscaledDeltaTime * (phase == SessionPhase.Paused ? 8f : 1.4f));
             black.color = new Color(.02f, .02f, .025f, alpha);
             title.color = new Color(Paper.r, Paper.g, Paper.b, Mathf.MoveTowards(title.color.a, curtain && phase == SessionPhase.Playing ? 1f : 0f, Time.unscaledDeltaTime * (curtain ? .9f : 2.5f)));
-            big.enabled = small.enabled = phase != SessionPhase.Playing;
+            big.enabled = small.enabled = phase is SessionPhase.Dead or SessionPhase.Complete;
+            if (Words != null && big.enabled) { (big.text, small.text) = Words(phase); return; }
             switch (phase)
             {
-                case SessionPhase.Paused:
-                    big.text = "일시정지";
-                    small.text = $"왼쪽 버튼 또는 Esc   계속하기\nR   마지막 저장 지점부터\nBackspace   처음부터\nA / D   마우스 감도  {rig.inputs.mouseSensitivity * 100f:0.0}\n\n{Controls}";
-                    break;
                 case SessionPhase.Dead:
                     big.text = "";
                     small.text = LastFamilyMessage();
@@ -211,7 +213,7 @@ namespace WayHome
                     var s = Telemetry.Current;
                     big.text = "집까지 41km";
                     small.text = $"미션 1   동원훈련장   끝\n\n걸린 시간  {Mathf.FloorToInt(s.minutes)}분 {Mathf.FloorToInt(s.minutes * 60) % 60}초\n지나친 적  {s.enemiesLeft}명\n" +
-                                 $"남은 탄약  {s.roundsLeft}발\n배터리  {s.batteryLeft * 100:0}%\n\n[시험용] 명중률 {s.accuracy * 100:0}%   쏜 탄 {s.shots}   사망 {s.deaths}\n\nBackspace   처음부터 다시 하기";
+                                 $"남은 탄약  {s.roundsLeft}발\n배터리  {s.batteryLeft * 100:0}%\n\n[시험용] 명중률 {s.accuracy * 100:0}%   쏜 탄 {s.shots}   사망 {s.deaths}";
                     break;
             }
         }

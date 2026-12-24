@@ -24,7 +24,7 @@ namespace WayHome.Tests
         [UnitySetUp]
         public IEnumerator Load()
         {
-            Checkpoint.Last = null;
+            Checkpoint.Last = null; Cinema.Mute = true; Flow.NoDisk = true;
             yield return Open(MissionStep.Attack);
             Mission1.Instance.StopStory();
             Mission1.Instance.enemies.SetActive(false);

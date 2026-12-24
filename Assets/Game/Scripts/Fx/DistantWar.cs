@@ -5,7 +5,7 @@ namespace WayHome
     /// <summary>지평선의 포격: 먼저 번쩍이고 몇 초 뒤에 소리가 온다.</summary>
     public class DistantWar : MonoBehaviour
     {
-        public Light sky;
+        public Light sky; [Tooltip("연기 기둥이 선 하늘")] public Material dusk;
         public Vector2 interval = new Vector2(7f, 18f);
         float nextFlash, soundAt = -1f, glow;
         Vector3 soundFrom;
@@ -13,7 +13,7 @@ namespace WayHome
         /// <summary>이야기에서 직접 하늘을 밝힌다.</summary>
         public void Glow(float level) { if (!enabled) sky.intensity = level; else glow = level; }
 
-        void OnEnable() => nextFlash = Time.time + 4f;
+        void OnEnable() { nextFlash = Time.time + 4f; if (dusk != null) RenderSettings.skybox = dusk; }
         void OnDisable() { soundAt = -1f; glow = 0f; if (sky != null) sky.intensity = 0f; }
 
         void Update()

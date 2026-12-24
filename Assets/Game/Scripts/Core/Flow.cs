@@ -1,0 +1,108 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using Unity.Scripting.LifecycleManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace WayHome
+{
+    /// <summary>게임 전체의 차례: 제목 화면, 미션 하나하나, 이어하기. 저장 파일은 이 PC에만 있다.</summary>
+    public static class Flow
+    {
+        public sealed class Chapter { public string when, place, scene; public int left; public bool ready; public string Name => $"미션 {Number}   {place}"; public int Number; }
+        public static readonly Chapter[] Chapters =
+        {
+            new Chapter { Number = 1, when = "첫날 저녁", place = "동원훈련장", left = 41, scene = "Prototype", ready = true },
+            new Chapter { Number = 2, when = "둘째 날 아침", place = "들판", left = 38, scene = "War", ready = true },
+            new Chapter { Number = 3, when = "둘째 날 밤", place = "고갯마루", left = 27, scene = "Pass" },
+            new Chapter { Number = 4, when = "셋째 날 낮", place = "신도시", left = 14, scene = "City" },
+            new Chapter { Number = 5, when = "넷째 날 새벽", place = "한강 다리", left = 5, scene = "Bridge" },
+            new Chapter { Number = 6, when = "넷째 날 아침", place = "우리 동네", left = 2, scene = "Home" },
+        };
+        public const string TitleScene = "War";
+        public static readonly string[] Levels = { "쉬움", "보통", "어려움" };
+
+        [Serializable] public class Save { public int chapter = -1, reached = 0, stage, level = 1; public string checkpoint = ""; public List<string> keys = new List<string>(); public List<int> values = new List<int>(); }
+        [NoAutoStaticsCleanup] static Save data; [NoAutoStaticsCleanup] static int now = -1; [NoAutoStaticsCleanup] public static bool NoDisk;
+        static string FilePath => Path.Combine(Application.persistentDataPath, "save.json");
+        public static Save Data { get { if (data == null) { data = new Save(); try { if (!NoDisk && File.Exists(FilePath)) data = JsonUtility.FromJson<Save>(File.ReadAllText(FilePath)) ?? new Save(); } catch (Exception e) { Debug.LogWarning($"저장 파일을 읽지 못했다: {e.Message}"); } } return data; } }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { data = null; now = -1; NoDisk = AtTitle = false; }
+
+        /// <summary>제목 화면을 보여 주는 중이다. 전장 장면이 이것을 보고 전투를 배경으로만 튼다.</summary>
+        [NoAutoStaticsCleanup] public static bool AtTitle;
+
+        /// <summary>차례대로 하는 중인가. 장면을 편집기에서 바로 열었으면 거짓이다.</summary>
+        public static bool Running => now >= 0;
+        public static int Current => now;
+        /// <summary>이 미션을 이야기부터 처음 시작하는가. 한 번 읽으면 지워진다.</summary>
+        [NoAutoStaticsCleanup] static bool opening; public static bool Opening { get { bool o = opening; opening = false; return o; } }
+        public static bool CanContinue => Data.chapter >= 0 && Data.chapter < Chapters.Length && Chapters[Data.chapter].ready;
+        /// <summary>받는 피해의 배율: 쉬움, 보통, 어려움</summary>
+        public static float Hurt => Data.level == 0 ? .55f : Data.level == 2 ? 1.45f : 1f;
+
+        public static void Write() { if (NoDisk) return; try { File.WriteAllText(FilePath, JsonUtility.ToJson(Data, true)); } catch (Exception e) { Debug.LogWarning($"저장하지 못했다: {e.Message}"); } }
+        public static void Choose(string key, int value) { int k = Data.keys.IndexOf(key); if (k < 0) { Data.keys.Add(key); Data.values.Add(value); } else Data.values[k] = value; if (Running) Write(); }
+        public static int Chosen(string key, int otherwise = 0) { int k = Data.keys.IndexOf(key); return k < 0 ? otherwise : Data.values[k]; }
+
+        /// <summary>미션 안의 저장 지점. 미션 1은 Checkpoint 전체를, 큰 전투는 고비의 번호를 적는다.</summary>
+        public static void Mark(int stage, Checkpoint point = null) { if (!Running) return; Data.chapter = now; Data.stage = stage; Data.checkpoint = point == null ? "" : JsonUtility.ToJson(point); Write(); }
+
+        public static void NewGame() { int level = Data.level, reached = Data.reached; data = new Save { level = level, reached = reached }; Begin(0); }
+        /// <summary>미션을 이야기부터 시작한다.</summary>
+        public static void Begin(int chapter) { AtTitle = false; now = chapter; opening = true; Checkpoint.Last = null; Mission1.StartAt = null; Data.chapter = chapter; Data.stage = 0; Data.checkpoint = ""; Data.reached = Mathf.Max(Data.reached, chapter); Write(); Loading.Go(Chapters[chapter].scene, Chapters[chapter]); }
+        public static void Continue()
+        {
+            if (!CanContinue) return; AtTitle = false; now = Data.chapter; opening = Data.stage == 0 && Data.checkpoint == ""; Checkpoint.Last = null; Mission1.StartAt = null; if (Data.checkpoint != "") { try { Checkpoint.Last = JsonUtility.FromJson<Checkpoint>(Data.checkpoint); } catch (Exception) { opening = true; } } Resume = Data.stage; Loading.Go(Chapters[now].scene, Chapters[now]);
+        }
+        /// <summary>이어 할 고비. 읽는 쪽이 지운다.</summary>
+        [NoAutoStaticsCleanup] public static int Resume;
+        /// <summary>지금 미션을 끝냈다. 다음 미션이 있으면 그리로, 없으면 제목 화면으로 간다.</summary>
+        public static void Next() { int n = now + 1; if (now >= 0 && n < Chapters.Length && Chapters[n].ready) Begin(n); else { if (now >= 0) { Data.chapter = -1; Write(); } Title(); } }
+        public static bool HasNext => now >= 0 && now + 1 < Chapters.Length && Chapters[now + 1].ready;
+        public static void Title() { now = -1; AtTitle = true; Loading.Go(TitleScene, null); }
+        public static void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+    }
+
+    /// <summary>장면을 불러오는 동안의 검은 화면. 미션의 때와 곳, 집까지 남은 거리를 보여 준다.</summary>
+    public class Loading : MonoBehaviour
+    {
+        [NoAutoStaticsCleanup] static Loading live; Image black, line; Text text, tip; float alpha, target = 1f; public static bool Busy => live != null;
+        static readonly string[] tips = { "겨누고 쏘면 멀리서도 맞는다. 달리면서 쏘면 거의 맞지 않는다.", "포탄 소리가 커지면 [Z]로 엎드린다. 엎드리면 파편을 거의 맞지 않는다.", "전차는 옆과 뒤가 약하다. 앞에서는 두 발이 필요하다.", "낮은 담과 모래주머니는 [Space]로 넘는다.", "저격총은 [Shift]를 눌러 숨을 참으면 흔들리지 않는다.", "분대원이 외치는 방향은 내가 보는 쪽이 열두 시다." };
+
+        public static void Go(string scene, Flow.Chapter chapter)
+        {
+            if (live != null) return; Time.timeScale = 1f; var g = new GameObject("불러오는 중"); DontDestroyOnLoad(g); live = g.AddComponent<Loading>(); live.StartCoroutine(live.Run(scene, chapter));
+        }
+
+        IEnumerator Run(string scene, Flow.Chapter chapter)
+        {
+            var c = gameObject.AddComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 100; var s = gameObject.AddComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1920, 1080); s.matchWidthOrHeight = 1f; var paper = new Color(.93f, .91f, .85f);
+            black = UiKit.Fill(transform, "검은 화면", Color.clear); text = UiKit.Label(transform, "글", new Vector2(.5f, .5f), Vector2.zero, new Vector2(1500, 320), 38, TextAnchor.MiddleCenter, paper); text.supportRichText = true; text.lineSpacing = 1.35f; text.text = chapter == null ? "<size=104>귀가</size>\nTHE WAY HOME" : $"{chapter.when}\n<size=66>{chapter.place}</size>\n집까지 {chapter.left} km";
+            tip = UiKit.Label(transform, "도움말", new Vector2(.5f, 0), new Vector2(0, 92), new Vector2(1500, 40), 24, TextAnchor.MiddleCenter, new Color(paper.r, paper.g, paper.b, .6f)); tip.supportRichText = true; tip.text = chapter == null ? "" : tips[UnityEngine.Random.Range(0, tips.Length)].Replace("[", "<color=#EDB861>[").Replace("]", "]</color>"); line = UiKit.Box(transform, "진행", new Vector2(.5f, 0), new Vector2(0, 66), new Vector2(0, 3), new Color(.93f, .72f, .38f, .8f));
+            while (alpha < 1f) yield return null; float began = Time.unscaledTime; AsyncOperation load = null;
+#if UNITY_EDITOR
+            string path = null; foreach (var id in UnityEditor.AssetDatabase.FindAssets($"{scene} t:Scene")) { string p = UnityEditor.AssetDatabase.GUIDToAssetPath(id); if (Path.GetFileNameWithoutExtension(p) == scene && p.StartsWith("Assets/Game/")) path = p; } if (path != null) load = UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(path, new LoadSceneParameters(LoadSceneMode.Single));
+#else
+            load = SceneManager.LoadSceneAsync(scene);
+#endif
+            if (load == null) { Debug.LogError($"장면을 찾지 못했다: {scene}"); Destroy(gameObject); live = null; yield break; }
+            load.allowSceneActivation = false; while (load.progress < .9f || Time.unscaledTime - began < (chapter == null ? 1.2f : 2.2f)) { line.rectTransform.sizeDelta = new Vector2(420f * Mathf.Clamp01(load.progress / .9f), 3); yield return null; }
+            load.allowSceneActivation = true; while (!load.isDone) yield return null; yield return null; yield return null; target = 0f; while (alpha > 0f) yield return null; live = null; Destroy(gameObject);
+        }
+
+        void Update() { alpha = Mathf.MoveTowards(alpha, target, Mathf.Min(Time.unscaledDeltaTime, .05f) * (target > 0f ? 3f : 1.3f)); if (black == null) return; black.color = new Color(.02f, .02f, .025f, alpha); float a = target > 0f ? alpha : alpha * alpha; text.color = new Color(.93f, .91f, .85f, a); tip.color = new Color(.93f, .91f, .85f, a * .6f); line.color = new Color(.93f, .72f, .38f, a * .8f); }
+        void OnDestroy() { if (live == this) live = null; }
+    }
+}

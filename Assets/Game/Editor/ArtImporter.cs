@@ -43,7 +43,7 @@ namespace WayHome.EditorTools
             if (fingers) m.importBlendShapeNormals = ModelImporterNormals.Calculate;
             if (rigged || fingers) { m.animationType = ModelImporterAnimationType.Generic; m.avatarSetup = ModelImporterAvatarSetup.NoAvatar; m.optimizeGameObjects = false; }
             m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.CalculateMikk;
-            m.isReadable = false;
+            m.isReadable = rigged;                                                       // 이야기 장면에서 입과 눈꺼풀의 모양을 실행 중에 만든다
             m.generateSecondaryUV = !rigged && !NoLightmap(Name);
             m.secondaryUVMarginMethod = ModelImporterSecondaryUVMarginMethod.Calculate;
             m.secondaryUVMinLightmapResolution = 10; m.secondaryUVMinObjectScale = 1;

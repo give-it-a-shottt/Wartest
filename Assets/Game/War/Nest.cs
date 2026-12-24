@@ -13,7 +13,8 @@ namespace WayHome.War
     {
         public const float Rate = 8f, Turn = 30f, Damage = 10f, Still = .22f, Moving = .11f, PressSeconds = 9f;
         readonly Battle b; readonly PlayerRig rig; readonly int first; readonly Vector3 spot; readonly Transform gun; int gunner; float angry, comeAt, burst, rest, next, look, heat, downUntil, lastSeen; int mark = -1; Vector3 dir = Vector3.back, want = Vector3.back;
-        public bool AtPlayer { get; private set; } public bool Down { get; private set; } public float Press { get; private set; }
+        /// <summary>연막이 이때까지 플레이어를 가린다.</summary>
+        public float Blind; public bool AtPlayer { get; private set; } public bool Down { get; private set; } public float Press { get; private set; }
         public const int Hands = 5; public int Crew { get { int n = 0; for (int j = 0; j < Hands; j++) n += b.Men[first + j].alive; return n; } }
         public Vector3 Muzzle => spot + dir * 1.12f;
         public Vector3 Head { get { if (gunner < 0) return spot; var m = b.Men[gunner]; return Field.I.On(m.pos.x, m.pos.y, Down ? 1.15f : 1.6f); } }
@@ -45,7 +46,7 @@ namespace WayHome.War
             if (ours && Down) { Press = Mathf.Min(1f, Press + dt / PressSeconds); men[gunner] = g; if (Press >= 1f) { Vector3 p = Field.I.On(spot.x, spot.z + 2.2f); b.Burst(p); for (int j = 0; j < Hands; j++) b.Fall(first + j, Random.insideUnitSphere, -1, 1e9f); } return; }
             if (!Down) Press = Mathf.Max(0f, Press - dt * .012f); if (Down) { men[gunner] = g; return; }
 
-            Vector3 chest = rig.ChestPosition; bool sees = act && ours && Vector3.Distance(spot, chest) < 150f && chest.z < spot.z + 8f && !Physics.Linecast(Muzzle, chest, Layers.WorldMask, QueryTriggerInteraction.Ignore);
+            Vector3 chest = rig.ChestPosition; bool sees = act && ours && Time.time > Blind && Vector3.Distance(spot, chest) < 150f && chest.z < spot.z + 8f && !Physics.Linecast(Muzzle, chest, Layers.WorldMask, QueryTriggerInteraction.Ignore);
             if (Time.time > look) { look = Time.time + Random.Range(3f, 4.6f); AtPlayer = sees && (Time.time < angry || Random.value < .72f); if (!AtPlayer) mark = Choose(); }
             if (!AtPlayer && sees && Time.time < angry) AtPlayer = true;
             if (AtPlayer) { if (sees) { lastSeen = Time.time; want = (chest - spot).normalized; } else if (Time.time - lastSeen > 1.8f) look = 0; }

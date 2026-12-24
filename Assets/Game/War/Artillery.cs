@@ -26,7 +26,7 @@ namespace WayHome.War
 
         void Update()
         {
-            float now = Time.time; if (Time.deltaTime <= 0f) return; Vector3 me = rig.transform.position; Fly(now, me); if (battle.over) return; float a = battle.line.x, b = battle.line.y;
+            float now = Time.time; if (Time.deltaTime <= 0f) return; Vector3 me = rig.transform.position; Fly(now, me); if (battle.over || battle.hush) return; float a = battle.line.x, b = battle.line.y;
             // 우리 포: 몇 초마다 한 발씩, 가끔 여러 문이 함께. 시작할 때는 한꺼번에 퍼붓는다
             if (now > nextOurs)
             {
@@ -37,7 +37,7 @@ namespace WayHome.War
             {
                 nextTheirs = now + Random.Range(3.2f, 6.5f); Vector3 p = new(me.x + Random.Range(-110f, 110f), 0, a + Random.Range(-16f, 26f)); if (Vector3.Distance(p, new Vector3(me.x, 0, me.z)) > (front ? 17f : 45f)) Send(1, p, Random.Range(.8f, 1.15f), -1);
             }
-            if (now > nextSalvo && now > opening + 10f && rig.CanAct)
+            if (now > nextSalvo && now > opening + 10f && rig.CanAct && rig.controller.burden >= 1f)
             {
                 nextSalvo = now + Random.Range(24f, 38f); if (front) { Vector2 off = Random.insideUnitCircle.normalized * Random.Range(5f, 10f); Vector3 mid = me + new Vector3(off.x, 0, off.y); int n = Random.Range(3, 6); for (int i = 0; i < n; i++) { Vector2 s = Random.insideUnitCircle * 15f; Vector3 p = mid + (i == 0 ? Vector3.zero : new Vector3(s.x, 0, s.y)); if (Vector3.Distance(p, me) < 4f) p = me + (p - me + Vector3.forward * .1f).normalized * 4.5f; Send(1, p, Random.Range(.8f, 1.1f), -1, i * Random.Range(.35f, .6f)); } }
             }
