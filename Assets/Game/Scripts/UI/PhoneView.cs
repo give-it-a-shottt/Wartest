@@ -60,7 +60,7 @@ namespace WayHome
             UiKit.Box(playerDot, "방향", new Vector2(.5f, 0), new Vector2(0, 12), new Vector2(5, 18), new Color(.35f, .75f, 1f));
 
             messagePage = UiKit.Rect(rt, "메시지", new Vector2(.5f, .5f), new Vector2(0, -2), new Vector2(320, 620)).gameObject;
-            messages = UiKit.Label(messagePage.transform, "목록", new Vector2(.5f, 1), Vector2.zero, new Vector2(320, 620), 29, TextAnchor.UpperLeft, Ink);
+            messages = UiKit.Label(messagePage.transform, "목록", new Vector2(0, 1), Vector2.zero, new Vector2(286, 620), 29, TextAnchor.UpperLeft, Ink);      // 오른쪽 가장자리는 손가락이 덮는다
             messages.supportRichText = true;
         }
 

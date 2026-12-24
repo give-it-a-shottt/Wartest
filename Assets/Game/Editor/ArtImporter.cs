@@ -37,10 +37,11 @@ namespace WayHome.EditorTools
         {
             if (!Mine) return;
             var m = (ModelImporter)assetImporter;
-            bool rigged = Name is "Soldier" or "Sejin";
-            m.importAnimation = false; m.importCameras = false; m.importLights = false; m.importVisibility = false; m.importBlendShapes = false;
+            bool rigged = Name is "Soldier" or "Sejin", fingers = Name == "Arms";       // 팔에는 왼손이 탄창을 쥐는 손가락 모양이 들어 있다
+            m.importAnimation = false; m.importCameras = false; m.importLights = false; m.importVisibility = false; m.importBlendShapes = fingers;
             m.animationType = ModelImporterAnimationType.None;
-            if (rigged) { m.animationType = ModelImporterAnimationType.Generic; m.avatarSetup = ModelImporterAvatarSetup.NoAvatar; m.optimizeGameObjects = false; }
+            if (fingers) m.importBlendShapeNormals = ModelImporterNormals.Calculate;
+            if (rigged || fingers) { m.animationType = ModelImporterAnimationType.Generic; m.avatarSetup = ModelImporterAvatarSetup.NoAvatar; m.optimizeGameObjects = false; }
             m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.CalculateMikk;
             m.isReadable = false;
             m.generateSecondaryUV = !rigged && !NoLightmap(Name);

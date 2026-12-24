@@ -56,6 +56,7 @@ namespace WayHome
         Quaternion gripR, gripL; Vector3 handR, handL;
         float phase, crouchNow, aimNow, walk, turn, flinch, recoil, seed, moveYaw;
         Vector3 lastPosition; float lastYaw;
+        [HideInInspector] public float stoop;               // 총알을 피해 몸을 숙이고 달리는 정도
         Vector2 flinchDirection, eyes; float attention;     // 고개를 돌린 각도(좌우, 위아래)와 눈길을 준 정도
         bool dead;
 
@@ -107,7 +108,8 @@ namespace WayHome
             eyes = attention > 0f ? Vector2.Lerp(eyes, seen, 1f - Mathf.Exp(-9f * dt)) : seen;
             attention = Mathf.MoveTowards(attention, sees ? 1f : 0f, dt / .45f);
 
-            float run = Mathf.InverseLerp(1.4f, 4.2f, speed), cycle = Mathf.Lerp(1.25f, 2.5f, run);
+            float run = Mathf.InverseLerp(1.4f, 4.2f, speed), ahead = Mathf.Cos(moveYaw * Mathf.Deg2Rad);
+            float cycle = Cycle(run) * Mathf.Lerp(.72f, 1f, Mathf.InverseLerp(.5f, 1.3f, speed)) * Mathf.Lerp(.68f, 1f, ahead);      // 천천히 걷거나 옆, 뒤로 갈 때는 보폭이 짧다
             phase = Mathf.Repeat(phase + (speed / cycle + turn * 1.3f * (1f - walk)) * dt, 1f);
             Pose(Mathf.SmoothStep(0, 1, crouchNow), Mathf.SmoothStep(0, 1, aimNow), run, cycle);
         }
@@ -115,19 +117,24 @@ namespace WayHome
         void Pose(float low, float aim, float run, float cycle)
         {
             var t = transform; Quaternion up = t.rotation; float time = Time.time + seed;
-            float breath = Mathf.Sin(time * 1.7f), step = Mathf.Sin(phase * Mathf.PI * 2f), bounce = Mathf.Cos(phase * Mathf.PI * 4f);
+            float breath = Mathf.Sin(time * 1.7f), step = Mathf.Sin(phase * Mathf.PI * 2f);
+            Gait g = Gait.At(run); float bounce = Mathf.Cos((phase - g.at) * Mathf.PI * 4f), reachOut = Mathf.Cos(phase * Mathf.PI * 2f) * walk * Mathf.Max(0f, Mathf.Cos(moveYaw * Mathf.Deg2Rad));     // 오른발이 앞으로 나간 정도
+            Step right = Plant(cLegR, phase, g, run, cycle, 1f), left = Plant(cLegL, Mathf.Repeat(phase + .5f, 1f), g, run, cycle, -1f);
             float hit = flinch * flinch;
 
             // ---- 골반과 몸통
             Vector3 at = jHips.restPosition;
-            at.y = Mathf.Lerp(at.y - .02f - .035f * run * walk - .02f * aim, .50f, low) + bounce * Mathf.Lerp(.012f, .034f, run) * walk * (1f - low) + breath * .002f - hit * .05f;
-            at.x += step * .022f * walk * (1f - run) + Mathf.Sin(time * .6f) * .006f * (1f - walk);
+            // 걸을 때 골반은 몸이 디딘 발 바로 위를 지날 때 가장 높고 두 발이 모두 땅에 있을 때 가장 낮다. 그래야 디딘 다리의 무릎이 펴진다
+            float standing = at.y - .008f - .02f * aim, going = at.y - g.drop + bounce * g.bob * (1f - .4f * aim) - .012f * aim - .035f * stoop;
+            at.y = Mathf.Lerp(Mathf.Lerp(standing, going, walk), .50f, low) + breath * .002f - hit * .05f;
             at.z += Mathf.Lerp(0, -.05f, low);
-            Quaternion hipTurn = Quaternion.Euler(Mathf.Lerp(3f * walk + 7f * run, 6f, low), step * -7f * walk, step * 2.2f * walk);
+            at.x += step * .022f * walk * (1f - run) + Mathf.Sin(time * .6f) * .006f * (1f - walk);
+            Quaternion hipTurn = Quaternion.Euler(Mathf.Lerp(2f * walk + 6f * run + 9f * stoop, 6f, low), reachOut * -Mathf.Lerp(5f, 8f, run), step * 3f * walk);
+            at.y = Mathf.Min(at.y, Mathf.Lerp(at.y, Mathf.Min(Highest(cLegR, right, at, hipTurn), Highest(cLegL, left, at, hipTurn)), walk));
             Set(jHips, at, hipTurn);
-            float lean = Mathf.Lerp(3f * walk + 13f * run + 3f * aim, 13f, low) + breath * .5f - hit * 13f, share = aimPitch * aim;
-            Quaternion back = Quaternion.Euler(lean * .5f + share * .25f, step * 5f * walk + flinchDirection.x * hit * 14f, flinchDirection.y * hit * 9f);
-            Quaternion chest = Quaternion.Euler(lean + share * .55f + breath * .5f, step * 7f * walk * (1f - aim) + flinchDirection.x * hit * 22f, flinchDirection.y * hit * 12f);
+            float lean = Mathf.Lerp(2.5f * walk + 11f * run + 3f * aim + 17f * stoop, 13f, low) + breath * .5f - hit * 13f, share = aimPitch * aim;
+            Quaternion back = Quaternion.Euler(lean * .5f + share * .25f, reachOut * -1f + flinchDirection.x * hit * 14f, flinchDirection.y * hit * 9f);
+            Quaternion chest = Quaternion.Euler(lean + share * .55f + breath * .5f, reachOut * (unarmed ? 6f : 4f) * (1f - aim) + flinchDirection.x * hit * 22f, flinchDirection.y * hit * 12f);
             Turn(jSpine, back); Turn(jTorso, chest);
 
             // ---- 머리: 겨눌 때는 조준선에 눈을 맞추고, 평소에는 고개를 세우고 두리번거린다
@@ -141,12 +148,12 @@ namespace WayHome
             {
                 float swing = Mathf.Cos(phase * Mathf.PI * 2f) * Mathf.Lerp(17f, 40f, run) * walk;      // 팔은 반대쪽 발과 함께 나간다
                 Hang(cArmR, -swing, 1f, run * walk, breath); Hang(cArmL, swing, -1f, run * walk, breath);
-                Leg(cLegR, phase, low, 0f, run, cycle, true); Leg(cLegL, Mathf.Repeat(phase + .5f, 1f), low, 0f, run, cycle, false);
+                Leg(cLegR, phase, low, 0f, right, g, true); Leg(cLegL, Mathf.Repeat(phase + .5f, 1f), low, 0f, left, g, false);
                 return;
             }
 
             // ---- 총: 개머리판이 어깨에 닿은 채로 회전한다
-            Quaternion ready = Quaternion.Euler(38f + breath * .8f + bounce * 2f * walk, -30f + step * 5f * walk, 6f);
+            Quaternion ready = Quaternion.Euler(38f + breath * .8f + bounce * 2f * walk, -30f + reachOut * 3f, 6f);
             Quaternion rotation = Quaternion.Slerp(ready, Quaternion.Euler(share - recoil * 1.6f + Mathf.Sin(time * 1.1f) * .3f, Mathf.Sin(time * .8f) * .35f, 0f), aim);
             Vector3 pocket = InFigure(torso.position) + chest * (Shoulder - jTorso.restPosition) + chest * Vector3.Lerp(new Vector3(.015f, -.085f, .02f), new Vector3(0, 0, -.018f * recoil), aim);
             Vector3 gunAt = pocket + rotation * (jGun.restPosition - Shoulder);
@@ -156,7 +163,7 @@ namespace WayHome
             Reach(cArmL, gunAt + rotation * jGun.rest * handL, chest * ElbowL, rotation * jGun.rest * gripL);
 
             // ---- 다리
-            Leg(cLegR, phase, low, aim, run, cycle, true); Leg(cLegL, Mathf.Repeat(phase + .5f, 1f), low, aim, run, cycle, false);
+            Leg(cLegR, phase, low, aim, right, g, true); Leg(cLegL, Mathf.Repeat(phase + .5f, 1f), low, aim, left, g, false);
         }
 
         /// 늘어뜨린 팔. swing은 앞으로 나가는 각도
@@ -172,7 +179,63 @@ namespace WayHome
             arm.c.bone.rotation = transform.rotation * Quaternion.FromToRotation(arm.restLower, lower) * arm.c.rest;
         }
 
-        void Leg(Chain leg, float p, float low, float aim, float run, float cycle, bool right)
+        // ---- 걸음. 숫자는 사람이 걷고 뛸 때의 무릎 각도(걷기: 닿을 때 5도, 체중을 받을 때 18도, 밀 때 5도, 뜬 다리 60도)에 맞춰 구한 값이다
+        const float Heel = -.06f, Ball = .105f, Toe = .16f;      // 발목에서 뒤꿈치, 앞꿈치, 발끝까지의 앞뒤 거리
+        struct Gait
+        {
+            public float ground, front, strike, flat, off, push, peak, top, drop, bob, at;
+            // ground 땅에 붙어 있는 비율, front 앞으로 딛는 거리, strike 닿을 때 발끝을 든 각도, off 뒤꿈치가 뜨는 때, push 밀 때의 발 각도, peak 뜬 다리의 무릎, top 그때, drop·bob·at 골반의 높이와 출렁임, 가장 높은 때
+            public static Gait At(float run)
+            {
+                float m = Mathf.SmoothStep(0, 1, run / .9f);
+                return new Gait { ground = Mathf.Lerp(.60f, .324f, m), front = Mathf.Lerp(.350f, .201f, m), strike = Mathf.Lerp(-23f, -12f, m), flat = Mathf.Lerp(.13f, .10f, m), off = Mathf.Lerp(.66f, .455f, m), push = Mathf.Lerp(43.6f, 63.2f, m),
+                    peak = Mathf.Lerp(62.7f, 96f, m), top = Mathf.Lerp(.357f, .515f, m), drop = Mathf.Lerp(.0203f, .0488f, m), bob = Mathf.Lerp(.0215f, .034f, m), at = Mathf.Lerp(.278f, .482f, m) };
+            }
+        }
+        struct Step { public Vector3 at, leave, land; public float pitch, leavePitch, landPitch, swing; }      // swing: 뜬 동안 0에서 1, 디디고 있으면 -1
+
+        /// 한 바퀴(오른발과 왼발 한 번씩)에 나아가는 거리
+        public static float Cycle(float run) => Mathf.Lerp(1.36f, 2.62f, Mathf.Min(run, Mathf.SmoothStep(0, 1, run / .9f)));
+
+        /// 발이 땅에 있을 때의 발목 자리. 뒤꿈치로 딛고, 발바닥을 붙이고, 앞꿈치로 민다. 닿은 곳은 땅에서 미끄러지지 않는다
+        Step Plant(Chain leg, float p, Gait g, float run, float cycle, float side)
+        {
+            Vector3 rest = leg.c.restPosition, direction = Quaternion.Euler(0, moveYaw, 0) * Vector3.forward; float straight = Mathf.Max(0f, direction.z), scale = cycle / Cycle(run);
+            Vector3 Ankle(float q, out float pitch)
+            {
+                float k = q / g.ground; pitch = (g.strike * (1f - Mathf.SmoothStep(0, 1, k / g.flat)) + g.push * Mathf.Pow(Mathf.Max(0f, (k - g.off) / (1f - g.off)), 1.6f)) * straight;
+                float r = pitch * Mathf.Deg2Rad, pivot = pitch < 0f ? Heel : Mathf.Lerp(Ball, Toe, pitch / 45f), s = Mathf.Sin(r), c = Mathf.Cos(r);
+                return new Vector3(rest.x * .72f, pivot * s + rest.y * c, leg.a.restPosition.z + pivot - pivot * c + rest.y * s) + direction * (g.front * scale - cycle * q);
+            }
+            var step = new Step { swing = p < g.ground ? -1f : (p - g.ground) / (1f - g.ground) };
+            step.leave = Ankle(g.ground, out step.leavePitch); step.land = Ankle(0f, out step.landPitch);
+            if (step.swing < 0f) step.at = Ankle(p, out step.pitch); else { step.at = step.land; step.pitch = Mathf.Lerp(step.leavePitch, step.landPitch, Mathf.SmoothStep(0, 1, step.swing / .8f)); }
+            return step;
+        }
+
+        /// 디딘 다리가 닿을 수 있는 가장 높은 골반 자리
+        float Highest(Chain leg, Step step, Vector3 hips, Quaternion turned)
+        {
+            if (step.swing >= 0f) return 9f;
+            Vector3 joint = turned * (leg.a.restPosition - jHips.restPosition), to = step.at - hips - joint; float length = (leg.lengthA + leg.lengthB) * .997f;
+            return step.at.y + Mathf.Sqrt(Mathf.Max(.04f, length * length - to.x * to.x - to.z * to.z)) - joint.y;
+        }
+
+        /// 뜬 다리: 무릎을 접어 앞으로 가져오고, 닿기 직전에 편다
+        Vector3 Swing(Chain leg, Step step, Gait g)
+        {
+            Vector3 hip = InFigure(leg.a.bone.position), a = step.leave - hip, b = step.land - hip; float k = step.swing, A = leg.lengthA, B = leg.lengthB;
+            float Knee(float d) => Mathf.Acos(Mathf.Clamp((d * d - A * A - B * B) / (2f * A * B), -1f, 1f)) * Mathf.Rad2Deg;
+            float ka = Knee(a.magnitude), kb = Knee(b.magnitude), most = Mathf.Min(140f, Mathf.Max(g.peak, Mathf.Max(ka, kb) + 14f));
+            float knee = k < g.top ? Mathf.Lerp(ka, most, Mathf.Sin(Mathf.PI * .5f * k / g.top)) : Mathf.Lerp(most, kb, .5f - .5f * Mathf.Cos(Mathf.PI * Mathf.Clamp01((k - g.top) / (.97f - g.top))));
+            float s = Mathf.Lerp(Mathf.SmoothStep(0, 1, k), k - .1f * Mathf.Sin(2f * Mathf.PI * k), .3f), length = Mathf.Sqrt(A * A + B * B + 2f * A * B * Mathf.Cos(knee * Mathf.Deg2Rad));
+            Vector3 at = hip + Vector3.Slerp(a.normalized, b.normalized, s) * length;
+            // 신발 바닥이 땅을 스치지 않게 한다
+            float r = step.pitch * Mathf.Deg2Rad, sole = leg.c.restPosition.y * Mathf.Cos(r) + Mathf.Max(Toe * Mathf.Sin(r), Heel * Mathf.Sin(r)); at.y = Mathf.Max(at.y, sole + .005f * Mathf.Sin(Mathf.PI * k));
+            return at;
+        }
+
+        void Leg(Chain leg, float p, float low, float aim, Step step, Gait g, bool right)
         {
             Vector3 rest = leg.c.restPosition; float side = right ? 1f : -1f;
             // 서 있는 자세: 겨눌 때는 왼발을 앞에 둔다. 앉으면 오른쪽 무릎을 땅에 댄다
@@ -180,13 +243,13 @@ namespace WayHome
             float lift = Mathf.Max(0, Mathf.Sin((p - .5f) * 2f * Mathf.PI)) * .07f * turn; stand.y += lift;
             float pitch = 0f, toe = side * Mathf.Lerp(4f, right ? 22f : 2f, aim);
 
-            // 걷기: 디딘 발은 땅에 붙어 뒤로 밀리고, 뜬 발은 들려 앞으로 온다
-            float ground = Mathf.Lerp(.60f, .40f, run), half = Mathf.Min(.42f, ground * cycle * .5f), along, height = 0f, walkPitch;
-            if (p < ground) { float k = p / ground; along = Mathf.Lerp(half, -half, k); walkPitch = Mathf.Lerp(-16f, 0f, k * 5f) + Mathf.SmoothStep(0, 1, (k - .62f) / .38f) * 34f; height = Mathf.SmoothStep(0, 1, (k - .62f) / .38f) * .065f; }
-            else { float k = (p - ground) / (1f - ground); along = Mathf.Lerp(-half, half, Mathf.SmoothStep(0, 1, k)); height = Mathf.Sin(k * Mathf.PI) * Mathf.Lerp(.10f, .27f, run) + .065f * (1f - k); walkPitch = Mathf.Lerp(34f + 26f * run, -16f, k); }
-            Vector3 direction = Quaternion.Euler(0, moveYaw, 0) * Vector3.forward;
-            Vector3 moving = new Vector3(rest.x * .72f, rest.y + height, rest.z) + direction * along;
-            Vector3 at = Vector3.Lerp(stand, moving, walk); pitch = Mathf.Lerp(pitch, walkPitch * Mathf.Abs(direction.z), walk); toe = Mathf.Lerp(toe, side * 3f, walk);
+            // 걷기
+            if (walk > 0f)
+            {
+                Vector3 moving = step.swing < 0f ? step.at : Swing(leg, step, g);
+                stand = Vector3.Lerp(stand, moving, walk); pitch = Mathf.Lerp(pitch, step.pitch, walk); toe = Mathf.Lerp(toe, side * 5f, walk);
+            }
+            Vector3 at = stand;
 
             Vector3 kneel = right ? new Vector3(.13f, .125f, -.40f) : new Vector3(-.13f, rest.y, .27f);
             at = Vector3.Lerp(at, kneel, low * (1f - walk)); pitch = Mathf.Lerp(pitch, right ? 58f : 0f, low * (1f - walk));

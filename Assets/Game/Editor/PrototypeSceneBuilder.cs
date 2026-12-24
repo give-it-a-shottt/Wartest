@@ -649,14 +649,25 @@ namespace WayHome.EditorTools
         static Transform[] Arms(Transform parent, params string[] keep)
         {
             var go = SceneArt.Place("Arms", parent, Vector3.zero, 0, 1, false);
+            if (go.TryGetComponent<Animator>(out var idle)) Object.DestroyImmediate(idle);        // 뼈 없이 손가락 모양만 섞으므로 필요 없다
             var found = new Transform[keep.Length];
-            foreach (var r in go.GetComponentsInChildren<MeshRenderer>())
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
             {
                 r.shadowCastingMode = ShadowCastingMode.Off;
+                if (r is SkinnedMeshRenderer s) s.updateWhenOffscreen = true;       // 왼손은 손가락 모양이 바뀌며 크게 움직인다
                 int i = System.Array.IndexOf(keep, r.name);
                 if (i >= 0) found[i] = r.transform; else r.gameObject.SetActive(false);
             }
             return found;
+        }
+
+        /// <summary>장면의 다른 것은 그대로 두고 1인칭 팔만 새 모델로 다시 단다. 빛은 다시 굽지 않는다.</summary>
+        public static void RefreshArms()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath);
+            foreach (var view in Object.FindObjectsByType<WeaponView>(FindObjectsInactive.Include)) { Object.DestroyImmediate(view.transform.Find("Arms").gameObject); view.leftArm = Arms(view.transform, "ArmR", "ArmL")[1]; EditorUtility.SetDirty(view); }
+            foreach (var view in Object.FindObjectsByType<PhoneView>(FindObjectsInactive.Include)) { var old = view.transform.Find("Arms"); int at = old.GetSiblingIndex(); Object.DestroyImmediate(old.gameObject); Arms(view.transform, "ArmPhone")[0].parent.SetSiblingIndex(at); }
+            EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); Debug.Log("[팔] 새 모델로 바꿈");
         }
 
         static void BuildPhoneView(Transform cam, PlayerRig rig)

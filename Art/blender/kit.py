@@ -336,9 +336,9 @@ def transfer(pairs, size, extrusion=.006):
             activate(low, high); bpy.context.view_layer.objects.active = low
             bpy.ops.object.bake(type="NORMAL" if kind == "n" else "EMIT"); a = read(im); bpy.data.images.remove(im)
             if kind == "n":
-                hit = a.sum(-1) > .2; nor[hit] = a[hit] * 2 - 1
+                n = a                                                  # 법선 굽기는 빈 자리도 (0, 0, 1)로 채운다. 닿은 곳은 자료 굽기로 가린다
             else:
-                hit &= a[..., 2] > .5; dat[hit] = a[hit]; has |= hit
+                hit = a[..., 2] > .5; nor[hit] = n[hit] * 2 - 1; dat[hit] = a[hit]; has |= hit
     for o in everyone: o.hide_render = False
     nor[~has] = (0, 0, 1); dat[~has] = (1, .5, 0)
     return nor, dat, has
