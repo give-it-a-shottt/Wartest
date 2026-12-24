@@ -119,6 +119,7 @@ namespace WayHome
         {
             var t = transform; Quaternion up = t.rotation; float time = Time.time + seed;
             if (prone > .5f) { Lie(aim, time); return; }
+            if (throwing > 0f) aim *= 1f - Mathf.SmoothStep(0, 1, throwing / .28f) * (1f - Mathf.SmoothStep(0, 1, (throwing - .78f) / .22f));      // 던지는 동안 총을 내린다
             float breath = Mathf.Sin(time * 1.7f), step = Mathf.Sin(phase * Mathf.PI * 2f);
             Gait g = Gait.At(run); float bounce = Mathf.Cos((phase - g.at) * Mathf.PI * 4f), reachOut = Mathf.Cos(phase * Mathf.PI * 2f) * walk * Mathf.Max(0f, Mathf.Cos(moveYaw * Mathf.Deg2Rad));     // 오른발이 앞으로 나간 정도
             Step right = Plant(cLegR, phase, g, run, cycle, 1f), left = Plant(cLegL, Mathf.Repeat(phase + .5f, 1f), g, run, cycle, -1f);

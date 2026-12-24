@@ -32,7 +32,7 @@ namespace WayHome.War
         }
         void Start()
         {
-            var fx = FindFirstObjectByType<Fx>(); glow = Make(transform, "불빛", Round(fx.particleMaterial), new Color(.55f, 1f, .5f, .9f), .16f, false); smoke = Make(transform, "연기 꼬리", fx.softMaterial, new Color(.62f, .70f, .60f, .5f), 6f, true); Fx.Animate(smoke, 8, true, true); smoke.Play();
+            var fx = FindAnyObjectByType<Fx>(); glow = Make(transform, "불빛", Round(fx.particleMaterial), new Color(.55f, 1f, .5f, .9f), .16f, false); smoke = Make(transform, "연기 꼬리", fx.softMaterial, new Color(.62f, .70f, .60f, .5f), 6f, true); Fx.Animate(smoke, 8, true, true); smoke.Play();
             lamp = gameObject.AddComponent<Light>(); lamp.type = LightType.Point; lamp.color = new Color(.45f, 1f, .42f); lamp.range = 95f; lamp.intensity = 0; lamp.shadows = LightShadows.None;
         }
         void Update()

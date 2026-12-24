@@ -10,13 +10,14 @@ namespace WayHome.War
     {
         public static readonly string[] Names = { "박도윤 하사", "최건우", "이하람", "한지호", "문태식" }; static readonly float2[] places = { new(-4f, 5f), new(4.4f, 4.2f), new(-7.4f, 1f), new(7.6f, 0), new(.6f, -4.4f) };
         static readonly string[] hours = { "열두", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열", "열한" };
+        static readonly byte[] roles = { Cast.Sergeant, Cast.Gunner, Cast.Medic, Cast.Sniper, Cast.Rocket }; static readonly float[] sizes = { 1f, 1.045f, .97f, .985f, 1.01f };
         readonly Battle b; readonly PlayerRig rig; readonly int squad; float next, warned; int talker = 1; Grenade told; bool flanked;
         public int First => squad * War.PerSquad;
 
         public Mates(Battle battle, PlayerRig player, Vector2 at)
         {
             b = battle; rig = player; squad = b.Squads.Length / 2 - 1; var units = b.Squads; var q = units[squad]; q.mate = 1; q.at = q.old = q.mean = float2(at.x, at.y - 1.5f); q.home = at.x; q.depth = 0; q.order = Order.Fight; units[squad] = q; var men = b.Men; next = Time.time + 9f;
-            for (int j = 0; j < War.PerSquad; j++) { var m = men[First + j]; if (j >= Names.Length) { m.alive = 0; m.until = 1e9f; } else { m.slot = places[j]; m.pos = m.goal = q.at + m.slot; m.guard = 1; m.nerve = .5f; m.basis = 9999f; } men[First + j] = m; }
+            for (int j = 0; j < War.PerSquad; j++) { var m = men[First + j]; if (j >= Names.Length) { m.alive = 0; m.until = 1e9f; } else { m.slot = places[j]; m.pos = m.goal = q.at + m.slot; m.guard = 1; m.nerve = .5f; m.basis = 9999f; m.kind = roles[j]; m.size = sizes[j]; m.tint = 0f; } men[First + j] = m; }
         }
 
         internal string Hour(Vector3 to) { Vector3 f = rig.controller.cam.transform.forward; float a = Vector3.SignedAngle(new Vector3(f.x, 0, f.z), new Vector3(to.x, 0, to.z), Vector3.up); return hours[((int)Mathf.Round(a / 30f) + 12) % 12] + " 시"; }

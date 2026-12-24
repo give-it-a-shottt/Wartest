@@ -10,7 +10,22 @@ namespace WayHome.War
     /// <summary>표에 구워 둔 동작의 번호. CrowdBaker가 적은 차례와 같다.</summary>
     public static class Clip
     {
-        public const int Idle = 0, Walk = 1, Jog = 2, Run = 3, Dash = 4, Press = 5, Aim = 6, Kneel = 7, Fire = 8, KneelFire = 9, FallFront = 10, FallLeft = 11, FallRight = 12, FallRunA = 13, FallRunB = 14, FallKneelA = 15, FallKneelB = 16, BlastA = 17, BlastB = 18;
+        public const int Idle = 0, Walk = 1, Jog = 2, Run = 3, Dash = 4, Press = 5, Aim = 6, Kneel = 7, Fire = 8, KneelFire = 9, FallFront = 10, FallLeft = 11, FallRight = 12, FallRunA = 13, FallRunB = 14, FallKneelA = 15, FallKneelB = 16, BlastA = 17, BlastB = 18, Prone = 19, ProneFire = 20, FallProne = 21, Throw = 22;
+    }
+
+    /// <summary>사람의 종류. 얼굴, 장구, 총이 다르다. CrowdBaker가 만드는 차례와 같다.</summary>
+    public static class Cast
+    {
+        public const int Allies = 6, Count = 10, Rifle = 0, Sergeant = 1, Medic = 2, Gunner = 3, Sniper = 4, Rocket = 5, Foe = 6, FoeGunner = 7, FoeRocket = 8, FoeOfficer = 9;
+        /// 분대에서 j번째 사람이 맡는 일
+        public static byte Role(int team, int j, float dice) => (byte)(team == 0 ? j switch { 0 => Sergeant, 3 => Gunner, 6 => Medic, 8 => Rocket, 9 => dice < .4f ? Sniper : Rifle, _ => dice < .72f ? Rifle : dice < .82f ? Sniper : dice < .92f ? Rocket : Sergeant } : j switch { 0 => FoeOfficer, 2 => FoeGunner, 5 => FoeRocket, 7 => dice < .5f ? FoeGunner : Foe, _ => dice < .76f ? Foe : dice < .88f ? FoeRocket : FoeOfficer });
+        public static bool Heavy(int kind) => kind == Gunner || kind == FoeGunner;
+    }
+
+    /// <summary>선 자세, 앉은 자세(1), 엎드린 자세(2)의 높이</summary>
+    public static class Tall
+    {
+        public static float Eye(int kneel) => kneel == 2 ? .52f : kneel == 1 ? 1.05f : 1.5f; public static float Chest(int kneel) => kneel == 2 ? .26f : kneel == 1 ? .72f : 1.15f; public static float Seen(int kneel) => kneel == 2 ? .42f : kneel == 1 ? .9f : 1.3f; public static float Top(int kneel) => kneel == 2 ? .55f : kneel == 1 ? 1.2f : 1.8f;
     }
 
     public struct Man
@@ -25,6 +40,8 @@ namespace WayHome.War
         public byte team, alive, clip, kneel, burst, moving;
         public float fear, peek, hide; public float2 basis, spot, face0; public int cover;      // 고개를 숙이고 있을 때까지, 내밀고 쏠 때까지, 숨어 있을 때까지. 숨을 곳을 고를 때의 분대 자리, 그 자리, 그때 본 적의 방향, 숨을 곳의 번호(-1 없음, -2 정해진 자리)
         public byte low;                        // 숨을 곳에 자리를 잡았다
+        public float flat, sit, toss, size;     // 포탄 소리에 엎드려 있을 때까지, 엎드려서는 안 보여 앉아 있을 때까지, 수류탄을 던지는 동작이 끝날 때, 키
+        public byte kind;                       // 사람의 종류 (Cast)
         public byte guard;                      // 진지를 지키는 사람: 1 아군의 총에는 쓰러지지 않는다, 2 자리와 방향을 진지가 정한다
     }
 
@@ -34,7 +51,7 @@ namespace WayHome.War
 
     /// <summary>총알 한 발. kind = 쏜 편(0 아군, 1 적) + 예광탄이면 2</summary>
     public struct Shot { public float3 from; public float time; public float3 to; public float kind; }
-    public struct Death { public float2 pos; public float yaw, tint, phase, time; public byte team, clip, was; public int by; }
+    public struct Death { public float2 pos; public float yaw, tint, phase, time, size; public byte team, clip, was, kind; public int by; }
 
     public static class War
     {
@@ -62,7 +79,7 @@ namespace WayHome.War
         [ReadOnly] public NativeArray<float4> covers; [ReadOnly] public NativeArray<float3> walls, solids; public NativeArray<int> owner;      // 숨을 곳 (x, z, 반지름, 0 물건 / 1 구덩이와 교통호), 총알을 막는 건물, 숨을 곳의 주인
         public bool seen; public float2 heading; int hunts;
         public float2 line, prize; public bool charge, over;       // 아군과 적이 넘지 않는 선 (z), 되찾으러 갈 자리, 함께 전진하는 중, 적이 물러나는 중
-        public float time, lethal, playerPush; public uint seed; public int tick; public float3 player, muzzleA, kneelA, muzzleB, kneelB; Random rng;
+        public float time, lethal, playerPush; public uint seed; public int tick; public float3 player, muzzleA, kneelA, proneA, muzzleB, kneelB, proneB; public bool lowly; Random rng;
 
         public void Execute()
         {
@@ -130,6 +147,8 @@ namespace WayHome.War
         }
 
         /// 적이 있는 쪽. 플레이어를 알아챘으면 플레이어 쪽이다
+        /// 엎드릴 만한 땅인가: 몸이 놓일 자리가 너무 기울면 총구가 하늘이나 땅을 향한다
+        bool Level(in Man m) { float2 f = float2(sin(m.yaw), cos(m.yaw)) * .9f, r = float2(f.y, -f.x) * .5f; float a = (War.Height(h, m.pos + f) - War.Height(h, m.pos - f)) / 1.8f, b = (War.Height(h, m.pos + r) - War.Height(h, m.pos - r)) / .9f; return a > -.30f && a < .17f && abs(b) < .35f; }
         float2 Danger(in Man m, in Squad q, float2 at) => q.team == 1 && time < q.alarm && distance(at, player.xz) < 95f ? normalizesafe(player.xz - at, War.Forward(1)) : q.foe >= 0 ? normalizesafe(squads[q.foe].mean - at, War.Forward(m.team)) : War.Forward(m.team);
         static float2 Behind(float4 c, float2 danger) => c.w > .5f ? c.xy : c.xy - danger * (c.z + .62f);
 
@@ -154,10 +173,12 @@ namespace WayHome.War
             {
                 if (m.cover >= 0) { owner[m.cover] = -1; m.cover = -1; m.basis = 9999f; men[i] = m; }
                 if (time < m.until || q.post == 1 || q.raid == 1 || over && m.team == 1) return;
-                m.alive = 1; m.hp = 1; m.pos = q.at + m.slot - ahead * rng.NextFloat(110, 170); m.pos.x += rng.NextFloat(-9, 9); m.pos.y = clamp(m.pos.y, -268f, 268f); m.yaw = m.team == 0 ? 0 : PI; m.clip = Clip.Run; m.speed = 3.5f; m.target = -1; m.fade = 0; m.moving = 1; m.kneel = 0; m.held = 0; m.slow = 0; m.way = 0; m.basis = 9999f; m.fear = 0;      // 뒤에서 달려와 빈자리를 채운다
+                m.alive = 1; m.hp = 1; m.pos = q.at + m.slot - ahead * rng.NextFloat(110, 170); m.pos.x += rng.NextFloat(-9, 9); m.pos.y = clamp(m.pos.y, -268f, 268f); m.yaw = m.team == 0 ? 0 : PI; m.clip = Clip.Run; m.speed = 3.5f; m.target = -1; m.fade = 0; m.moving = 1; m.kneel = 0; m.held = 0; m.slow = 0; m.way = 0; m.basis = 9999f; m.fear = 0; m.flat = 0; m.toss = 0; m.sit = 0;      // 뒤에서 달려와 빈자리를 채운다
             }
             if (over && m.team == 1 && m.pos.y > 252f) { m.alive = 0; m.until = 1e9f; men[i] = m; return; }       // 능선 너머로 물러났다
             if ((m.guard & 2) != 0) { m.moving = 0; m.want = 0; m.goal = m.pos; men[i] = m; return; }
+            if (time < m.toss) { m.moving = 0; m.want = 0; men[i] = m; return; }
+            if (time < m.flat && m.low == 0 && m.speed < 5.2f) { m.moving = 0; m.want = 0; m.kneel = (byte)(Level(m) ? 2 : 1); m.goal = m.pos; men[i] = m; return; }      // 포탄이 떨어진다: 그 자리에 엎드린다
             bool first = i % War.PerSquad < 5; float2 basis = q.order == Order.RushFirst && !first ? q.old : q.at; if (any(basis != m.basis)) Settle(ref m, i, q, basis); m.goal = m.spot;
             if (m.held == 1) { if (all(m.order == q.at)) m.goal = m.pos; else m.held = 0; }      // 길이 막혀 멈춘 사람은 다음 명령까지 그 자리에서 싸운다
             float2 to = m.goal - m.pos; float far = length(to); m.moving = (byte)(far > (m.cover != -1 ? m.moving == 1 ? .30f : .9f : m.moving == 1 ? .6f : 2.1f) ? 1 : 0); m.low = (byte)(m.cover != -1 && m.moving == 0 && m.held == 0 ? 1 : 0);
@@ -174,9 +195,11 @@ namespace WayHome.War
                     if (time > m.hide) { m.peek = time + rng.NextFloat(1.5f, 3.4f); m.hide = m.peek + rng.NextFloat(1.0f, 2.9f); if (m.cover >= 0) { float2 danger = Danger(m, q, m.pos); if (dot(danger, m.face0) < .72f) { m.face0 = danger; m.spot = Behind(covers[m.cover], danger); } } }
                     up = up && time < m.peek; m.kneel = (byte)(up ? 0 : 1);
                 }
-                else m.kneel = (byte)(q.foeDistance < 240f && !over && (scared || m.nerve < .72f) ? 1 : 0);
+                else if (over || q.foeDistance > 240f && q.mate == 0) m.kneel = 0;
+                else if (q.mate == 1) m.kneel = (byte)(lowly && Level(m) ? 2 : scared || m.nerve < .72f ? 1 : 0);                    // 3분대는 플레이어가 엎드리면 함께 엎드린다
+                else m.kneel = (byte)(time > m.sit && (Cast.Heavy(m.kind) || scared || m.nerve > .36f) && Level(m) ? 2 : m.nerve < .84f ? 1 : 0);      // 가릴 것이 없으면 엎드려 쏜다
                 bool knows = m.team == 1 && seen && time < q.alarm && m.target != War.Me && up && distance(m.pos, player.xz) < 100f; if (knows && rng.NextFloat() < .02f) { m.target = War.Me; m.think = time + rng.NextFloat(1f, 2.4f); }
-                if (over) m.target = -1; else if (time > m.think && m.target != War.Me) { m.think = time + rng.NextFloat(1.3f, 3.4f); m.target = Pick(m, q); if (m.target < 0) { q.blind++; squads[m.squad] = q; } }
+                if (over) m.target = -1; else if (time > m.think && m.target != War.Me) { m.think = time + rng.NextFloat(1.3f, 3.4f); m.target = Pick(m, q); if (m.target < 0) { if (m.kneel == 2) { m.sit = time + rng.NextFloat(5f, 9f); m.think = time + .7f; } q.blind++; squads[m.squad] = q; } }
                 if (m.target == War.Me) { float2 d = player.xz - m.pos; m.face = atan2(d.x, d.y); if (time > m.think) m.target = -1; }
                 else if (m.target >= 0)
                 {
@@ -193,11 +216,11 @@ namespace WayHome.War
 
         int Pick(in Man m, in Squad q)
         {
-            float3 eye = Eye(m, m.kneel == 1 ? 1.05f : 1.5f);
+            float3 eye = Eye(m, Tall.Eye(m.kneel));
             for (int a = 0; a < 6; a++)
             {
                 int s = a < 4 ? q.foe : q.foe2; if (s < 0) continue; int j = s * War.PerSquad + rng.NextInt(War.PerSquad); var t = men[j];
-                if (t.alive == 0 || distance(t.pos, m.pos) > War.Reach) continue; if (War.Clear(h, eye, Eye(t, t.kneel == 1 ? .9f : 1.3f)) && !Walled(m.pos, t.pos)) return j;
+                if (t.alive == 0 || distance(t.pos, m.pos) > War.Reach) continue; if (War.Clear(h, eye, Eye(t, Tall.Seen(t.kneel))) && !Walled(m.pos, t.pos)) return j;
             }
             return -1;
         }
@@ -207,12 +230,12 @@ namespace WayHome.War
 
         void Fire(ref Man m, in Man t, int me)
         {
-            float3 local = m.team == 0 ? (m.kneel == 1 ? kneelA : muzzleA) : (m.kneel == 1 ? kneelB : muzzleB); sincos(m.yaw, out float s, out float c);
-            float3 from = Eye(m, local.y) + float3(c * local.x + s * local.z, 0, -s * local.x + c * local.z), aim = Eye(t, t.kneel == 1 ? .72f : 1.15f); float range = distance(aim, from);
-            float chance = lethal * (squads[m.squad].mate == 1 ? 5f : 1f) * exp(-range / 95f) * (t.low == 1 ? (t.kneel == 1 ? .05f : .55f) : t.kneel == 1 ? .5f : 1f) * (t.speed > 2f ? .7f : 1f); bool hit = rng.NextFloat() < chance; float3 to = aim;
+            float3 local = m.team == 0 ? (m.kneel == 2 ? proneA : m.kneel == 1 ? kneelA : muzzleA) : (m.kneel == 2 ? proneB : m.kneel == 1 ? kneelB : muzzleB); bool heavy = Cast.Heavy(m.kind); sincos(m.yaw, out float s, out float c);
+            float3 from = Eye(m, local.y) + float3(c * local.x + s * local.z, 0, -s * local.x + c * local.z), aim = Eye(t, Tall.Chest(t.kneel)); float range = distance(aim, from);
+            float chance = lethal * (squads[m.squad].mate == 1 ? 5f : 1f) * exp(-range / 95f) * (t.low == 1 ? (t.kneel >= 1 ? .05f : .55f) : t.kneel == 2 ? .30f : t.kneel == 1 ? .5f : 1f) * (t.speed > 2f ? .7f : 1f); bool hit = rng.NextFloat() < chance; float3 to = aim;
             if (!hit) { float2 off = (rng.NextFloat2() + rng.NextFloat2() - 1f) * (.010f * range + .35f); float3 dir = normalize(aim + float3(off.x * c, off.y * .8f + .15f, -off.x * s) - from); to = from + dir * 260f; for (float d = range * .8f; d < 260f; d += 7f) { float3 p = from + dir * d; if (War.Height(h, p.xz) > p.y) { to = p; break; } } }
             m.burst--; shots.Add(new Shot { from = from, to = to, time = time, kind = m.team + (m.burst % 4 == 1 ? 2 : 0) }); m.quiet = time + .16f;
-            if (m.burst == 0 || m.burst > 9) { m.burst = (byte)rng.NextInt(3, 7); m.next = time + rng.NextFloat(1.2f, 3.8f); } else m.next = time + .1f;
+            if (m.burst == 0 || m.burst > 30) { m.burst = (byte)(heavy ? rng.NextInt(7, 15) : rng.NextInt(3, 7)); m.next = time + rng.NextFloat(heavy ? .9f : 1.2f, heavy ? 2.6f : 3.8f); } else m.next = time + (heavy ? .085f : .1f);
             if (!hit && t.guard < 2 && t.moving == 0 && rng.NextFloat() < .12f) { var scared = men[m.target]; scared.fear = max(scared.fear, time + rng.NextFloat(.5f, 1.5f)); men[m.target] = scared; }       // 스친 총알에 고개를 숙인다
             if (hit) Hurt(m.target, normalize(to - from), rng.NextFloat(.5f, 1.4f), me);
         }
@@ -226,8 +249,8 @@ namespace WayHome.War
         /// 쓰러뜨린다. 맞은 쪽과 자세에 맞는 쓰러짐을 고른다
         public static Man Fell(ref Man t, float2 dir, float time, float wait, float dice, int by, NativeList<Death> deaths, NativeArray<int> score)
         {
-            float side = sin(War.Turn(t.yaw, atan2(dir.x, dir.y))); byte clip = (byte)(t.speed > 2f ? (dice < .5f ? Clip.FallRunA : Clip.FallRunB) : t.kneel == 1 ? (dice < .5f ? Clip.FallKneelA : Clip.FallKneelB) : side > .4f ? Clip.FallLeft : side < -.4f ? Clip.FallRight : Clip.FallFront);
-            deaths.Add(new Death { pos = t.pos, yaw = t.yaw, tint = t.tint, phase = t.phase, time = time, team = t.team, clip = clip, was = t.clip, by = by }); score[2 + t.team]++; t.alive = 0; t.hp = 0; t.until = time + wait; t.target = -1; t.speed = 0; return t;
+            float side = sin(War.Turn(t.yaw, atan2(dir.x, dir.y))); byte clip = (byte)(t.kneel == 2 && t.speed < 1f ? Clip.FallProne : t.speed > 2f ? (dice < .5f ? Clip.FallRunA : Clip.FallRunB) : t.kneel == 1 ? (dice < .5f ? Clip.FallKneelA : Clip.FallKneelB) : side > .4f ? Clip.FallLeft : side < -.4f ? Clip.FallRight : Clip.FallFront);
+            deaths.Add(new Death { pos = t.pos, yaw = t.yaw, tint = t.tint, phase = t.phase, time = time, team = t.team, clip = clip, was = t.clip, by = by, kind = t.kind, size = t.size }); score[2 + t.team]++; t.alive = 0; t.hp = 0; t.until = time + wait; t.target = -1; t.speed = 0; return t;
         }
     }
 
@@ -262,9 +285,9 @@ namespace WayHome.War
 
             bool danger = squads[m.squad].foeDistance < 170f; int clip;
             if (m.speed > 4.05f) clip = Clip.Run; else if (m.speed > 2.9f) clip = danger ? Clip.Dash : Clip.Jog; else if (m.speed > 2.0f) clip = Clip.Jog; else if (m.speed > .35f) clip = Clip.Walk;
-            else clip = m.kneel == 1 ? (time < m.quiet ? Clip.KneelFire : Clip.Kneel) : time < m.quiet ? Clip.Fire : danger ? Clip.Aim : Clip.Idle;
-            if (clip != m.clip) { var was = clips[m.clip]; bool gait = m.clip >= Clip.Walk && m.clip <= Clip.Press && clip >= Clip.Walk && clip <= Clip.Press; m.last = was.x + min((int)(m.phase * was.y), was.y - 1); m.fade = 1; m.clip = (byte)clip; if (!gait) m.phase = frac(m.nerve * 7.3f + m.tint); }
-            float rate = clip == Clip.Walk || clip == Clip.Press ? m.speed / 1.38f : clip == Clip.Run ? m.speed / 2.62f : clip == Clip.Jog || clip == Clip.Dash ? m.speed / 2.267f      /* 구운 동작의 보폭: FigureAnimator.Cycle */ : 1f / asfloat(clips[clip].w); m.phase = frac(m.phase + rate * dt); m.fade = max(0, m.fade - dt * (clip >= Clip.Aim ? 3.6f : 5.5f)); men[i] = m;
+            else clip = time < m.toss ? Clip.Throw : m.kneel == 2 ? (time < m.quiet ? Clip.ProneFire : Clip.Prone) : m.kneel == 1 ? (time < m.quiet ? Clip.KneelFire : Clip.Kneel) : time < m.quiet ? Clip.Fire : danger ? Clip.Aim : Clip.Idle;
+            bool lying = clip == Clip.Prone || clip == Clip.ProneFire; if (clip != m.clip) { var was = clips[m.clip]; bool gait = m.clip >= Clip.Walk && m.clip <= Clip.Press && clip >= Clip.Walk && clip <= Clip.Press; m.last = was.x + min((int)(m.phase * was.y), was.y - 1); m.fade = 1; m.clip = (byte)clip; if (!gait) m.phase = clip == Clip.Throw ? 0 : frac(m.nerve * 7.3f + m.tint); }
+            float rate = clip == Clip.Walk || clip == Clip.Press ? m.speed / 1.38f : clip == Clip.Run ? m.speed / 2.62f : clip == Clip.Jog || clip == Clip.Dash ? m.speed / 2.267f      /* 구운 동작의 보폭: FigureAnimator.Cycle */ : 1f / asfloat(clips[clip].w); m.phase = clip == Clip.Throw ? min(m.phase + rate * dt, .999f) : frac(m.phase + rate * dt); m.fade = max(0, m.fade - dt * (lying && m.fade > 0 ? 2.6f : clip >= Clip.Aim ? 3.6f : 5.5f)); men[i] = m;
         }
     }
 }

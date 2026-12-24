@@ -94,6 +94,8 @@ namespace WayHome.EditorTools
                 case "PhoneGlass": m = Flat(slot, C(.004f, .004f, .005f), 0, .95f); break;
                 case "LedGreen": m = Flat(slot, C(.05f, .4f, .12f), 0, .5f, C(.1f, 1.6f, .35f)); break;
                 case "Skin": case "Rifle": case "Arms": case "Soldier": case "Sejin": case "EnemyRifle": case "Sniper": case "MachineGun": case "Launcher": case "TankA": case "TankB": case "Howitzer": case "Track": m = Baked1(slot); break;
+                case "Gear": m = Baked1(slot); break;
+                case var man when ArtImporter.Person(man): m = Baked1(slot, slot.StartsWith("ManFoe") ? "Soldier" : "Sejin"); break;
                 default: Debug.LogWarning($"표에 없는 재질: {slot}"); m = Flat(slot, C(.5f, 0, .5f), 0, .2f); break;
             }
             EditorUtility.SetDirty(m);
@@ -156,17 +158,18 @@ namespace WayHome.EditorTools
         }
 
         /// 전용 텍스처를 구운 모델 (총, 팔, 병사)
-        static Material Baked1(string slot)
+        static Material Baked1(string slot, string detail = null)
         {
+            string fine = detail ?? slot;
             var m = New(slot, "Universal Render Pipeline/Lit");
-            m.SetTexture("_BaseMap", Tex(slot + "_Color")); m.SetTexture("_BumpMap", Tex(slot + "_Normal"));
-            m.SetTexture("_MetallicGlossMap", Tex(slot + "_Mask")); m.SetTexture("_OcclusionMap", Tex(slot + "_Mask"));
+            m.SetTexture("_BaseMap", Tex(slot + "_Color")); m.SetTexture("_BumpMap", Tex(fine + "_Normal"));
+            m.SetTexture("_MetallicGlossMap", Tex(fine + "_Mask")); m.SetTexture("_OcclusionMap", Tex(fine + "_Mask"));
             m.EnableKeyword("_NORMALMAP"); m.EnableKeyword("_METALLICSPECGLOSSMAP"); m.EnableKeyword("_OCCLUSIONMAP");
             m.SetColor("_BaseColor", Color.white); m.SetFloat("_Smoothness", 1); m.SetFloat("_OcclusionStrength", 1);
             // 아주 약하게 밝힌다. 손에 든 것은 어두운 실내에서도 윤곽이 보이고, 세진은 방에서 되비친 빛을 받은 듯 그늘이 풀린다
-            Color faint = slot switch { "Rifle" or "Arms" or "Sniper" or "MachineGun" or "Launcher" => C(.085f, .085f, .095f), "Sejin" => C(.13f, .135f, .13f), _ => Color.black };
+            Color faint = slot switch { "Rifle" or "Arms" or "Sniper" or "MachineGun" or "Launcher" => C(.085f, .085f, .095f), "Sejin" => C(.13f, .135f, .13f), "Gear" => C(.06f, .06f, .06f), _ => detail == "Sejin" ? C(.10f, .105f, .10f) : Color.black };
             m.SetTexture("_EmissionMap", faint.maxColorComponent > 0f ? Tex(slot + "_Color") : null); Emit(m, faint);
-            if (slot is "Soldier" or "Sejin")                       // 거친 천이 젖은 듯 번들거리지 않게 햇빛 반사점을 끈다
+            if (slot is "Soldier" or "Sejin" or "Gear" || detail != null)                       // 거친 천이 젖은 듯 번들거리지 않게 햇빛 반사점을 끈다
             {
                 m.SetFloat("_SpecularHighlights", 0); m.EnableKeyword("_SPECULARHIGHLIGHTS_OFF"); m.SetColor("_BaseColor", new Color(1.12f, 1.12f, 1.12f));
             }

@@ -30,8 +30,8 @@ namespace WayHome.War
             kills = UiKit.Shadowed(UiKit.Label(transform, "처치", Vector2.one, new Vector2(-60, -44), new Vector2(360, 60), 40, TextAnchor.MiddleRight, Paper)); note = UiKit.Shadowed(UiKit.Label(transform, "안내", top, new Vector2(0, -150), new Vector2(1100, 40), 28, TextAnchor.MiddleCenter, Amber));
             var all = Roles.I.roles; roles = new Text[all.Length]; for (int i = 0; i < all.Length; i++) roles[i] = UiKit.Shadowed(UiKit.Label(transform, "무기 " + all[i].name, new Vector2(1, 0), new Vector2(-60, 208 + (all.Length - 1 - i) * 38), new Vector2(260, 36), 26, TextAnchor.MiddleRight, Dim)); Roles.I.Changed += Choose; Choose();
             // 레이더의 지도는 미션 1의 것이라 이 싸움터에서는 감춘다
-            foreach (var t in FindFirstObjectByType<Hud>().GetComponentsInChildren<Text>(true)) { if (t.name == "큰 글") big = t; if (t.name == "작은 글") small = t; }
-            foreach (var r in FindFirstObjectByType<Hud>().GetComponentsInChildren<RectTransform>(true)) if (r.name == "레이더") r.gameObject.SetActive(false);
+            foreach (var t in FindAnyObjectByType<Hud>().GetComponentsInChildren<Text>(true)) { if (t.name == "큰 글") big = t; if (t.name == "작은 글") small = t; }
+            foreach (var r in FindAnyObjectByType<Hud>().GetComponentsInChildren<RectTransform>(true)) if (r.name == "레이더") r.gameObject.SetActive(false);
             Battle.I.TankHurt += (t, dead) => { mark = 1; SoundBank.Play2D(SoundId.HitHead, .5f); Tell(dead ? "전차를 멈췄다. 포격 요청이 하나 늘었다" : "명중! 한 발 더 쏘면 멈춘다", 4f); };
             Battle.I.PlayerKill += _ => { mark = 1; if (Battle.I.Kills % 8 == 0 && Mission2.I.Push < 1f) Tell("곁의 분대가 힘을 얻어 앞으로 나아간다", 3.5f); };
         }
@@ -93,7 +93,7 @@ namespace WayHome.War
         {
             var m = Mission2.I; bool on = GameSession.IsPlaying && !Roles.I.Scoped; for (int i = 0; i < tags.Length; i++)
             {
-                var man = Battle.I.Men[m.Mates.First + i]; Vector3 head = Field.I.On(man.pos.x, man.pos.y, man.kneel == 1 && man.speed < .5f ? 1.55f : 2.05f), v = cam.WorldToViewportPoint(head); bool show = on && v.z > .5f && v.z < 32f && v.x > .02f && v.x < .98f && v.y > .05f && v.y < .95f; tags[i].enabled = show; if (!show) continue; tags[i].rectTransform.anchoredPosition = new Vector2(v.x * size.x, v.y * size.y); tags[i].color = new Color(Blue.r, Blue.g, Blue.b, Mathf.Clamp01((32f - v.z) / 14f) * .85f * (1f - m.rig.weapon.Aim01 * .7f));
+                var man = Battle.I.Men[m.Mates.First + i]; Vector3 head = Field.I.On(man.pos.x, man.pos.y, man.speed > .5f || man.kneel == 0 ? 2.05f : man.kneel == 1 ? 1.55f : .95f), v = cam.WorldToViewportPoint(head); bool show = on && v.z > .5f && v.z < 32f && v.x > .02f && v.x < .98f && v.y > .05f && v.y < .95f; tags[i].enabled = show; if (!show) continue; tags[i].rectTransform.anchoredPosition = new Vector2(v.x * size.x, v.y * size.y); tags[i].color = new Color(Blue.r, Blue.g, Blue.b, Mathf.Clamp01((32f - v.z) / 14f) * .85f * (1f - m.rig.weapon.Aim01 * .7f));
             }
             var g = Grenade.Live; float d = g == null ? 99f : Vector3.Distance(g.transform.position, m.rig.transform.position); bool near = g != null && d < 13f && GameSession.IsPlaying; if (bomb.gameObject.activeSelf != near) bomb.gameObject.SetActive(near); if (!near) return;
             Vector3 p = cam.WorldToViewportPoint(g.transform.position); Vector2 at = new((p.x - .5f) * size.x, (p.y - .5f) * size.y), most = new(size.x * .5f - 160f, size.y * .5f - 200f); if (p.z < 0) at = new Vector2(-at.x, -size.y); bomb.anchoredPosition = new Vector2(Mathf.Clamp(at.x, -most.x, most.x), Mathf.Clamp(at.y, -most.y, most.y)) + size * .5f; bombText.text = $"수류탄  {d:0} m"; bomb.localScale = Vector3.one * (1f + .18f * Mathf.PingPong(Time.time * 5f, 1f));

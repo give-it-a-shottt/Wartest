@@ -12,7 +12,11 @@ namespace WayHome.War
         [Tooltip("장면마다, 뼈마다 세 줄")] public Vector4[] table;
         public int bones;
         public Clip[] clips;
-        [Tooltip("몸 기준 총구 자리")] public Vector3 muzzleStand, muzzleKneel;
+        [Tooltip("몸 기준 총구 자리")] public Vector3 muzzleStand, muzzleKneel, muzzleProne;
+
+        /// <summary>같은 편 안에서 얼굴과 장구가 다른 사람. 동작은 모두 함께 쓴다</summary>
+        [System.Serializable] public class Kind { public string name; [Tooltip("몸, 장구, 총으로 나뉜다. 먼 모양은 총이 몸에 붙어 있다")] public Mesh near, mid, far; [Tooltip("그림자만")] public Mesh cast; public Material body, gear, gun; }
+        public Kind[] kinds = new Kind[0]; [Tooltip("아주 먼 모양")] public Mesh speck;
 
         public int Find(string clip) { for (int i = 0; i < clips.Length; i++) if (clips[i].name == clip) return i; throw new System.ArgumentException(clip); }
     }

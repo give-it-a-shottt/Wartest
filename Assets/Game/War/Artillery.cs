@@ -11,7 +11,7 @@ namespace WayHome.War
     /// </summary>
     public class Artillery : MonoBehaviour
     {
-        class Shell { public Vector3 from, to; public float start, land, size; public int team, by; public bool heard, passed; public TrailRenderer trail; }
+        class Shell { public Vector3 from, to; public float start, land, size; public int team, by; public bool heard, passed, ducked; public TrailRenderer trail; }
         public Battle battle; public PlayerRig rig; public Howitzer[] guns = new Howitzer[0]; public Material streak;
         /// <summary>남은 포격 요청과, 다음 요청까지 기다릴 시간</summary>
         public int Calls { get; private set; } = 1; public float Wait => Mathf.Max(0f, ready - Time.time);
@@ -65,6 +65,7 @@ namespace WayHome.War
             float danger = 0f; for (int i = shells.Count - 1; i >= 0; i--)
             {
                 var s = shells[i]; if (now < s.start) continue; float t = (now - s.start) / (s.land - s.start); Vector3 p = Vector3.Lerp(s.from, s.to, t) + Vector3.up * (4f * (s.team == 0 ? 62f : 85f) * t * (1f - t)); if (s.trail == null && streak != null) { s.trail = trails.Count > 0 ? trails.Dequeue() : Streak(); s.trail.transform.position = p; s.trail.Clear(); s.trail.emitting = true; } if (s.trail != null) s.trail.transform.position = p; float away = Vector3.Distance(s.to, me);
+                if (!s.ducked && s.land - now < 1.7f) { s.ducked = true; battle.Duck(s.to, s.team == 1 ? 20f : 15f, s.land - now + 1f); }
                 if (s.team == 0 && !s.passed && p.z > me.z - 30f) { s.passed = true; if (Random.value < .6f || s.by == War.Me) SoundBank.PlayFar(SoundId.ShellOver, me + new Vector3(Random.Range(-20f, 20f), 30f, 0), .55f, Random.Range(.85f, 1.15f), 25f); }
                 if (s.team == 1 && !s.heard && s.land - now < 1.9f && away < 60f) { s.heard = true; SoundBank.PlayFar(SoundId.Whistle, s.to + Vector3.up * 6f, away < 24f ? .9f : .45f, Random.Range(.92f, 1.08f), 14f); if (away < 24f && !shouted) { shouted = true; battle.mission.Shout("박도윤 하사: 포탄! 엎드려!"); } } if (s.team == 1 && s.heard && away < 24f) danger = Mathf.Max(danger, 1f - away / 32f);
                 if (now < s.land) continue; if (s.trail != null) { s.trail.emitting = false; trails.Enqueue(s.trail); } shells.RemoveAt(i); battle.Burst(s.to, s.size, 7.5f * Mathf.Lerp(.8f, 1.1f, s.size - .7f), s.by, true); battle.Harm(s.to, s.by == War.Me ? 10f : 12f, 96f); foreach (var k in Tank.All.ToArray()) if (k.team != s.team) k.Shell(Vector3.Distance(k.transform.position, s.to), s.by); if (s.team == 1 && away < 24f) shouted = false;

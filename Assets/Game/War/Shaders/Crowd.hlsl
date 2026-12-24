@@ -40,7 +40,7 @@ void Stand(CrowdIn v, out float3 p, out float3 n, out float3 t, out half4 look)
     if (_Detail < .5) { if (v.weights.z > .001) k += At(m, (uint)v.bones.z) * v.weights.z; if (v.weights.w > .001) k += At(m, (uint)v.bones.w) * v.weights.w; }
     float s, c; sincos(m.place.w, s, c);
     float3x3 turn = float3x3(c, 0, s, 0, 1, 0, -s, 0, c);
-    p = mul(turn, mul(k, float4(v.position, 1))); p.y += dot(m.look.yz, p.xz); p += m.place.xyz;      // 비탈에서는 땅의 기울기만큼 발을 올리고 내린다
+    p = mul(turn, mul(k, float4(v.position, 1))) * max(m.pose.w, .5); p.y += dot(m.look.yz, p.xz); p += m.place.xyz;      // 비탈에서는 땅의 기울기만큼 발을 올리고 내린다
     n = normalize(mul(turn, mul((float3x3)k, v.normal))); t = normalize(mul(turn, mul((float3x3)k, v.tangent.xyz)) + float3(0, 1e-5, 0));
     look = m.look;
 }

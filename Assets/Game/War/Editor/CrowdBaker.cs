@@ -30,10 +30,10 @@ namespace WayHome.War.EditorTools
                 typeof(FigureAnimator).GetMethod("Awake", Hidden).Invoke(body.anim, null); pose = typeof(FigureAnimator).GetMethod("Pose", Hidden);
             }
             void Put(string field, float value) => typeof(FigureAnimator).GetField(field, Hidden).SetValue(body.anim, value);
-            public void Pose(float phase = 0, float low = 0, float aim = 0, float walk = 0, float run = 0, float recoil = 0, float time = 0, float look = 0, float yaw = 0, float stoop = 0)
+            public void Pose(float phase = 0, float low = 0, float aim = 0, float walk = 0, float run = 0, float recoil = 0, float time = 0, float look = 0, float yaw = 0, float stoop = 0, float prone = 0, float toss = 0)
             {
                 Put("phase", phase); Put("crouchNow", low); Put("aimNow", aim); Put("walk", walk); Put("turn", 0); Put("flinch", 0); Put("recoil", recoil); Put("seed", time - Time.time); Put("moveYaw", yaw); Put("attention", 0);
-                body.anim.aimPitch = 0; body.anim.lookAround = look; body.anim.stoop = stoop; pose.Invoke(body.anim, new object[] { low, aim, run, FigureAnimator.Cycle(run) });
+                body.anim.aimPitch = 0; body.anim.lookAround = look; body.anim.stoop = stoop; body.anim.prone = prone; body.anim.throwing = toss; pose.Invoke(body.anim, new object[] { low, aim, run, FigureAnimator.Cycle(run) });
             }
             public Matrix4x4 Bone(int i) => root.worldToLocalMatrix * bones[i].localToWorldMatrix * undo[i];
             public void Record(List<Vector4> table) { for (int i = 0; i < bones.Length; i++) { var m = Bone(i); table.Add(m.GetRow(0)); table.Add(m.GetRow(1)); table.Add(m.GetRow(2)); } }
@@ -46,12 +46,12 @@ namespace WayHome.War.EditorTools
         public static void Bake()
         {
             System.IO.Directory.CreateDirectory(Out); EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            Bake("Sejin", "Rifle", "SejinFar", "SejinGun", new Vector2(.473f, .818f), .55f, new[] { (0f, .47f, .050f, .055f), (-.26f, 0f, .052f, .085f), (-.52f, -.26f, .045f, .11f) });
-            Bake("Soldier", "EnemyRifle", "SoldierFar", "SoldierGun", new Vector2(.854f, .592f), .43f, new[] { (0f, .43f, .040f, .045f), (-.25f, 0f, .046f, .080f), (-.48f, -.25f, .042f, .10f) });
+            Bake("Sejin", "Rifle", "SejinFar", "SejinGun", new Vector2(.473f, .818f), .55f, new[] { (0f, .47f, .050f, .055f), (-.26f, 0f, .052f, .085f), (-.52f, -.26f, .045f, .11f) }, "Ally", "Doyun", "Haram", "Geonu:MachineGun", "Jiho:Sniper", "Taesik");
+            Bake("Soldier", "EnemyRifle", "SoldierFar", "SoldierGun", new Vector2(.854f, .592f), .43f, new[] { (0f, .43f, .040f, .045f), (-.25f, 0f, .046f, .080f), (-.48f, -.25f, .042f, .10f) }, "FoeA", "FoeB", "FoeC", "FoeD");
             AssetDatabase.SaveAssets(); Debug.Log("[군중] 굽기 끝");
         }
 
-        static void Bake(string model, string rifle, string far, string gunModel, Vector2 dark, float muzzle, (float from, float to, float wide, float tall)[] boxes)
+        static void Bake(string model, string rifle, string far, string gunModel, Vector2 dark, float muzzle, (float from, float to, float wide, float tall)[] boxes, params string[] people)
         {
             var table = new List<Vector4>(); var clips = new List<CrowdBody.Clip>(); var p = new Poser(model, rifle); int stride = p.bones.Length * 3;
             void Clip(string name, int count, float seconds, bool loop, Action<int> at) { int start = table.Count / stride; for (int k = 0; k < count; k++) { at(k); p.Record(table); } clips.Add(new CrowdBody.Clip { name = name, start = start, count = count, seconds = seconds, loop = loop }); }
@@ -61,13 +61,20 @@ namespace WayHome.War.EditorTools
             var farRoot = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"{Models}/{far}.fbx"), p.root); var farSkins = farRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true).OrderBy(s => s.name).ToArray();
             var gunRoot = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"{Models}/{gunModel}.fbx"), p.root); gunRoot.transform.localPosition = p.body.gun.localPosition;
             var guns = gunRoot.GetComponentsInChildren<MeshFilter>(true).OrderBy(s => s.name).ToArray();
-            var shapes = new List<Mesh>();
+            var shapes = new List<Mesh>(); var kinds = new List<CrowdBody.Kind>();
+            foreach (var who in people)
+            {
+                string n = who.Split(':')[0], hand = who.Contains(':') ? who.Split(':')[1] : null; var man = SceneArt.Place("Man" + n, p.root, Vector3.zero, 0, 1, false); var lods = man.GetComponentsInChildren<SkinnedMeshRenderer>(true).ToDictionary(s => s.name.Substring(s.name.Length - 1));
+                var away = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"{Models}/Man{n}Far.fbx"), p.root); var held = guns[0]; GameObject other = null; if (hand != null) { other = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"{Models}/{hand}Hand.fbx"), p.root); other.transform.localPosition = p.body.gun.localPosition; held = other.GetComponentInChildren<MeshFilter>(true); }
+                Mesh Full(string name, SkinnedMeshRenderer s) { var b = new Builder(p.root); b.Skin(s, 4, true); b.Part(); b.Rigid(held); return b.Done($"{n} {name}"); }
+                Mesh Small(string name, bool split) { var b = new Builder(p.root); foreach (var x in boxes) b.Box(p.body.gun.localPosition + new Vector3(0, x.from < -.2f ? -.025f : 0, (x.from + x.to) / 2), new Vector3(x.wide, x.tall, x.to - x.from), dark); b.Skin(away.GetComponentInChildren<SkinnedMeshRenderer>(true), 2, split); return b.Done($"{n} {name}"); }
+                var k = new CrowdBody.Kind { name = n, near = Full("가까이", lods["1"]), mid = Full("보통", lods["2"]), far = Small("멀리", true), cast = Small("그림자", false), body = Skin($"Man{n} 군중", "Man" + n, 1.12f, .55f, model), gear = Skin("장구 군중", "Gear", 1.08f, .7f), gun = Skin($"{hand ?? rifle} 군중", hand ?? rifle, 1f, 1f) }; kinds.Add(k); shapes.AddRange(new[] { k.near, k.mid, k.far, k.cast });
+                foreach (var m in new[] { k.near, k.mid, k.far }) Debug.Log($"[군중] {m.name} 조각 {string.Join("/", Enumerable.Range(0, m.subMeshCount).Select(i => (int)m.GetIndexCount(i) / 3))} 점 {m.vertexCount} 크기 {m.bounds.min:F2} ~ {m.bounds.max:F2}");
+                Object.DestroyImmediate(man); Object.DestroyImmediate(away); if (other != null) Object.DestroyImmediate(other);
+            }
             Bounds skull = default; void Cap(Builder b, int rings, int sides) { if (model != "Sejin") return; if (skull.size == Vector3.zero) skull = b.Skull(); b.Helmet(skull, rings, sides, new Rect(.068f, .036f, .18f, .11f), new Vector2(.27f, .47f)); }
-            Mesh Near(string n, SkinnedMeshRenderer s, MeshFilter g, int rings, int sides) { var b = new Builder(p.root); b.Skin(s, 4); Cap(b, rings, sides); b.Part(); b.Rigid(g); return b.Done($"{model} {n}"); }
             Mesh Away(string n, SkinnedMeshRenderer s, int count) { var b = new Builder(p.root); b.Skin(s, 2); Cap(b, count == 1 ? 2 : 3, count == 1 ? 7 : 12); foreach (var x in boxes.Take(count)) b.Box(p.body.gun.localPosition + new Vector3(0, count == 1 ? 0 : (x.from < -.2f ? -.025f : 0), (x.from + x.to) / 2), new Vector3(x.wide, x.tall, x.to - x.from), dark); return b.Done($"{model} {n}"); }
-            shapes.Add(Near("가까이", skins["1"], guns[0], 9, 32)); shapes.Add(Near("보통", skins["2"], guns[0], 5, 18)); Debug.Log($"[군중] {model} 머리 {skull.center:F3} {skull.size:F3}");
-            shapes.Add(Away("멀리", farSkins[0], 3)); boxes[0].from = boxes[2].from; shapes.Add(Away("아주 멀리", farSkins[1], 1));
-            foreach (var m in shapes) Debug.Log($"[군중] {m.name} 삼각형 {Enumerable.Range(0, m.subMeshCount).Sum(i => (int)m.GetIndexCount(i)) / 3} 점 {m.vertexCount} 크기 {m.bounds.min:F2} ~ {m.bounds.max:F2}");
+            boxes[0].from = boxes[2].from; var speck = Away("아주 멀리", farSkins[1], 1); shapes.Add(speck);
             Object.DestroyImmediate(farRoot); Object.DestroyImmediate(gunRoot);
 
             // ---- 되풀이되는 동작
@@ -81,8 +88,8 @@ namespace WayHome.War.EditorTools
             Clip("Kneel", 24, 5f, true, k => p.Pose(low: 1, aim: 1, time: 20 + Swing(k, 24, 3.5f)));
             Clip("Fire", 6, .1f, true, k => p.Pose(aim: 1, time: 20 + k * .017f, recoil: Mathf.Clamp01(1.35f - k / 4f)));
             Clip("KneelFire", 6, .1f, true, k => p.Pose(low: 1, aim: 1, time: 20 + k * .017f, recoil: Mathf.Clamp01(1.35f - k / 4f)));
-            Vector3 Muzzle(float low) { p.Pose(low: low, aim: 1, time: 20); return p.Bone(Gun).MultiplyPoint3x4(new Vector3(.105f, 1.485f, .470f + muzzle)); }
-            Vector3 stand = Muzzle(0), kneel = Muzzle(1); Object.DestroyImmediate(p.root.gameObject);
+            Vector3 Muzzle(float low, float prone = 0) { p.Pose(low: low, aim: 1, time: 20, prone: prone); if (prone > 0) Debug.Log($"[군중] {model} 엎드린 자세: 머리 {p.root.InverseTransformPoint(p.body.Bone("Head").position):F2} 골반 {p.root.InverseTransformPoint(p.body.Bone("Hips").position):F2} 발 {p.root.InverseTransformPoint(p.body.Bone("FootR").position):F2}"); return p.Bone(Gun).MultiplyPoint3x4(new Vector3(.105f, 1.485f, .470f + muzzle)); }
+            Vector3 stand = Muzzle(0), kneel = Muzzle(1), lying = Muzzle(0, 1); Object.DestroyImmediate(p.root.gameObject);
 
             // ---- 쓰러짐: 물리로 무너뜨린 것을 그대로 적는다
             var was = Physics.simulationMode; Physics.simulationMode = SimulationMode.Script; var ground = new GameObject("땅").AddComponent<BoxCollider>(); ground.size = new Vector3(60, 2, 60); ground.center = Vector3.down;
@@ -102,18 +109,30 @@ namespace WayHome.War.EditorTools
             }
             Object.DestroyImmediate(ground.gameObject); Physics.simulationMode = was;
 
+            // ---- 엎드려 쏘기, 엎드린 채 쓰러짐, 수류탄 던지기. 번호가 밀리지 않게 끝에 붙인다
+            p = new Poser(model, rifle); Clip("Prone", 24, 5f, true, k => p.Pose(aim: 1, time: 20 + Swing(k, 24, 3.5f), prone: 1)); Clip("ProneFire", 6, .1f, true, k => p.Pose(aim: 1, time: 20 + k * .017f, recoil: Mathf.Clamp01(1.35f - k / 4f), prone: 1));
+            Clip("Fall 엎드려서", 40, 1.33f, false, k => { float t = Mathf.SmoothStep(0, 1, k / 26f); p.Pose(aim: 1 - t, time: 20, prone: 1); Slump(p, t); });
+            Clip("Throw", 36, 1.15f, false, k => p.Pose(aim: 1, time: 20, toss: Mathf.Max(.001f, k / 35f))); Object.DestroyImmediate(p.root.gameObject);
+
             // ---- 저장
             string path = $"{Out}/{model}.asset"; AssetDatabase.DeleteAsset(path); var asset = ScriptableObject.CreateInstance<CrowdBody>(); AssetDatabase.CreateAsset(asset, path); foreach (var m in shapes) AssetDatabase.AddObjectToAsset(m, asset);
-            asset.shapes = shapes.ToArray(); asset.table = table.ToArray(); asset.bones = stride / 3; asset.clips = clips.ToArray(); asset.muzzleStand = stand; asset.muzzleKneel = kneel;
+            asset.shapes = shapes.ToArray(); asset.table = table.ToArray(); asset.bones = stride / 3; asset.clips = clips.ToArray(); asset.muzzleStand = stand; asset.muzzleKneel = kneel; asset.muzzleProne = lying; asset.kinds = kinds.ToArray(); asset.speck = speck;
             asset.body = Skin($"{model} 군중", model, 1.12f, .55f); asset.gun = Skin($"{rifle} 군중", rifle, 1f, 1f); EditorUtility.SetDirty(asset);
             Debug.Log($"[군중] {model}: 장면 {table.Count / stride}, 뼈 {stride / 3}, 표 {table.Count * 16 / 1024} KB, 총구 {stand:F2} {kneel:F2}");
         }
 
-        static Material Skin(string name, string set, float bright, float gloss)
+        /// 엎드린 채 고개를 떨구고 총을 놓는다
+        static void Slump(Poser p, float t)
+        {
+            Transform head = p.body.Bone("Head"), neck = p.body.Bone("Neck"), chest = p.body.Bone("Chest"); Vector3 right = p.root.right; chest.RotateAround(chest.position, right, 13f * t); neck.RotateAround(neck.position, right, 26f * t); head.RotateAround(head.position, right, 22f * t); head.RotateAround(head.position, p.root.up, 34f * t);
+            foreach (var (n, side) in new[] { ("ForearmR", 1f), ("ForearmL", -1f) }) { var b = p.body.Bone(n); b.RotateAround(b.position, p.root.up, side * 24f * t); b.RotateAround(b.position, right, 9f * t); } var g = p.body.gun; g.position += p.root.up * (-.13f * t) + p.root.right * (.07f * t); g.RotateAround(g.position, p.root.forward, -68f * t);
+        }
+
+        static Material Skin(string name, string set, float bright, float gloss, string detail = null)
         {
             string path = $"{Out}/{name}.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(path); if (m == null) { m = new Material(Shader.Find("WayHome/Crowd")); AssetDatabase.CreateAsset(m, path); }
             m.shader = Shader.Find("WayHome/Crowd"); Texture2D Tex(string n) => AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Game/Art/Textures/{set}_{n}.png");
-            m.SetTexture("_BaseMap", Tex("Color")); m.SetTexture("_NormalMap", Tex("Normal")); m.SetTexture("_MaskMap", Tex("Mask")); m.SetColor("_Tint", new Color(bright, bright, bright)); m.SetFloat("_Gloss", gloss); EditorUtility.SetDirty(m); return m;
+            m.SetTexture("_BaseMap", Tex("Color")); Texture2D Fine(string n) => AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Game/Art/Textures/{detail ?? set}_{n}.png"); m.SetTexture("_NormalMap", Fine("Normal")); m.SetTexture("_MaskMap", Fine("Mask")); m.SetColor("_Tint", new Color(bright, bright, bright)); m.SetFloat("_Gloss", gloss); EditorUtility.SetDirty(m); return m;
         }
 
         /// 여러 조각을 몸 좌표의 한 모양으로 묶는다
@@ -122,7 +141,7 @@ namespace WayHome.War.EditorTools
             readonly Transform root; readonly List<Vector3> v = new(), n = new(); readonly List<Vector4> t = new(), w = new(), b = new(); readonly List<Vector2> uv = new(); readonly List<List<int>> parts = new() { new() };
             public Builder(Transform root) => this.root = root;
             public void Part() => parts.Add(new());
-            public void Skin(SkinnedMeshRenderer s, int most)
+            public void Skin(SkinnedMeshRenderer s, int most, bool split = false)
             {
                 var m = s.sharedMesh; int first = v.Count; var map = s.bones.Select(x => Array.IndexOf(Names, x.name)).ToArray(); var here = s.bones.Select((x, i) => root.worldToLocalMatrix * x.localToWorldMatrix * m.bindposes[i]).ToArray();
                 if (map.Any(i => i < 0)) throw new Exception("모르는 뼈: " + string.Join(", ", s.bones.Where(x => Array.IndexOf(Names, x.name) < 0).Select(x => x.name)));
@@ -134,7 +153,7 @@ namespace WayHome.War.EditorTools
                     v.Add(k.MultiplyPoint3x4(mv[i])); n.Add(k.MultiplyVector(mn[i]).normalized); Vector4 g = mt.Length > 0 ? mt[i] : new Vector4(1, 0, 0, 1); Vector3 g3 = k.MultiplyVector(g).normalized; t.Add(new Vector4(g3.x, g3.y, g3.z, g.w)); uv.Add(mu[i]);
                     Vector4 ww = Vector4.zero, bb = Vector4.zero; for (int e = 0; e < q.Length; e++) { ww[e] = q[e].Item1 / sum; bb[e] = q[e].Item1 > 0 ? map[q[e].Item2] : 0; } w.Add(ww); b.Add(bb);
                 }
-                for (int i = 0; i < m.subMeshCount; i++) parts[^1].AddRange(m.GetIndices(i).Select(j => j + first));
+                int own = parts.Count - 1; if (split) Part(); for (int i = 0; i < m.subMeshCount; i++) parts[split && s.sharedMaterials[i].name.StartsWith("Gear") ? own + 1 : own].AddRange(m.GetIndices(i).Select(j => j + first));
             }
             /// 머리뼈에만 붙은 살의 크기
             public Bounds Skull()
