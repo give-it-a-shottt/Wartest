@@ -28,6 +28,8 @@ namespace WayHome.War
         public float Zoom => 60f / roles[Sniper].fov; public float Breath { get; private set; } = 1f; public bool Holding { get; private set; }
         public event Action Changed;
 
+        /// <summary>물음에 답하는 동안에는 숫자 키로 무기를 바꾸지 않는다</summary>
+        public static bool Locked;
         WeaponSpec spec; WeaponView view; Renderer[] parts; float walk, sprint, gasp, drift; bool hidden; static readonly float[] zooms = { 20f, 11f, 6.5f }; int zoom = 1;
 
         void Awake() { I = this; rig.weapon.balance = Instantiate(rig.weapon.balance); spec = rig.weapon.balance.oldRifle; foreach (var r in roles) { r.now = r.magazine; r.left = r.reserve; } }
@@ -56,7 +58,7 @@ namespace WayHome.War
         void Update()
         {
             var key = Keyboard.current; rig.weapon.switching = view.Switching;
-            if (key != null && rig.CanAct && !rig.inputs.simulated)
+            if (key != null && rig.CanAct && !rig.inputs.simulated && !Locked)
             {
                 for (int i = 0; i < 3; i++) if (key[(Key)((int)Key.Digit1 + i)].wasPressedThisFrame && i != Current) { if (i == Main || Supply.Near(rig.transform.position)) Pick(i); else Hud.Say("주무기는 보급 상자 곁에서 바꿀 수 있다."); }
                 if (key.digit4Key.wasPressedThisFrame && Current != Bazooka) Pick(Bazooka); else if (key.qKey.wasPressedThisFrame) Pick(Current == Bazooka ? Main : Bazooka);

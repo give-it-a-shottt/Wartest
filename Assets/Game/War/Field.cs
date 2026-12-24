@@ -43,7 +43,7 @@ namespace WayHome.War
 
         void Awake()
         {
-            I = this; Shader.SetGlobalVector("_TownWave", map == Map.City ? new Vector4(1.1f, .7f) : Vector4.zero); heights = Make(map, pits, Allocator.Persistent, out var craters); Raise();
+            I = this; Shader.SetGlobalFloat("_Stony", map == Map.Pass ? 1f : 0f); Shader.SetGlobalVector("_TownWave", map == Map.City ? new Vector4(1.1f, .7f) : Vector4.zero); heights = Make(map, pits, Allocator.Persistent, out var craters); Raise();
             HeightMap = new Texture2D(Side, Side, TextureFormat.RFloat, false, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "높이" }; HeightMap.SetPixelData(heights, 0); HeightMap.Apply(false, true);
             Pits = craters.ToArray(); Paint(craters); Solid(); Build(); craters.Dispose();
         }
@@ -85,7 +85,7 @@ namespace WayHome.War
         {
             if (map != Map.Valley)
             {
-                var y = new NativeArray<float>(Side * Side, allocator); craters = new NativeArray<float3>(pits.Length, Allocator.TempJob); for (int i = 0; i < pits.Length; i++) craters[i] = pits[i];
+                var y = new NativeArray<float>(Side * Side, allocator); if (map == Map.Pass) new Ridge.Hill { h = y, side = Side, size = Size }.Schedule(Side * Side, 2048).Complete(); craters = new NativeArray<float3>(pits.Length, Allocator.TempJob); for (int i = 0; i < pits.Length; i++) craters[i] = pits[i];
                 if (map == Map.City) new Streets { h = y }.Schedule(Side * Side, 2048).Complete(); new Dig { h = y, craters = craters }.Run(); return y;
             }
             var h = new NativeArray<float>(Side * Side, allocator); var marks = new NativeArray<float3>(330 + 190, Allocator.TempJob); var rng = new Unity.Mathematics.Random(77);
@@ -123,6 +123,8 @@ namespace WayHome.War
             d = min(d, Along(p, float2(-66, -14), float2(-72, 6))); return min(d, Along(p, float2(-72, 6), float2(-62, 22)));
         }
 
+        /// <summary>교통호가 있는 전장에서 가장 가까운 교통호까지의 거리. 없으면 99</summary>
+        public float Dug(float2 p) => map == Map.Valley ? Trench(p) : map == Map.Pass ? Ridge.Trench(p) : 99f;
         public static float2 Road(float z) => new float2(38f + 26f * sin(z * .011f + .6f) + 9f * sin(z * .031f), z);
 
         [BurstCompile] struct Shape : IJobParallelFor
@@ -186,7 +188,7 @@ namespace WayHome.War
         void Paint(NativeArray<float3> craters)
         {
             const int N = 1024; var tex = new Texture2D(N, N, TextureFormat.RGBA32, true, true) { wrapMode = TextureWrapMode.Clamp, name = "땅의 종류" };
-            var px = kinds = new NativeArray<Color32>(N * N, Allocator.Persistent); rice = new NativeArray<byte>(N * N, Allocator.Persistent); var fields = new NativeArray<Color32>(N * N, Allocator.TempJob); if (map == Map.City) new Pave { h = heights, wall = wall, px = px, craters = craters, n = N, bare = bare }.Schedule(N * N, 2048).Complete(); else new Kinds { h = heights, px = px, rice = rice, fields = fields, craters = craters, n = N }.Schedule(N * N, 2048).Complete();
+            var px = kinds = new NativeArray<Color32>(N * N, Allocator.Persistent); rice = new NativeArray<byte>(N * N, Allocator.Persistent); var fields = new NativeArray<Color32>(N * N, Allocator.TempJob); if (map == Map.City) new Pave { h = heights, wall = wall, px = px, craters = craters, n = N, bare = bare }.Schedule(N * N, 2048).Complete(); else if (map == Map.Pass) new Ridge.Floor { h = heights, px = px, craters = craters, n = N, size = Size }.Schedule(N * N, 2048).Complete(); else new Kinds { h = heights, px = px, rice = rice, fields = fields, craters = craters, n = N }.Schedule(N * N, 2048).Complete();
             tex.SetPixelData(px, 0); tex.Apply(true, true); var crop = new Texture2D(N, N, TextureFormat.RGBA32, true, true) { wrapMode = TextureWrapMode.Clamp, name = "논" }; crop.SetPixelData(fields, 0); crop.Apply(true, true); fields.Dispose();
             ground = new Material(ground) { name = "전장 땅" }; ground.SetTexture("_Control", tex); ground.SetTexture("_Crop", crop); ground.SetVector("_Area", new Vector4(-Size / 2, -Size / 2, Size, Size));
         }

@@ -21,7 +21,7 @@ namespace WayHome.War
         void Start()
         {
             const int Room = 24000; for (int i = 0; i < 3; i++) blocks[i] = new MaterialPropertyBlock(); list = new(Room, Allocator.Persistent); sorted = new(Room, Allocator.Persistent); kind = new(Room, Allocator.Persistent); count = new(7, Allocator.Persistent); planes = new(6, Allocator.Persistent); tuftBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, Room, 32);
-            var found = new NativeList<Tree>(26000, Allocator.TempJob); new Plant { h = Field.I.heights, trees = found }.Run(); trees = found.Length; treeBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, Mathf.Max(1, trees), 32); treeBuffer.SetData(found.AsArray()); found.Dispose(); treeBlock = new MaterialPropertyBlock(); treeBlock.SetBuffer("_Trees", treeBuffer);
+            var found = new NativeList<Tree>(26000, Allocator.TempJob); new Plant { h = Field.I.heights, trees = found, pass = Field.I.map == Field.Map.Pass }.Run(); trees = found.Length; treeBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, Mathf.Max(1, trees), 32); treeBuffer.SetData(found.AsArray()); found.Dispose(); treeBlock = new MaterialPropertyBlock(); treeBlock.SetBuffer("_Trees", treeBuffer);
         }
 
         void OnDestroy() { if (list.IsCreated) { list.Dispose(); sorted.Dispose(); kind.Dispose(); count.Dispose(); planes.Dispose(); } tuftBuffer?.Dispose(); treeBuffer?.Dispose(); }
@@ -63,13 +63,13 @@ namespace WayHome.War
         /// 싸움터 바깥의 산에 나무를 심는다
         [BurstCompile] struct Plant : IJob
         {
-            [ReadOnly] public NativeArray<float> h; public NativeList<Tree> trees;
+            [ReadOnly] public NativeArray<float> h; public NativeList<Tree> trees; public bool pass;
             public void Execute()
             {
                 const float S = 5.0f; int n = (int)(508f / S);
                 for (int z = -n; z <= n; z++) for (int x = -n; x <= n; x++)
                 {
-                    uint s = Hash(x + 31, z - 17); float2 p = (float2(x, z) + float2(s & 255, (s >> 8) & 255) / 255f) * S; float outside = length(max(abs(p) - float2(322f, 300f), 0f)); if (outside < 3f) continue;
+                    uint s = Hash(x + 31, z - 17); float2 p = (float2(x, z) + float2(s & 255, (s >> 8) & 255) / 255f) * S; float outside = length(max(abs(p) - float2(322f, 300f), 0f)); if (pass) { if (p.y > 262f && p.y < 436f && abs(p.x) < 300f) continue; float side = min(smoothstep(152f, 190f, abs(p.x)), smoothstep(-52f, -76f, p.y)); outside = max(outside, max(side * 26f, 30f * smoothstep(222f, 250f, abs(p.x)))); } if (outside < 3f) continue;
                     float thick = saturate(outside / 40f) * saturate(1.05f + .75f * noise.snoise(p / 85f) + .3f * noise.snoise(p / 24f)); uint t = Hash(z + 5, x + 77); if ((t & 255) / 255f > thick) continue;
                     float broad = noise.snoise(p / 60f + 40f) + (((t >> 8) & 255) / 255f - .5f) * 1.3f; float pick = broad > .42f ? 3 + ((t >> 16) & 1) : (t >> 16) % 3u;
                     trees.Add(new Tree { place = float4(p.x, War.Height(h, p) - 1.9f, p.y, lerp(.85f, 1.35f, ((s >> 16) & 255) / 255f)), look = float4(pick, (((t >> 20) & 255) / 255f - .5f) * .5f, (t >> 30) == 0 ? 1 : -1, 0) });

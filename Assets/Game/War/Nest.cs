@@ -14,7 +14,8 @@ namespace WayHome.War
         public const float Rate = 8f, Turn = 30f, Damage = 10f, Still = .22f, Moving = .11f, PressSeconds = 9f;
         readonly Battle b; readonly PlayerRig rig; readonly int first; readonly float lift; readonly Vector3 spot; readonly Transform gun; int gunner; float angry, comeAt, burst, rest, next, look, heat, downUntil, lastSeen; int mark = -1; Vector3 dir = Vector3.back, want = Vector3.back;
         /// <summary>연막이 이때까지 플레이어를 가린다.</summary>
-        public float Blind; public bool AtPlayer { get; private set; } public bool Down { get; private set; } public float Press { get; private set; }
+        public float Blind; /// <summary>가까이서 마주 보는 벙커는 조금 무디다</summary>
+        readonly float dull = Field.I.map == Field.Map.Pass ? .85f : 1f; public bool AtPlayer { get; private set; } public bool Down { get; private set; } public float Press { get; private set; }
         public const int Hands = 5; public int Crew { get { int n = 0; for (int j = 0; j < Hands; j++) n += b.Men[first + j].alive; return n; } }
         public Vector3 Muzzle => spot + dir * 1.12f;
         public Vector3 Head { get { if (gunner < 0) return spot; var m = b.Men[gunner]; return Field.I.On(m.pos.x, m.pos.y, lift + (Down ? 1.15f : 1.6f)); } }
@@ -41,13 +42,13 @@ namespace WayHome.War
                 // 곁의 사람이 총을 이어 잡는다
                 if (Time.time < comeAt) return; int who = -1; for (int j = 0; j < Hands; j++) if (men[first + j].alive == 1) { who = first + j; break; } if (who < 0) return; var m = men[who]; float2 at = float2(spot.x, spot.z + .1f); if (distance(m.pos, at) < 1.2f || Time.time > comeAt + 4f) { gunner = who; Take(); } else { m.slot = at - b.Squads[m.squad].at; if (lift > 0f) m.pos = Vector2.MoveTowards(m.pos, at, 2.2f * dt); men[who] = m; } return;
             }
-            var g = men[gunner]; g.kneel = (byte)(Down ? 1 : 0); g.yaw = g.face = atan2(dir.x, dir.z);
+            var g = men[gunner]; g.pos = g.goal = float2(spot.x, spot.z + .1f); g.kneel = (byte)(Down ? 1 : 0); g.yaw = g.face = atan2(dir.x, dir.z);
             // 눌린 동안 아군이 다가간다. 다 다가가면 진지가 무너진다
             if (ours && Down) { Press = Mathf.Min(1f, Press + dt / PressSeconds); men[gunner] = g; if (Press >= 1f) { Vector3 p = Field.I.On(spot.x, spot.z + 2.2f, lift); b.Burst(p); for (int j = 0; j < Hands; j++) b.Fall(first + j, Random.insideUnitSphere, -1, 1e9f); } return; }
             if (!Down) Press = Mathf.Max(0f, Press - dt * .012f); if (Down) { men[gunner] = g; return; }
 
-            Vector3 chest = rig.ChestPosition; bool sees = act && ours && Time.time > Blind && Vector3.Distance(spot, chest) < 150f && chest.z < spot.z + 8f && !Physics.Linecast(Muzzle, chest, Layers.WorldMask, QueryTriggerInteraction.Ignore);
-            if (Time.time > look) { look = Time.time + Random.Range(3f, 4.6f); AtPlayer = sees && (Time.time < angry || Random.value < .72f); if (!AtPlayer) mark = Choose(); }
+            Vector3 chest = rig.ChestPosition; bool sees = act && ours && Time.time > Blind && Vector3.Distance(spot, chest) < Mathf.Lerp(150f, 62f, b.Hidden) && chest.z < spot.z + 8f && !Physics.Linecast(Muzzle, chest, Layers.WorldMask, QueryTriggerInteraction.Ignore);
+            if (Time.time > look) { look = Time.time + Random.Range(3f, 4.6f); AtPlayer = sees && (Time.time < angry || Random.value < .72f * Mathf.Lerp(1f, dull, .6f)); if (!AtPlayer) mark = Choose(); }
             if (!AtPlayer && sees && Time.time < angry) AtPlayer = true;
             if (AtPlayer) { if (sees) { lastSeen = Time.time; want = (chest - spot).normalized; } else if (Time.time - lastSeen > 1.8f) look = 0; }
             else if (mark >= 0) { var t = men[mark]; if (t.alive == 0) { mark = -1; look = Mathf.Min(look, Time.time + .5f); } else want = (Field.I.On(t.pos.x, t.pos.y, 1f) - spot).normalized; }
@@ -58,7 +59,7 @@ namespace WayHome.War
                 next = Time.time + 1f / Rate; g.quiet = Time.time + .2f; Vector3 from = Muzzle, aim = Quaternion.Euler(Random.Range(-.7f, .5f), Random.Range(-.8f, .8f), 0) * dir, to = Physics.Raycast(from, aim, out var stop, 260f, Layers.WorldMask, QueryTriggerInteraction.Ignore) ? stop.point : from + aim * 260f;
                 if (AtPlayer && sees && off < 2.2f)
                 {
-                    float d = Vector3.Distance(from, chest), chance = (rig.controller.IsMoving ? Moving : Still) * b.Exposed(true) * (rig.controller.IsProne ? .38f : rig.controller.IsCrouching ? .6f : 1f) * Mathf.Clamp(1.25f - d / 200f, .4f, 1f); if (Random.value < chance) { to = chest; b.Wound(Damage, from); } else SoundBank.PlayAt(SoundId.Whizz, rig.EyePosition + Random.onUnitSphere, .55f);
+                    float d = Vector3.Distance(from, chest), chance = dull * (rig.controller.IsMoving ? Moving : Still) * b.Exposed(true) * (rig.controller.IsProne ? .38f : rig.controller.IsCrouching ? .6f : 1f) * Mathf.Clamp(1.25f - d / 200f, .4f, 1f); if (Random.value < chance) { to = chest; b.Wound(Damage, from); } else SoundBank.PlayAt(SoundId.Whizz, rig.EyePosition + Random.onUnitSphere, .55f);
                 }
                 else if (!AtPlayer && mark >= 0 && off < 2f && Random.value < .05f) { to = Field.I.On(men[mark].pos.x, men[mark].pos.y, 1f); men[gunner] = g; b.Fall(mark, dir, gunner, Random.Range(8f, 15f)); g = men[gunner]; }
                 b.Tracer(from, to, Random.value < .6f); if (stop.collider != null && Vector3.Distance(to, rig.EyePosition) < 40f) Fx.Impact(to, stop.normal); SoundBank.PlayAt(SoundId.EnemyShot, from, 1f, Random.Range(.70f, .76f));

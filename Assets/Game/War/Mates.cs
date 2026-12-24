@@ -37,7 +37,7 @@ namespace WayHome.War
             Vector3 me = rig.transform.position; if (Grenade.Live != null && Grenade.Live != told && Vector3.Distance(Grenade.Live.transform.position, me) < 30f) { told = Grenade.Live; next = Time.time + 6f; return $"{Who()}: 수류탄! 피해!"; }
             if (!quiet || Time.time < next || b.over) return null; var units = b.Squads; bool any = false; for (int s = units.Length / 2; s < units.Length; s++) { var q = units[s]; if (q.hunt == 0 || q.alive < 3) continue; any = true; if (flanked) continue; flanked = true; next = Time.time + Random.Range(7f, 11f); Vector3 d = new Vector3(q.mean.x, 0, q.mean.y) - me; return $"{Who()}: 놈들이 옆으로 돈다! {Hour(d)} 방향!"; } if (!any) flanked = false;
             var men = b.Men; int best = -1; float near = 75f; for (int i = men.Length / 2; i < men.Length; i++) { var m = men[i]; if (m.alive == 0) continue; float d = distance(m.pos, float2(me.x, me.z)); if (d < near) { near = d; best = i; } } if (best < 0) { next = Time.time + 3f; return null; }
-            next = Time.time + Random.Range(11f, 18f); var t = men[best]; Vector3 to = new Vector3(t.pos.x, 0, t.pos.y) - me; bool trench = Field.Trench(t.pos) < 1.8f; return $"{Who()}: {Hour(to)} 방향, {Mathf.Max(5, Mathf.RoundToInt(near / 5f) * 5)}미터!{(trench ? " 교통호 안이다!" : t.low == 1 ? " 뭐 뒤에 숨었어!" : t.moving == 1 ? " 뛰어온다!" : "")}";
+            next = Time.time + Random.Range(11f, 18f); var t = men[best]; Vector3 to = new Vector3(t.pos.x, 0, t.pos.y) - me; bool trench = Field.I.Dug(t.pos) < 1.8f; return $"{Who()}: {Hour(to)} 방향, {Mathf.Max(5, Mathf.RoundToInt(near / 5f) * 5)}미터!{(trench ? " 교통호 안이다!" : t.low == 1 ? " 뭐 뒤에 숨었어!" : t.moving == 1 ? " 뛰어온다!" : "")}";
         }
     }
 }

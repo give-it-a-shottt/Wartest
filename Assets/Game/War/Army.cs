@@ -283,7 +283,7 @@ namespace WayHome.War
                 float d = Field.Wall(wall, m.pos, out float2 n); if (d < .55f) push += n * (.55f - d) * 9f; if (d < 2.4f && m.moving == 1 && dot(dir, n) < 0f) { float2 side = float2(-n.y, n.x); touch = true; if (m.way == 0) m.way = dot(side, dir) < 0 ? -1 : 1; dir = normalizesafe(lerp(dir, side * m.way, saturate((2.4f - d) / 1.7f)), side * m.way); }
             }
             m.speed = m.speed < m.want ? min(m.want, m.speed + 7f * dt) : max(m.want, m.speed - 11f * dt); float2 v = dir * min(m.speed, far / max(dt, .001f)); if (m.moving == 1 || lengthsq(push) > .09f) v += push * 2.4f;
-            float2 from = m.pos; if (m.lift <= 0f) m.pos = clamp(m.pos + v * dt, -330f, 330f);
+            float2 from = m.pos; if (m.lift <= 0f && (m.guard & 2) == 0) m.pos = clamp(m.pos + v * dt, -330f, 330f);
             if (detour && m.moving == 1)
             {
                 // 한쪽으로 끝까지 돌아가되, 나아가지 못하면 뛰기를 멈추고 자리를 잡는다

@@ -20,13 +20,13 @@ namespace WayHome.War
     {
         ParticleSystem glow, smoke; Light lamp; float born; Vector3 from; float next;
         public static void Launch(Vector3 ground) { var f = new GameObject("신호탄").AddComponent<Flare>(); f.from = ground; f.born = Time.time; f.transform.position = ground; SoundBank.PlayAt(SoundId.FarBlast, ground, .6f, 1.7f); }
-        static ParticleSystem Make(Transform parent, string name, Material material, Color color, float life, bool grow)
+        internal static ParticleSystem Make(Transform parent, string name, Material material, Color color, float life, bool grow)
         {
             var ps = new GameObject(name).AddComponent<ParticleSystem>(); ps.transform.SetParent(parent, false); ps.Stop(); var main = ps.main; main.playOnAwake = false; main.loop = false; main.simulationSpace = ParticleSystemSimulationSpace.World; main.startSpeed = 0; main.startLifetime = life; main.startColor = color; main.maxParticles = 400; var e = ps.emission; e.enabled = false; var s = ps.shape; s.enabled = false;
             var over = ps.sizeOverLifetime; over.enabled = true; over.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, grow ? .3f : 1f, 1, grow ? 1f : .2f)); var fade = ps.colorOverLifetime; fade.enabled = true; var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(.6f, .4f), new GradientAlphaKey(0, 1) }); fade.color = g; ps.GetComponent<ParticleSystemRenderer>().sharedMaterial = material; ps.Play(); return ps;
         }
         /// 가장자리로 갈수록 옅어지는 둥근 빛
-        static Material round; static Material Round(Material like)
+        static Material round; internal static Material Round(Material like)
         {
             if (round != null) return round; const int N = 64; var tex = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp }; for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { float r = new Vector2(x + .5f - N / 2, y + .5f - N / 2).magnitude / (N / 2); tex.SetPixel(x, y, new Color(1, 1, 1, Mathf.Pow(Mathf.Clamp01(1f - r), 2.2f))); } tex.Apply(); round = new Material(like) { name = "신호탄 빛" }; round.SetTexture("_BaseMap", tex); round.mainTexture = tex; return round;
         }

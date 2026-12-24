@@ -10,6 +10,7 @@ CBUFFER_START(UnityPerMaterial)
     half _Cull;
 CBUFFER_END
 
+float _Stony;      // 산비탈: 가파른 곳의 흙이 드러난 화강암처럼 잿빛이 된다
 float3 Displace(float3 p, float2 uv) { return p; }
 void Cut(Varyings i) { }
 
@@ -35,6 +36,7 @@ void Surface(Varyings i, bool front, out Skin s)
         dm = lerp(dm, SIDE(_DirtMask), wall); dirt = lerp(dirt, SIDE(_BaseMap).rgb, wall);
         nx = ReadNormal(SAMPLE_TEXTURE2D_GRAD(_DirtNormal, sampler_BaseMap, sx, gx.xy, gx.zw), 1); nz = ReadNormal(SAMPLE_TEXTURE2D_GRAD(_DirtNormal, sampler_BaseMap, sz, gz.xy, gz.zw), 1);
     }
+    { half stone = smoothstep(.36, .62, steep), patch = saturate(SAMPLE_TEXTURE2D(_DirtMask, sampler_BaseMap, xz * .031).b * 1.6 - .3); half3 needle = dirt * lerp(half3(.50, .40, .31), half3(.72, .62, .50), patch); dirt = lerp(dirt, lerp(needle, dot(dirt, half3(.3, .5, .2)) * half3(.86, 1.0, 1.22), stone), _Stony); }
     half4 gm = SAMPLE_TEXTURE2D(_GrassMask, sampler_BaseMap, b), rm = SAMPLE_TEXTURE2D(_RoadMask, sampler_BaseMap, r);
     half4 big = SAMPLE_TEXTURE2D(_DirtMask, sampler_BaseMap, xz * .021), mid = SAMPLE_TEXTURE2D(_GrassMask, sampler_BaseMap, xz * .083);
 

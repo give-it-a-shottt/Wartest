@@ -20,7 +20,8 @@ namespace WayHome.War
         /// <summary>요청한 포격이 떨어질 자리</summary>
         public Vector3? Marked { get; private set; }
 
-        readonly List<Shell> shells = new(); readonly Queue<TrailRenderer> trails = new(); float nextOurs, nextTheirs, nextSalvo, ready, markUntil; int turn; bool shouted; public float opening = -1f;
+        readonly List<Shell> shells = new(); readonly Queue<TrailRenderer> trails = new(); float nextOurs, nextTheirs, nextSalvo, ready, markUntil; int turn; bool shouted; public float opening = -1f; /// <summary>이때까지는 적의 포가 쉰다</summary>
+        public float calm = -99f;
         void Start() { nextOurs = Time.time + 3f; nextTheirs = Time.time + 9f; nextSalvo = Time.time + Random.Range(14f, 22f); }
         public void Grant(int n) => Calls = Mathf.Min(3, Calls + n);
 
@@ -33,11 +34,11 @@ namespace WayHome.War
                 bool storm = now < opening; nextOurs = now + (storm ? Random.Range(.28f, .62f) : Random.value < .22f ? Random.Range(.35f, .6f) : Random.Range(2.4f, 5.2f)); float z = storm ? Random.Range(Mathf.Max(b - 34f, a + 48f), b + 60f) : b + Random.Range(6f, 80f); Vector3 p = new(me.x + Random.Range(-120f, 120f), 0, z); if (Vector3.Distance(p, new Vector3(me.x, 0, me.z)) > 42f) Send(0, p, Random.Range(1.1f, 1.7f), -1);
             }
             // 적의 포: 우리 줄 가까이. 뒤로 빠져 있는 플레이어 곁에는 떨어지지 않는다
-            bool front = me.z > a - 34f; if (now > nextTheirs && now > opening + 4f)
+            bool front = me.z > a - 34f; if (now > nextTheirs && now > Mathf.Max(opening, calm) + 4f)
             {
                 nextTheirs = now + Random.Range(3.2f, 6.5f); Vector3 p = new(me.x + Random.Range(-110f, 110f), 0, a + Random.Range(-16f, 26f)); if (Vector3.Distance(p, new Vector3(me.x, 0, me.z)) > (front ? 17f : 45f)) Send(1, p, Random.Range(.8f, 1.15f), -1);
             }
-            if (now > nextSalvo && now > opening + 10f && rig.CanAct && rig.controller.burden >= 1f)
+            if (now > nextSalvo && now > Mathf.Max(opening, calm) + 10f && rig.CanAct && rig.controller.burden >= 1f)
             {
                 nextSalvo = now + Random.Range(24f, 38f); if (front) { Vector2 off = Random.insideUnitCircle.normalized * Random.Range(5f, 10f); Vector3 mid = me + new Vector3(off.x, 0, off.y); int n = Random.Range(3, 6); for (int i = 0; i < n; i++) { Vector2 s = Random.insideUnitCircle * 15f; Vector3 p = mid + (i == 0 ? Vector3.zero : new Vector3(s.x, 0, s.y)); if (Vector3.Distance(p, me) < 4f) p = me + (p - me + Vector3.forward * .1f).normalized * 4.5f; Send(1, p, Random.Range(.8f, 1.1f), -1, i * Random.Range(.35f, .6f)); } }
             }

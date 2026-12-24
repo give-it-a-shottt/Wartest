@@ -60,7 +60,7 @@ namespace WayHome.War
             for (int i = 0; i < bodies.Length; i++) bodies[i] = new Death { team = 9 };
             for (int i = 0; i < obstacles.Length; i++) { var o = obstacles[i]; blocks[i] = float3(o.x, o.y, o.z); int r = Mathf.CeilToInt((o.z + 2f) / War.GridSize); var seen = new HashSet<int>(); for (int z = -r; z <= r; z++) for (int x = -r; x <= r; x++) { int c = War.Fine(float2(o.x + x * War.GridSize, o.y + z * War.GridSize)); if (seen.Add(c)) near.Add(c, i); } }
             // 숨을 곳: 어른 허리 높이의 물건, 알맞게 깊은 포탄 구덩이, 교통호
-            var list = new List<float4>(); foreach (var o in obstacles) if (o.z >= .6f && o.z <= 2.4f) list.Add(float4(o.x, o.y, o.z, 0)); bool valley = Field.I.map == Field.Map.Valley; foreach (var p in Field.I.Pits) if (p.z > 1.7f && Mathf.Abs(p.x) < 300f && (!valley || Field.Trench(p.xy) > 4f)) list.Add(float4(p.x, p.y, p.z, 1)); if (valley) foreach (var p in Field.Trenches(2.6f)) list.Add(float4(p, 1f, 1)); foreach (var p in corners) list.Add(float4(p.x, p.y, .5f, 1)); covers = new(list.ToArray(), P); owner = new(list.Count, P); for (int i = 0; i < owner.Length; i++) owner[i] = -1;
+            var list = new List<float4>(); foreach (var o in obstacles) if (o.z >= .6f && o.z <= 2.4f) list.Add(float4(o.x, o.y, o.z, 0)); bool valley = Field.I.map == Field.Map.Valley, pass = Field.I.map == Field.Map.Pass; foreach (var p in Field.I.Pits) if (p.z > 1.7f && Mathf.Abs(p.x) < 300f && Field.I.Dug(p.xy) > 4f) list.Add(float4(p.x, p.y, p.z, 1)); if (valley) foreach (var p in Field.Trenches(2.6f)) list.Add(float4(p, 1f, 1)); if (pass) foreach (var p in Ridge.Posts(2.6f)) list.Add(float4(p, 1f, 1)); foreach (var p in corners) list.Add(float4(p.x, p.y, .5f, 1)); covers = new(list.ToArray(), P); owner = new(list.Count, P); for (int i = 0; i < owner.Length; i++) owner[i] = -1;
             var solid = new List<float3>(); foreach (var o in obstacles) if (o.z > 4f && !Field.I.Town) solid.Add(float3(o.x, o.y, o.z)); walls = new(solid.ToArray(), P);
             Weapon.Crowd = Aimed; Rocket.Look = rocketLook; hulls = new(0, P); tankTruce = Time.time + 14f; TankHurt = (t, dead) => { if (dead) { Tanks++; courage = .9f; if (guns != null) guns.Grant(1); } };
         }
@@ -166,8 +166,10 @@ namespace WayHome.War
         /// 병사가 돌아갈 전차의 자리: 한 대에 원 둘
         void Hulls()
         {
-            int n = Tank.All.Count * 2; if (hulls.Length != n) { hulls.Dispose(); hulls = new(n, Allocator.Persistent); } for (int i = 0; i < Tank.All.Count; i++) { var t = Tank.All[i]; for (int k = 0; k < 2; k++) { Vector3 p = t.transform.position + t.transform.forward * (t.half * (k == 0 ? .5f : -.5f)); hulls[i * 2 + k] = float3(p.x, p.z, t.wide + .35f); } }
+            int n = Tank.All.Count * 2 + shut.Length; if (hulls.Length != n) { hulls.Dispose(); hulls = new(n, Allocator.Persistent); } for (int i = 0; i < Tank.All.Count; i++) { var t = Tank.All[i]; for (int k = 0; k < 2; k++) { Vector3 p = t.transform.position + t.transform.forward * (t.half * (k == 0 ? .5f : -.5f)); hulls[i * 2 + k] = float3(p.x, p.z, t.wide + .35f); } } for (int k = 0; k < shut.Length; k++) hulls[n - 1 - k] = shut[k];
         }
+        /// <summary>군중이 들어가지 않는 곳들 (x, z, 반지름)</summary>
+        [System.NonSerialized] public float3[] shut = new float3[0];
 
         // ---------------------------------------------------------------- 바주카포를 든 병사들: 전차를 쏘고, 가끔 플레이어를 노린다
         float nextTeam = 12f, nextAtMe = 30f;
@@ -283,18 +285,20 @@ namespace WayHome.War
         /// 몸을 내민 지 얼마 되지 않았으면 적의 총알이 덜 맞는다. 살짝 내밀어 쏘고 숨는 것이 통하게 한다
         internal float Exposed(bool open) { float now = Time.time; if (open) { if (now - lastOpen > 1.3f) openSince = now; lastOpen = now; } return Mathf.Lerp(.25f, 1f, (now - openSince) / 2.4f); }
         float openSince, lastOpen = -9f;
+        /// <summary>어둠에 몸이 가려진 정도 (0~1). 조명탄이 떠 있거나, 손전등을 켰거나, 막 쏘았으면 0이다</summary>
+        public float Hidden => Time.time - LastShot < 2.5f || Lamp ? 0f : StarShell.Dark; bool Lamp => rig.phone != null && rig.phone.LightOn;
         void Threaten(Vector3 me)
         {
             if (!rig.CanAct || over) { threats.Clear(); return; }
             if (Time.time > nextThreat)
             {
                 // 내밀고 있는 적 가운데 하나가 나를 겨눈다. 나를 알아챈 분대가 먼저다
-                Vector3 chest = rig.ChestPosition; float2 at = float2(me.x, me.z); int close = 0; float now = Time.time, under = 0; int best = -1;
+                Vector3 chest = rig.ChestPosition; float2 at = float2(me.x, me.z); int close = 0; float now = Time.time, under = 0, reach = Mathf.Lerp(165f, 48f, Hidden); int best = -1;
                 for (int tries = 0; tries < 6 && best < 0; tries++)
                 {
                     int pick = -1; float least = 1e9f; for (int i = men.Length / 2; i < men.Length; i++)
                     {
-                        var m = men[i]; if (m.alive == 0 || m.moving == 1 || (m.guard & 2) != 0 || now < m.fear || m.low == 1 && m.kneel == 1) continue; float d = distance(m.pos, at); if (d > 165f) continue; bool knows = now < squads[m.squad].alarm; if (tries == 0 && knows && d < 70f) close++; float w = d * (knows ? .45f : 1f) * Random.Range(.6f, 1.4f) + 5f; if (w > under && w < least) { least = w; pick = i; }
+                        var m = men[i]; if (m.alive == 0 || m.moving == 1 || (m.guard & 2) != 0 || now < m.fear || m.low == 1 && m.kneel == 1) continue; float d = distance(m.pos, at); if (d > reach) continue; bool knows = now < squads[m.squad].alarm; if (tries == 0 && knows && d < 70f) close++; float w = d * (knows ? .45f : 1f) * Random.Range(.6f, 1.4f) + 5f; if (w > under && w < least) { least = w; pick = i; }
                     }
                     if (pick < 0) break; under = least * 1.02f; var t = men[pick]; Vector3 eye = Field.I.On(t.pos.x, t.pos.y, Tall.Eye(t.kneel) + t.lift); if (!Physics.Linecast(eye, chest, Layers.WorldMask, QueryTriggerInteraction.Ignore)) best = pick;
                 }
@@ -305,7 +309,7 @@ namespace WayHome.War
             {
                 var t = threats[i]; if (Time.time < t.at) continue; var m = men[t.man]; threats.RemoveAt(i); if (m.alive == 0) continue; if (t.left > 1) threats.Add((Time.time + .11f, default, t.man, t.left - 1));
                 float3 local = m.kneel == 2 ? foe.muzzleProne : m.kneel == 1 ? foe.muzzleKneel : foe.muzzleStand; Vector3 from = new Vector3(m.pos.x, Field.I.Height(new Vector3(m.pos.x, 0, m.pos.y)) + local.y + m.lift, m.pos.y) + Quaternion.Euler(0, m.yaw * Mathf.Rad2Deg, 0) * new Vector3(local.x, 0, local.z), chest = rig.ChestPosition; float d = Vector3.Distance(from, chest);
-                bool open = !Physics.Linecast(from, chest, out var wall, Layers.WorldMask, QueryTriggerInteraction.Ignore); float chance = .115f * Exposed(open) * Mathf.Exp(-d / 95f) * (rig.controller.IsMoving ? .55f : 1f) * (rig.controller.IsProne ? .34f : rig.controller.IsCrouching ? .6f : 1f); bool hit = open && Random.value < chance;
+                bool open = !Physics.Linecast(from, chest, out var wall, Layers.WorldMask, QueryTriggerInteraction.Ignore); float chance = .115f * Exposed(open) * Mathf.Lerp(1f, .55f, StarShell.Dark) * Mathf.Exp(-d / 95f) * (rig.controller.IsMoving ? .55f : 1f) * (rig.controller.IsProne ? .34f : rig.controller.IsCrouching ? .6f : 1f); bool hit = open && Random.value < chance;
                 Vector3 to = hit ? chest : chest + Random.onUnitSphere * Random.Range(.5f, 1.8f); if (!hit) { Vector3 dir = (to - from).normalized; to = Physics.Raycast(from, dir, out var stop, 240f, Layers.WorldMask, QueryTriggerInteraction.Ignore) ? stop.point : from + dir * 240f; }
                 Trace(new Shot { from = from, to = to, time = Time.time, kind = 3 }); m.quiet = Time.time + .16f; men[t.man] = m; SoundBank.PlayAt(SoundId.EnemyShot, from, .8f); if (!hit) SoundBank.PlayAt(SoundId.Whizz, rig.EyePosition + Random.onUnitSphere, .5f);
                 else Wound(12f, from);

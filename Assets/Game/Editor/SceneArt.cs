@@ -47,6 +47,7 @@ namespace WayHome.EditorTools
                 case "RoofGeo": m = World(slot, "Concrete", 3f, C(.62f, .62f, .60f), tintAll: 1, variation: .55f, dust: .35f); break;
                 case "RoofCap": m = World(slot, "Concrete", 3f, C(.50f, .50f, .49f), tintAll: 1, variation: .5f); break;
                 case "Rock": m = World(slot, "Concrete", 3f, C(.86f, .76f, .62f), tintAll: 1, variation: .6f, dust: .35f, splash: .1f); break;
+                case "Granite": m = World(slot, "Concrete", 3f, C(.66f, .64f, .60f), tintAll: 1, variation: .75f, dust: .45f, splash: .25f); break;
                 case "Block": m = World(slot, "Block", 1.6f, C(.90f, .90f, .86f), splash: .9f, variation: .45f); break;
                 case "Rubble": m = World(slot, "Dirt", 4f, C(1.25f, 1.2f, 1.12f), tintAll: 1, splash: 0); break;
                 case "RubbleBurnt": m = World(slot, "Dirt", 4f, C(.55f, .52f, .50f), tintAll: 1, splash: 0, soot: .5f); break;
