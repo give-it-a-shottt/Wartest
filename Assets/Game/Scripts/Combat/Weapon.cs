@@ -24,7 +24,19 @@ namespace WayHome
         public bool Armed { get; private set; } = true;
 
         /// <summary>총이 없거나, 휴대폰, 붕대, 달리기 때문에 총을 내린 상태.</summary>
-        public bool Lowered => !Armed || rig.phone.IsOpen || rig.vitals.IsBandaging || rig.controller.IsSprinting;
+        /// <summary>한 번 당길 때마다 한 발만 나간다.</summary>
+        [NonSerialized] public bool semi;
+        /// <summary>총알 대신 로켓을 쏘는 무기: 눈의 자리와 겨눈 방향을 넘겨받아 대신 처리한다.</summary>
+        [NonSerialized] public Action<Vector3, Vector3> launch;
+        [NonSerialized] public SoundId shotSound = SoundId.PlayerShot;
+        /// <summary>무기를 바꾸는 중.</summary>
+        [NonSerialized] public bool switching;
+
+        public bool Lowered => !Armed || switching || rig.controller.IsVaulting || rig.phone.IsOpen || rig.vitals.IsBandaging || rig.controller.IsSprinting;
+
+        public delegate bool CrowdRay(Vector3 from, Vector3 direction, float reach, float damage, out Vector3 point, out bool head);
+        /// <summary>군중 전투가 있을 때 총알이 누구를 맞혔는지 묻는다.</summary>
+        public static CrowdRay Crowd;
 
         public event Action Fired;
         public event Action<bool> HitEnemy;   // true = 머리
@@ -56,7 +68,7 @@ namespace WayHome
                 if (input.fireDown) SoundBank.Play2D(SoundId.DryFire, .7f);
                 return;
             }
-            if (input.fire && Time.time >= nextShot) Fire();
+            if ((semi && !input.simulated ? input.fireDown : input.fire) && Time.time >= nextShot) Fire();
         }
 
         // R을 짧게 누르면 재장전, 길게 누르면 탄창 확인
@@ -116,13 +128,14 @@ namespace WayHome
 
             var cam = rig.controller.cam.transform;
             float spread = Mathf.Lerp(Spec.hipSpread, Spec.aimSpread, Aim01);
-            if (rig.controller.IsMoving) spread *= 1.4f;
+            if (rig.controller.IsMoving) spread *= 1.4f; if (rig.controller.IsProne) spread *= .5f; else if (rig.controller.IsCrouching) spread *= .8f;
             Vector2 offset = UnityEngine.Random.insideUnitCircle * spread;
             Vector3 direction = Quaternion.AngleAxis(offset.x, cam.up) * Quaternion.AngleAxis(offset.y, cam.right) * cam.forward;
 
             Vector3 end = cam.position + direction * Spec.range;
             bool hitEnemy = false, head = false;
-            if (Physics.Raycast(cam.position, direction, out var hit, Spec.range, Layers.PlayerShotMask, QueryTriggerInteraction.Ignore))
+            if (launch != null) launch(cam.position, direction);
+            else if (Physics.Raycast(cam.position, direction, out var hit, Spec.range, Layers.PlayerShotMask, QueryTriggerInteraction.Ignore))
             {
                 end = hit.point;
                 var zone = hit.collider.GetComponent<HitZone>();
@@ -147,16 +160,18 @@ namespace WayHome
                 }
             }
 
+            if (launch == null && !hitEnemy && Crowd != null && Crowd(cam.position, direction, Vector3.Distance(cam.position, end), Spec.bodyDamage, out var struck, out head)) { hitEnemy = true; end = struck; Fx.Blood(struck, -direction); SoundBank.Play2D(head ? SoundId.HitHead : SoundId.HitBody, .55f); }
+
             Fx.MuzzleFlash(muzzle.position, muzzle.forward);
-            Fx.Tracer(muzzle.position, end);
-            Fx.Shell(cam.position + cam.right * .16f - cam.up * .1f + cam.forward * .3f, cam.right);
-            SoundBank.Play2D(SoundId.PlayerShot, .9f);
+            if (launch == null) Fx.Tracer(muzzle.position, end);
+            if (launch == null) Fx.Shell(cam.position + cam.right * .16f - cam.up * .1f + cam.forward * .3f, cam.right);
+            SoundBank.Play2D(shotSound, .9f);
             Noise.Emit(rig.transform.position, 45f);
 
-            float steady = Mathf.Lerp(1f, .72f, Aim01) * (rig.controller.IsCrouching ? .8f : 1f);
+            float steady = Mathf.Lerp(1f, .72f, Aim01) * (rig.controller.IsProne ? .45f : rig.controller.IsCrouching ? .75f : 1f);
             rig.controller.AddRecoil(Spec.recoilPitch * steady, UnityEngine.Random.Range(-1f, 1f) * Spec.recoilYaw * steady);
 
-            Telemetry.Shot(hitEnemy, head);
+            if (launch == null) Telemetry.Shot(hitEnemy, head);
             Fired?.Invoke();
             if (hitEnemy) HitEnemy?.Invoke(head);
             return true;

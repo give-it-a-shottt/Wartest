@@ -20,7 +20,7 @@ namespace WayHome.EditorTools
         public const string ScenePath = Root + "/Scenes/Prototype.unity";
 
         [NoAutoStaticsCleanup] static readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
-        [NoAutoStaticsCleanup] static Transform level;
+        [NoAutoStaticsCleanup] internal static Transform level;
         [NoAutoStaticsCleanup] static Mission1 mission;                       // 미션 1의 진행. 만드는 동안 물건을 하나씩 연결한다
         [NoAutoStaticsCleanup] static readonly List<Component> once = new List<Component>();
         [NoAutoStaticsCleanup] static readonly List<GameObject> unbaked = new List<GameObject>();   // 빛을 구울 때 잠시 끄는 것
@@ -94,7 +94,7 @@ namespace WayHome.EditorTools
             fx.particleMaterial = Sprite("입자");
             fx.softMaterial = SceneArt.Particle("입자 먼지", "Fx_Smoke", 0, 0, .25f);
             fx.flashMaterial = SceneArt.Particle("입자 화염", "Fx_Flash", 14f, .8f, 0);
-            fx.fireMaterial = SceneArt.Particle("입자 폭발", "Fx_Fire", 9f, .6f, .8f);
+            fx.fireMaterial = SceneArt.Particle("입자 폭발", "Fx_Fire", 9f, .6f, .8f); fx.blastMaterial = SceneArt.Particle("입자 불덩이", "Fx_Blast", 7.5f, .12f, .8f);
             fx.shellMaterial = Mat("탄피", new Color(.50f, .36f, .14f), .85f, .45f);
             fx.ammoMaterial = Mat("탄약", new Color(.78f, .6f, .2f), .3f, .4f, new Color(.22f, .15f, .03f));
             systems.AddComponent<SoundBank>();
@@ -468,7 +468,7 @@ namespace WayHome.EditorTools
         }
 
         // ---------------------------------------------------------------- 소품
-        static void Sandbags(Vector3 p, float width, float yaw)
+        internal static void Sandbags(Vector3 p, float width, float yaw)
         {
             var root = new GameObject("모래주머니").transform;
             root.SetParent(level); root.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0));
@@ -478,14 +478,14 @@ namespace WayHome.EditorTools
             root.localScale = new Vector3(width / 3f, 1, 1); hit.size = new Vector3(3, 1.3f, .7f);
         }
 
-        static void CrateBox(Vector3 p, float size)
+        internal static void CrateBox(Vector3 p, float size)
         {
             float yaw = p.x * 13 % 30;
             Solid("나무 상자", p + Vector3.up * size * .5f, Vector3.one * size, yaw);
             SceneArt.Place("Crate", level, p, yaw, size);
         }
 
-        static AmmoCrate Crate(Vector3 p)
+        internal static AmmoCrate Crate(Vector3 p)
         {
             var go = Solid("탄약 상자", p + Vector3.up * .25f, new Vector3(.8f, .5f, .5f));
             SceneArt.Place("AmmoCrate", go.transform, Vector3.down * .25f);
@@ -501,7 +501,7 @@ namespace WayHome.EditorTools
             }
         }
 
-        static void Truck(Vector3 p, float yaw)
+        internal static void Truck(Vector3 p, float yaw)
         {
             var t = new GameObject("군용 트럭").transform;
             t.SetParent(level); t.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0));
@@ -522,7 +522,7 @@ namespace WayHome.EditorTools
             c.transform.SetParent(level); c.transform.position = position; c.radius = radius; c.height = height;
         }
 
-        static void Fire(Vector3 p, Transform parent, float size = 1f)
+        internal static void Fire(Vector3 p, Transform parent, float size = 1f)
         {
             var root = new GameObject("불").transform;
             root.SetParent(parent); root.position = p; root.localScale = Vector3.one * size;
@@ -591,7 +591,7 @@ namespace WayHome.EditorTools
         }
 
         // ---------------------------------------------------------------- 인물
-        static PlayerRig BuildPlayer(GameBalance balance)
+        internal static PlayerRig BuildPlayer(GameBalance balance)
         {
             var go = new GameObject("플레이어") { layer = Layers.Player };
             go.transform.SetPositionAndRotation(Room + new Vector3(2.6f, .05f, -4.2f), Quaternion.Euler(0, 194, 0));     // 내 침대 발치. 문과 세진이 함께 보인다
@@ -642,7 +642,7 @@ namespace WayHome.EditorTools
             muzzle.SetParent(root, false); muzzle.localPosition = new Vector3(0, 0, .55f);
             rig.weapon.muzzle = muzzle;
             var view = root.gameObject.AddComponent<WeaponView>();
-            view.rig = rig; view.weapon = rig.weapon; view.magazine = mag; view.leftArm = Arms(root, "ArmR", "ArmL")[1];
+            view.rig = rig; view.weapon = rig.weapon; view.magazine = mag; var arms = Arms(root, "ArmR", "ArmL"); view.leftArm = arms[1]; view.rightArm = arms[0];
         }
 
         /// 1인칭 팔 모델에서 필요한 팔만 남긴다. 그림자는 만들지 않는다
@@ -700,7 +700,7 @@ namespace WayHome.EditorTools
         }
 
         /// 사람의 몸: 모델, 총, 뼈를 움직이는 코드. 판정과 행동은 부르는 쪽에서 단다.
-        class Body
+        internal class Body
         {
             public Transform figure, gun; public FigureAnimator anim; public Dictionary<string, Transform> bones; public int layer;
             public Transform Bone(string n) => bones.TryGetValue(n, out var t) ? t : throw new System.Exception($"사람 모델에 뼈가 없다: {n}");
@@ -708,7 +708,7 @@ namespace WayHome.EditorTools
             public Transform Node(Transform bone, string n, Vector3 at) { var t = new GameObject(n) { layer = layer }.transform; t.SetParent(bone, false); t.SetPositionAndRotation(figure.TransformPoint(at), figure.rotation); return t; }
         }
 
-        static Body Figure(Transform root, string model, string rifle, int layer)
+        internal static Body Figure(Transform root, string model, string rifle, int layer)
         {
             var body = new Body { figure = SceneArt.Place(model, root, Vector3.zero, 0, 1, false).transform, bones = new Dictionary<string, Transform>(), layer = layer };
             var figure = body.figure; figure.name = "몸";
@@ -788,7 +788,7 @@ namespace WayHome.EditorTools
             return go.transform;
         }
 
-        static Material Mat(string name, Color color, float metallic = 0, float smoothness = .12f, Color emission = default)
+        internal static Material Mat(string name, Color color, float metallic = 0, float smoothness = .12f, Color emission = default)
         {
             if (materials.TryGetValue(name, out var m)) return m;
             m = Asset(name, "Universal Render Pipeline/Lit");
@@ -799,7 +799,7 @@ namespace WayHome.EditorTools
             return materials[name] = m;
         }
 
-        static Material Sprite(string name) => materials.TryGetValue(name, out var m) ? m : materials[name] = Asset(name, "Sprites/Default");
+        internal static Material Sprite(string name) => materials.TryGetValue(name, out var m) ? m : materials[name] = Asset(name, "Sprites/Default");
 
         static Material Asset(string name, string shader)
         {

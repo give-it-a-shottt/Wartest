@@ -11,6 +11,7 @@ namespace WayHome
         public Material softMaterial;       // 움직이는 연기 그림
         public Material flashMaterial;      // 총구 화염 그림 네 장
         public Material fireMaterial;       // 움직이는 불길 그림
+        public Material blastMaterial;      // 부풀었다가 검은 연기로 식는 불덩이. 없으면 불길 그림을 쓴다
         public Material shellMaterial;
         public Material ammoMaterial;
 
@@ -18,7 +19,7 @@ namespace WayHome
         public static Material AmmoMaterial => I != null ? I.ammoMaterial : null;
 
         ParticleSystem dust, chips, sparks, blood, shells, flash, breath;
-        ParticleSystem fireball, column, debris, haze;
+        ParticleSystem fireball, blast, column, debris, haze, smoke;
         Light blastLight;
         float blastGlow;
         LineRenderer[] tracers;
@@ -55,7 +56,9 @@ namespace WayHome
             column = Make("폭발 먼지", new Color(.30f, .25f, .20f, .85f), 7.5f, 9f, 11f, .10f, 3.4f, 1.9f); var wide = column.shape; wide.angle = 34f; wide.radius = .8f;
             debris = Make("폭발 조각", new Color(.17f, .15f, .13f, 1f), 2.4f, .16f, 17f, 1.7f, 1f); debris.GetComponent<ParticleSystemRenderer>().sharedMaterial = particleMaterial; wide = debris.shape; wide.angle = 52f;
             haze = Make("천장 먼지", new Color(.40f, .40f, .39f, .13f), 6f, 2.4f, .5f, .035f, 2.2f, .9f); wide = haze.shape; wide.shapeType = ParticleSystemShapeType.Box; wide.scale = new Vector3(1f, 1f, .1f);
-            foreach (var big in new[] { fireball, column }) big.GetComponent<ParticleSystemRenderer>().maxParticleSize = 5f;
+            smoke = Make("연기", Color.gray, 2f, 1f, 0f, -.01f, 2.4f, .7f); var many = smoke.main; many.maxParticles = 1400;
+            blast = Make("폭발", Color.white, 1.7f, 9.5f, 3.2f, -.03f, 1.35f, 2.2f); blast.GetComponent<ParticleSystemRenderer>().sharedMaterial = blastMaterial != null ? blastMaterial : fireMaterial; var plain = blast.colorOverLifetime; plain.enabled = false;
+            foreach (var big in new[] { fireball, blast, column, smoke }) big.GetComponent<ParticleSystemRenderer>().maxParticleSize = 5f;
             blastLight = new GameObject("폭발 빛").AddComponent<Light>();
             blastLight.transform.SetParent(transform); blastLight.color = new Color(1f, .62f, .34f); blastLight.range = 45f; blastLight.intensity = 0f;
 
@@ -172,11 +175,27 @@ namespace WayHome
             I.flashLight.intensity = 8f;
         }
 
+        /// <summary>연기 한 덩이. 로켓의 꼬리, 부서진 전차, 달리는 전차의 흙먼지에 쓴다.</summary>
+        public static void Smoke(Vector3 position, Vector3 velocity, float size, float life) => Smoke(position, velocity, size, life, new Color(.55f, .53f, .50f, .42f));
+        public static void Smoke(Vector3 position, Vector3 velocity, float size, float life, Color color)
+        {
+            if (I != null) I.smoke.Emit(new ParticleSystem.EmitParams { position = position, velocity = velocity, startSize = size, startLifetime = life, startColor = color, applyShapeToPosition = false }, 1);
+        }
+        /// <summary>작은 불길 하나.</summary>
+        public static void Flame(Vector3 position, float size) { if (I != null) I.fireball.Emit(new ParticleSystem.EmitParams { position = position, velocity = Vector3.up * 1.6f, startSize = size, rotation = 0f, startLifetime = Random.Range(.5f, .9f), applyShapeToPosition = false }, 1); }
+        /// <summary>대포를 쏜 자리: 큰 화염과 앞으로 뿜는 연기.</summary>
+        public static void Cannon(Vector3 muzzle, Vector3 forward)
+        {
+            if (I == null) return; for (int i = 0; i < 3; i++) I.fireball.Emit(new ParticleSystem.EmitParams { position = muzzle + forward * (.4f + i * .9f), velocity = forward * 9f, startSize = 2.6f - i * .5f, startLifetime = .16f + i * .05f, applyShapeToPosition = false }, 1);
+            for (int i = 0; i < 9; i++) Smoke(muzzle + forward * (i * .5f), forward * Random.Range(3f, 13f) + Random.insideUnitSphere * 1.6f, Random.Range(1.6f, 3.2f), Random.Range(1.6f, 3.4f), new Color(.52f, .49f, .45f, .40f));
+            I.blastLight.transform.position = muzzle; I.blastLight.range = 38f; I.blastGlow = Mathf.Max(I.blastGlow, .75f);
+        }
+
         /// <summary>포탄 한 발. 소리는 내지 않는다. amount는 알갱이의 수, scale은 불덩이와 먼지 기둥의 크기.</summary>
         public static void Explosion(Vector3 point, float amount = 1f, float scale = 1f)
         {
             if (I == null) return;
-            Burst(I.fireball, point + Vector3.up * .6f, Mathf.RoundToInt(9 * amount), scale, scale);
+            if (I.blastMaterial != null) Burst(I.blast, point + Vector3.up * (1.6f * scale), Mathf.Max(3, Mathf.RoundToInt(6 * amount)), scale, scale); else Burst(I.fireball, point + Vector3.up * .6f, Mathf.RoundToInt(9 * amount), scale, scale);
             Burst(I.column, point + Vector3.up * .3f, Mathf.RoundToInt(26 * amount), scale, scale);
             Burst(I.debris, point + Vector3.up * .5f, Mathf.RoundToInt(70 * amount), Mathf.Sqrt(scale), Mathf.Sqrt(scale));
             I.blastLight.transform.position = point + Vector3.up * 3f * scale; I.blastLight.range = 45f * scale; I.blastGlow = Mathf.Sqrt(scale);

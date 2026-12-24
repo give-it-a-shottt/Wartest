@@ -30,6 +30,9 @@ struct Varyings
 #if USE_VERTEX_SH_INTERPOLATOR
     half3 vertexSH : VERTEXSH;
 #endif
+#ifdef WAYHOME_EXTRA
+    half4 extra : TEXCOORD8;
+#endif
     float4 positionCS : SV_POSITION;
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO

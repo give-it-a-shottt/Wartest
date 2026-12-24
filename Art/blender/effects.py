@@ -6,6 +6,7 @@ from kit import *
 N = 256
 FY, FX = np.meshgrid(np.fft.fftfreq(N), np.fft.rfftfreq(N), indexing="ij"); K2 = np.maximum(FX ** 2 + FY ** 2, 1e-12)
 YY, XX = np.meshgrid(np.arange(N, dtype=np.float32), np.arange(N, dtype=np.float32), indexing="ij")          # y는 위쪽
+noise_ring = np.clip(noise2(512, 512, 1.7, 74)[:N, :N], -1.6, 1.6)          # 불덩이가 고르게 둥글지 않게
 
 
 def sample(a, y, x):
@@ -59,6 +60,20 @@ def smoke():
     return out
 
 
+def blast():
+    """포탄이 터지는 불덩이: 한순간에 부풀고, 식으면서 검은 연기로 바뀐다"""
+    r = np.sqrt((XX - N / 2) ** 2 + (YY - N / 2) ** 2); n, m = noise2(N, N, 2.8, 70), noise2(N, N, 2.4, 71); D = (smoothstep(26, 12, r + 6 * n) * np.clip(1 + .35 * m, .4, 1.6)).astype(np.float32); T = D * np.clip(1.15 + .35 * n, .5, 1.6); a = noise2(N, N, 3.0, 72); gy, gx = np.gradient(a); k = 1.5 / (np.abs(gy).mean() + 1e-6); u, v = gy * k, -gx * k; out = []
+    for s in range(64 * 3):
+        fx, fy = confine(u, v, .10); u += fx; v += fy + T * .035; u, v = project(u * .985, v * .985); u, v = limit(u, v, 5.); h = 1.36 / 9 * math.exp(-s / 9) + .0009; rough = 1 + .20 * noise_ring; uu, vv = u + (XX - N / 2) * h * rough, v + (YY - N / 2) * h * rough; w = D / max(float(D.sum()), 1e-3); cx, cy = float((XX * w).sum()) - N / 2, float((YY * w).sum()) - N / 2; uu, vv = uu - float((uu * w).sum()) - cx * .08, vv - float((vv * w).sum()) - cy * .08
+        D, T, u, v = advect(D, uu, vv, 1.), advect(T, uu, vv, 1.) * (.984 if s < 20 else .972), advect(u, uu, vv, 1.), advect(v, uu, vv, 1.); D = np.maximum(0, D * (.93 + .07 * smoothstep(N * .5 - 4, N * .5 - 34, r)))
+        if s % 3 == 2:
+            i = s // 3; d = np.maximum(blur(D, 1), 0); t = np.maximum(blur(T, 1), 0); light = np.zeros_like(d); L = (-.45, .89)
+            for j in range(1, 20): light += np.roll(d, (int(round(-L[1] * j * 2.6)), int(round(-L[0] * j * 2.6))), (0, 1)) * math.exp(-j / 12)
+            shade = np.clip(.25 + .75 * np.exp(-light * .16), 0, 1); hot = smoothstep(.10, .95, t); soot = np.stack([.040 * shade, .036 * shade, .032 * shade], -1); glow = np.stack([hot ** .8, .50 * hot ** 1.55, .16 * hot ** 2.6], -1)
+            al = (1 - np.exp(-d * 3.4)) * smoothstep(N * .5 - 2, N * .5 - 26, r) * smoothstep(64, 34, np.float32(i)); out.append(np.concatenate([np.clip(soot + glow, 0, 1), np.clip(al, 0, 1)[..., None]], -1))
+    return out
+
+
 def flash():
     out = []; y, x = np.meshgrid(np.linspace(-1, 1, N), np.linspace(-1, 1, N), indexing="ij"); r = np.sqrt(x * x + y * y) + 1e-5; th = np.arctan2(y, x)
     for i in range(4):
@@ -76,4 +91,4 @@ def sheet(name, frames, cols):
 
 
 if __name__ == "__main__":
-    for k in sys.argv[sys.argv.index("--") + 1:] or ["fire", "smoke", "flash"]: sheet(dict(fire="Fx_Fire", smoke="Fx_Smoke", flash="Fx_Flash")[k], dict(fire=fire, smoke=smoke, flash=flash)[k](), 2 if k == "flash" else 8)
+    for k in sys.argv[sys.argv.index("--") + 1:] or ["fire", "smoke", "flash", "blast"]: sheet(dict(fire="Fx_Fire", smoke="Fx_Smoke", flash="Fx_Flash", blast="Fx_Blast")[k], dict(fire=fire, smoke=smoke, flash=flash, blast=blast)[k](), 2 if k == "flash" else 8)

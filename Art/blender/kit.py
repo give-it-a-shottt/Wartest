@@ -504,6 +504,7 @@ def save_png(path, rgb, alpha=None, srgb=False):
     o = oiio.ImageOutput.create(path)
     spec = oiio.ImageSpec(b.shape[1], b.shape[0], b.shape[2], "uint8")
     spec.attribute("png:compressionLevel", 4)
+    spec.attribute("oiio:UnassociatedAlpha", 1)          # 없으면 투명도로 색을 나눠 저장해 버린다 (마스크의 가림과 높이가 사라진다)
     o.open(path, spec); o.write_image(b); o.close()
 
 

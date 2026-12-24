@@ -8,6 +8,22 @@ namespace WayHome
         public PlayerRig rig;
         public Weapon weapon;
         public Transform magazine, leftArm;
+        [System.Serializable] public class Model { public GameObject root; public Transform magazine, bolt, muzzle; [Tooltip("탄창 대신 앞에서 탄두를 끼운다")] public bool launcher; [Tooltip("반동으로 밀리는 정도")] public float kick = 1f; }
+        /// <summary>무기를 바꿀 수 있는 미션에서 쓰는 총 모양들. 비어 있으면 처음 총 하나만 쓴다.</summary>
+        public Model[] models = new Model[0];
+        public Transform rightArm;
+        int now, next = -1; Vector3 boltHome, rightHome; float cycled = -9f, strength = 1f;
+
+        /// <summary>총을 내렸다가 다른 총을 든다.</summary>
+        public void Use(int k, bool atOnce = false) { if (models.Length == 0) return; next = k; if (atOnce) { Swap(); low = 1f; } }
+        /// <summary>총을 바꾸는 중이라 쏠 수 없다.</summary>
+        public bool Switching => next >= 0;
+        void Swap()
+        {
+            now = next; next = -1; for (int i = 0; i < models.Length; i++) models[i].root.SetActive(i == now); var m = models[now];
+            if (magazine != null && homed) magazine.localPosition = magazineHome; magazine = m.magazine; homed = magazine != null; if (homed) { magazineHome = magazine.localPosition; magazine.gameObject.SetActive(true); } if (m.bolt != null) boltHome = m.bolt.localPosition; weapon.muzzle = m.muzzle; strength = m.kick; cycled = -9f;
+        }
+        bool homed;
 
         // 조준선은 총열 중심에서 66mm 위에 있다. 조준하면 그 선이 화면 가운데에 온다
         static readonly Vector3 Hip = new Vector3(.112f, -.150f, .325f), Aim = new Vector3(0f, -.066f, .315f), Low = new Vector3(.13f, -.33f, .20f);
@@ -27,12 +43,12 @@ namespace WayHome
 
         void Start()
         {
-            magazineHome = magazine.localPosition; armHome = leftArm.localPosition; armTurn = leftArm.localRotation;
+            if (models.Length == 0) { magazineHome = magazine.localPosition; homed = true; } if (rightArm != null) rightHome = rightArm.localPosition; armHome = leftArm.localPosition; armTurn = leftArm.localRotation;
             fingers = leftArm.GetComponent<SkinnedMeshRenderer>();
             for (int i = 0; i < fingers.sharedMesh.blendShapeCount; i++)
                 if (fingers.sharedMesh.GetBlendShapeName(i).EndsWith("Open")) openShape = i; else magazineShape = i;
-            parts = GetComponentsInChildren<Renderer>();
-            weapon.Fired += () => { kickSpeed += new Vector3(Random.Range(-.08f, .08f), .10f, -1.15f); kickAngleSpeed -= 62f; kickRoll = Random.Range(-1.4f, 1.4f); };
+            parts = GetComponentsInChildren<Renderer>(true);
+            weapon.Fired += () => { kickSpeed += new Vector3(Random.Range(-.08f, .08f), .10f, -1.15f) * strength; kickAngleSpeed -= 62f * strength; kickRoll = Random.Range(-1.4f, 1.4f) * strength; cycled = Time.time; };
         }
 
         void LateUpdate()
@@ -42,7 +58,7 @@ namespace WayHome
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
             float aim = Mathf.SmoothStep(0, 1, weapon.Aim01), time = Time.time;
-            low = Mathf.MoveTowards(low, weapon.Lowered ? 1f : 0f, dt / .24f);
+            low = Mathf.MoveTowards(low, next >= 0 ? 1.25f : weapon.Lowered ? 1f : 0f, dt / .24f); if (next >= 0 && low >= 1.2f) Swap();
             float down = Mathf.SmoothStep(0, 1, low);
 
             float speed = rig.controller.PlanarSpeed;
@@ -65,8 +81,14 @@ namespace WayHome
             Vector3 turn = Vector3.Lerp(Vector3.Lerp(HipTurn, Vector3.zero, aim), LowTurn, down);
             Quaternion rot = Quaternion.Euler(turn.x + kickAngle * Mathf.Lerp(1f, .45f, aim) + sway.y, turn.y - sway.x, turn.z - sway.x * .6f + kickRoll * (1f - aim * .7f));
 
-            Vector3 path = Vector3.zero; float hand = 0f, p = weapon.StateProgress;
-            if (weapon.Current == Weapon.State.Reloading)
+            Vector3 path = Vector3.zero; float hand = 0f, p = weapon.StateProgress; bool rocket = models.Length > 0 && models[now].launcher;
+            if (rocket)
+            {
+                // 탄두: 쏘고 나면 비어 있고, 새 탄두를 앞에서 밀어 넣는다
+                bool busy = weapon.Current == Weapon.State.Reloading, there = busy ? p > .34f : weapon.RoundsInMagazine > 0; if (magazine.gameObject.activeSelf != there) magazine.gameObject.SetActive(there);
+                if (busy) { float tilt = Bell(p, .16f, .84f), push = 1f - Mathf.SmoothStep(0, 1, (p - .36f) / .34f); pos += new Vector3(-.06f, -.02f, -.13f) * tilt + Vector3.back * (.02f * Pulse(p, .71f, .04f)); rot *= Quaternion.Euler(-13f * tilt, 16f * tilt, -9f * tilt); path = new Vector3(-.05f, -.10f, .42f) * push; }
+            }
+            else if (weapon.Current == Weapon.State.Reloading)
             {
                 float tilt = Bell(p, .14f, .86f), pull = Bell2(p, .20f, .36f, .50f, .69f), seat = Pulse(p, .70f, .035f);
                 pos += new Vector3(-.045f, .125f, .095f) * tilt + Vector3.up * (.010f * seat);
@@ -80,7 +102,14 @@ namespace WayHome
                 rot *= Quaternion.Euler(-14f * tilt, 16f * tilt, -40f * tilt);
                 hand = Ramp(p, .02f, .23f, .79f, .98f); path = new Vector3(-.01f, -.105f, -.01f) * pull;
             }
-            magazine.localPosition = magazineHome + path; MoveLeftHand(hand, path);
+            if (homed) magazine.localPosition = magazineHome + path; MoveLeftHand(hand, path);
+            if (models.Length > 0 && models[now].bolt != null)
+            {
+                // 노리쇠를 당겼다 민다. 오른손이 함께 움직인다
+                float q = (Time.time - cycled - .22f) / .72f, open = q <= 0f || q >= 1f ? 0f : Bell2(q, .0f, .18f, .78f, 1f), pull = q <= 0f || q >= 1f ? 0f : Bell2(q, .20f, .45f, .52f, .78f); models[now].bolt.localPosition = boltHome + Vector3.back * (.095f * pull); models[now].bolt.localRotation = Quaternion.Euler(0, 0, 42f * open);
+                if (rightArm != null) { rightArm.localPosition = rightHome + new Vector3(.030f, .062f, .035f) * open + Vector3.back * (.095f * pull); } rot *= Quaternion.Euler(0f, 0f, -5f * open);
+            }
+            else if (rightArm != null) rightArm.localPosition = rightHome;
             transform.localPosition = pos + kick * Mathf.Lerp(1f, .55f, aim) + walk + breathe;
             transform.localRotation = rot;
         }

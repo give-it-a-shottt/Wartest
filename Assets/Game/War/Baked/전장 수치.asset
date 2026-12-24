@@ -1,0 +1,81 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ed7a3c9ffea31e64c9553cf397dd9fa6, type: 3}
+  m_Name: "\uC804\uC7A5 \uC218\uCE58"
+  m_EditorClassIdentifier: WayHome::WayHome.GameBalance
+  playerHealth: 100
+  regenCap: 100
+  regenPerSecond: 14
+  regenDelay: 4
+  bandageHeal: 40
+  bandageSeconds: 4
+  startBandages: 2
+  oldRifle:
+    displayName: "\uAD6C\uD615 \uC18C\uCD1D"
+    bodyDamage: 60
+    headMultiplier: 3
+    roundsPerMinute: 600
+    magazineSize: 30
+    reloadSeconds: 2.6
+    checkSeconds: 1.4
+    recoilPitch: 0.95
+    recoilYaw: 0.38
+    hipSpread: 1.5
+    aimSpread: 0.12
+    range: 420
+  maxCarriedRounds: 420
+  minimumRounds: 30
+  roundsPerEnemy: 5
+  enemies:
+  - kind: 0
+    displayName: "\uC18C\uCD1D\uC218"
+    health: 100
+    damage: 12
+    shotsPerSecond: 2
+    accuracy: 0.25
+    burst: 3
+  - kind: 1
+    displayName: "\uB3CC\uACA9\uBCD1"
+    health: 80
+    damage: 9
+    shotsPerSecond: 4
+    accuracy: 0.35
+    burst: 5
+  - kind: 2
+    displayName: "\uC800\uACA9\uC218"
+    health: 80
+    damage: 60
+    shotsPerSecond: 0.2
+    accuracy: 0.6
+    burst: 1
+  - kind: 3
+    displayName: "\uBD84\uB300\uC7A5"
+    health: 120
+    damage: 12
+    shotsPerSecond: 2.5
+    accuracy: 0.3
+    burst: 3
+  reactionSeconds: 0.6
+  maxSimultaneousShooters: 3
+  startBattery: 0.6
+  idleDrainPerMinute: 0.001
+  screenDrainPerMinute: 0.01
+  lightDrainPerMinute: 0.02
+  difficulty: 1
+  damageScale:
+  - 0.7
+  - 1
+  - 1.5
+  ammoScale:
+  - 1.3
+  - 1
+  - 0.85

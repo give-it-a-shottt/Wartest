@@ -57,6 +57,7 @@ namespace WayHome
         float phase, crouchNow, aimNow, walk, turn, flinch, recoil, seed, moveYaw;
         Vector3 lastPosition; float lastYaw;
         [HideInInspector] public float stoop;               // 총알을 피해 몸을 숙이고 달리는 정도
+        [HideInInspector] public float prone, throwing;     // 엎드린 정도, 던지는 동작의 때 (0이면 던지지 않는다)
         Vector2 flinchDirection, eyes; float attention;     // 고개를 돌린 각도(좌우, 위아래)와 눈길을 준 정도
         bool dead;
 
@@ -117,6 +118,7 @@ namespace WayHome
         void Pose(float low, float aim, float run, float cycle)
         {
             var t = transform; Quaternion up = t.rotation; float time = Time.time + seed;
+            if (prone > .5f) { Lie(aim, time); return; }
             float breath = Mathf.Sin(time * 1.7f), step = Mathf.Sin(phase * Mathf.PI * 2f);
             Gait g = Gait.At(run); float bounce = Mathf.Cos((phase - g.at) * Mathf.PI * 4f), reachOut = Mathf.Cos(phase * Mathf.PI * 2f) * walk * Mathf.Max(0f, Mathf.Cos(moveYaw * Mathf.Deg2Rad));     // 오른발이 앞으로 나간 정도
             Step right = Plant(cLegR, phase, g, run, cycle, 1f), left = Plant(cLegL, Mathf.Repeat(phase + .5f, 1f), g, run, cycle, -1f);
@@ -159,11 +161,29 @@ namespace WayHome
             Vector3 gunAt = pocket + rotation * (jGun.restPosition - Shoulder);
             gun.SetPositionAndRotation(t.TransformPoint(gunAt), up * rotation * jGun.rest);
 
+            if (throwing > 0f)
+            {
+                // 왼손은 총을 쥔 채로, 오른손을 뒤로 젖혔다가 앞으로 뿌린다
+                float k = throwing, back01 = Mathf.SmoothStep(0, 1, k / .42f), go = Mathf.SmoothStep(0, 1, (k - .46f) / .16f), home = Mathf.SmoothStep(0, 1, (k - .74f) / .26f); Vector3 shoulder = InFigure(cArmR.a.bone.position);
+                Vector3 hold = gunAt + rotation * jGun.rest * handR, cocked = shoulder + new Vector3(.20f, .22f, -.34f), over = shoulder + new Vector3(.06f, .50f, .08f), away = shoulder + new Vector3(-.10f, -.02f, .52f);
+                Vector3 hand = Vector3.Lerp(hold, cocked, back01); if (go > 0f) hand = go < .5f ? Vector3.Lerp(cocked, over, go * 2f) : Vector3.Lerp(over, away, go * 2f - 1f); hand = Vector3.Lerp(hand, hold, home);
+                Quaternion palm = Quaternion.Slerp(rotation * jGun.rest * gripR, Quaternion.Euler(Mathf.Lerp(-120f, -20f, go), 0f, 0f) * cArmR.c.rest, back01 * (1f - home)); Reach(cArmR, hand, new Vector3(1f, -.2f, -.3f), palm); Reach(cArmL, gunAt + rotation * jGun.rest * handL, chest * ElbowL, rotation * jGun.rest * gripL); Leg(cLegR, phase, low, 1f, right, g, true); Leg(cLegL, Mathf.Repeat(phase + .5f, 1f), low, 1f, left, g, false); return;
+            }
             Reach(cArmR, gunAt + rotation * jGun.rest * handR, chest * Vector3.Lerp(new Vector3(.8f, -1f, -.5f), ElbowR, aim), rotation * jGun.rest * gripR);
             Reach(cArmL, gunAt + rotation * jGun.rest * handL, chest * ElbowL, rotation * jGun.rest * gripL);
 
             // ---- 다리
             Leg(cLegR, phase, low, aim, right, g, true); Leg(cLegL, Mathf.Repeat(phase + .5f, 1f), low, aim, left, g, false);
+        }
+
+        /// 엎드려 쏘기: 배를 땅에 대고 두 팔꿈치로 가슴을 받친다. 다리는 뒤로 벌려 뻗는다
+        void Lie(float aim, float time)
+        {
+            float breath = Mathf.Sin(time * 1.7f), kick = recoil; Quaternion up = transform.rotation; Set(jHips, new Vector3(0f, .150f, -.36f - .012f * kick), Quaternion.Euler(84f, 0, 0)); Quaternion back = Quaternion.Euler(74f + breath * .3f, 0, 0), chest = Quaternion.Euler(58f + breath * .6f, 0, 0); Turn(jSpine, back); Turn(jTorso, chest);
+            Turn(jNeck, Quaternion.Euler(30f, 0, 0)); Turn(jHead, Quaternion.Euler(Mathf.Lerp(14f, 6f, aim), Mathf.Lerp((Mathf.PerlinNoise(time * .23f, seed) - .5f) * 60f * lookAround, 0f, aim), 2f));
+            Quaternion rotation = Quaternion.Euler(-2f - kick * 1.4f + Mathf.Sin(time * 1.1f) * .25f, Mathf.Sin(time * .8f) * .3f, 0f); Vector3 pocket = InFigure(torso.position) + chest * (Shoulder - jTorso.restPosition) + new Vector3(0f, .015f, .02f - .018f * kick), gunAt = pocket + rotation * (jGun.restPosition - Shoulder);
+            gun.SetPositionAndRotation(transform.TransformPoint(gunAt), up * rotation * jGun.rest); Reach(cArmR, gunAt + rotation * jGun.rest * handR, new Vector3(.75f, -1f, .1f), rotation * jGun.rest * gripR); Reach(cArmL, gunAt + rotation * jGun.rest * handL, new Vector3(-.55f, -1f, .15f), rotation * jGun.rest * gripL);
+            foreach (var (leg, side) in new[] { (cLegR, 1f), (cLegL, -1f) }) { Vector3 hip = InFigure(leg.a.bone.position); float length = (leg.lengthA + leg.lengthB) * .985f; Vector3 to = new Vector3(side * .34f, 0f, -1f).normalized * length; Vector3 at = hip + to; at.y = .095f; Reach(leg, at, new Vector3(side * .4f, -1f, 0f), Quaternion.Euler(78f, side * 32f, 0f) * leg.c.rest); }
         }
 
         /// 늘어뜨린 팔. swing은 앞으로 나가는 각도

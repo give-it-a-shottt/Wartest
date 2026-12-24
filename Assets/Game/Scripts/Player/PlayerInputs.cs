@@ -13,11 +13,11 @@ namespace WayHome
 
         [System.NonSerialized] public Vector2 move, look;
         [System.NonSerialized] public bool fire, fireDown, aim, sprint, crouch, reload;
-        [System.NonSerialized] public bool phoneDown, lightDown, interactDown, bandageDown, pauseDown, restartDown, helpDown, hudDown, reloadDown;
+        [System.NonSerialized] public bool crouchDown, proneDown, jumpDown, phoneDown, lightDown, interactDown, bandageDown, pauseDown, restartDown, helpDown, hudDown, reloadDown;
 
         bool swallowFire;
         InputActionMap map;
-        InputAction aMove, aMouse, aStick, aFire, aAim, aSprint, aCrouch, aReload, aPhone, aLight, aInteract, aBandage, aPause, aRestart, aHelp, aHud;
+        InputAction aMove, aMouse, aStick, aFire, aAim, aSprint, aCrouch, aReload, aPhone, aLight, aInteract, aBandage, aPause, aRestart, aHelp, aHud, aLow, aProne, aJump;
 
         void Awake()
         {
@@ -32,6 +32,9 @@ namespace WayHome
             aAim = Button("Aim", "<Mouse>/rightButton", "<Gamepad>/leftTrigger");
             aSprint = Button("Sprint", "<Keyboard>/leftShift", "<Gamepad>/leftStickPress");
             aCrouch = Button("Crouch", "<Keyboard>/leftCtrl", "<Gamepad>/buttonEast");
+            aLow = Button("Low", "<Keyboard>/c", "<Gamepad>/rightStickPress");
+            aProne = Button("Prone", "<Keyboard>/z", "<Gamepad>/dpad/up");
+            aJump = Button("Jump", "<Keyboard>/space", "<Gamepad>/leftShoulder");
             aReload = Button("Reload", "<Keyboard>/r", "<Gamepad>/buttonWest");
             aPhone = Button("Phone", "<Keyboard>/tab", "<Gamepad>/select");
             aLight = Button("Light", "<Keyboard>/f", "<Gamepad>/dpad/up");
@@ -62,6 +65,7 @@ namespace WayHome
             fire = aFire.IsPressed(); fireDown = aFire.WasPressedThisFrame();
             if (swallowFire) { swallowFire = fire; fire = fireDown = false; }
             aim = aAim.IsPressed(); sprint = aSprint.IsPressed(); crouch = aCrouch.IsPressed(); reload = aReload.IsPressed();
+            crouchDown = aLow.WasPressedThisFrame(); proneDown = aProne.WasPressedThisFrame(); jumpDown = aJump.WasPressedThisFrame();
             phoneDown = aPhone.WasPressedThisFrame(); lightDown = aLight.WasPressedThisFrame();
             interactDown = aInteract.WasPressedThisFrame(); bandageDown = aBandage.WasPressedThisFrame();
             pauseDown = aPause.WasPressedThisFrame(); restartDown = aRestart.WasPressedThisFrame(); helpDown = aHelp.WasPressedThisFrame();

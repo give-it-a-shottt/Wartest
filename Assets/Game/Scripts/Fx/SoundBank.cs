@@ -8,7 +8,8 @@ namespace WayHome
     {
         PlayerShot, EnemyShot, DryFire, MagazineOut, MagazineIn, HitBody, HitHead, Impact, Whizz,
         Footstep, Hurt, Bandage, Pickup, PhoneBuzz, PhoneTap, FarBlast,
-        Alert, Hum, PowerDown, Boom, Rattle, RadioStatic, Siren, Whistle, Wind, Ringing
+        Alert, Hum, PowerDown, Boom, Rattle, RadioStatic, Siren, Whistle, Wind, Ringing,
+        SniperShot, HeavyShot, Rocket, Cannon, FarGun, ShellOver, Bolt, Engine, Heart
     }
 
     /// <summary>프로토타입용 임시 소리. 전부 코드로 합성하며, 총성은 나중에 실제 음원으로 바꾼다.</summary>
@@ -30,7 +31,7 @@ namespace WayHome
             rng = new System.Random(7);
             flat = gameObject.AddComponent<AudioSource>();
             flat.spatialBlend = 0f;
-            pool = new AudioSource[20];
+            pool = new AudioSource[28];
             for (int i = 0; i < pool.Length; i++)
             {
                 var source = new GameObject("소리").AddComponent<AudioSource>();
@@ -64,6 +65,16 @@ namespace WayHome
             Add(SoundId.RadioStatic, 3, .9f, t => Noise(t, 0f) * (.35f + .3f * Mathf.Sin(t * 37f) * Mathf.Sin(t * 13f)) * Mathf.Clamp01((.9f - t) * 14f) + (t < .06f ? Square(t, 610f) * .2f : 0f), .5f);
             Add(SoundId.Whistle, 1, 1.9f, t => (Mathf.Sin(2f * Mathf.PI * (1500f * t - 270f * t * t)) * .55f + Noise(t, 0f) * .22f) * Mathf.Pow(t / 1.9f, 1.6f), .75f);
             Add(SoundId.Ringing, 1, 5f, t => (Mathf.Sin(2f * Mathf.PI * 3150f * t) + Mathf.Sin(2f * Mathf.PI * 3158f * t) * .6f) * Mathf.Clamp01(t * 9f) * Mathf.Exp(-.75f * t), 1f);
+            // 다른 무기와 대포
+            Add(SoundId.SniperShot, 3, 1.5f, t => Noise(t, 48f) * 1.2f + Noise(t, 5.5f) * .40f + Thump(t, 105f, 34f, 13f) * 1.3f, .62f);
+            Add(SoundId.HeavyShot, 4, .5f, t => Noise(t, 52f) * 1.1f + Noise(t, 13f) * .40f + Thump(t, 104f, 46f, 22f) * 1.2f, .56f);
+            Add(SoundId.Rocket, 2, 1.7f, t => Noise(t, 30f) * 1.1f + Thump(t, 90f, 32f, 9f) + Noise(t, 2.4f) * .55f * Mathf.Clamp01(t * 30f), .34f);
+            Add(SoundId.Cannon, 3, 2.8f, t => Noise(t, 22f) * 1.2f + Noise(t, 2.6f) * .8f * Mathf.Clamp01(t * 40f) + Thump(t, 92f, 30f, 3.4f) * 1.5f, .13f);
+            Add(SoundId.FarGun, 4, 3.2f, t => Noise(t, 2.1f) * Mathf.Clamp01(t * 16f) * .9f + Thump(t, 60f, 24f, 2.2f) * 1.1f + (t > .16f ? Thump(t - .16f, 48f, 25f, 2.6f) * .5f : 0f), .045f);
+            Add(SoundId.ShellOver, 3, 2.4f, t => Noise(t, 0f) * Mathf.Exp(-Mathf.Pow((t - 1.15f) / .52f, 2f)) * (1f + .25f * Mathf.Sin(t * 31f)), .11f);
+            Add(SoundId.Bolt, 1, .62f, t => Click(t, .0f, 760f) * .7f + Click(t, .17f, 1100f) + Click(t, .43f, 640f) * .9f + Noise(t, 9f) * .05f, .8f);
+            Add(SoundId.Heart, 1, .5f, t => Thump(t, 62f, 38f, 17f) + (t > .19f ? Thump(t - .19f, 54f, 34f, 19f) * .7f : 0f), .25f);
+            AddLoop(SoundId.Engine, 2f, t => { float r = 0f; for (int k = 1; k < 8; k++) r += Mathf.Sin(2f * Mathf.PI * 27f * k * t + k * k) / k * (k % 2 == 0 ? .7f : 1f); return r * (.75f + .25f * Mathf.Sin(2f * Mathf.PI * 13.5f * t)) + (Mathf.Sin(2f * Mathf.PI * 9f * t) > .55f ? .25f : 0f) * Mathf.Sin(2f * Mathf.PI * 410f * t); }, .5f, .10f);
             // 이어서 도는 소리: 끝과 시작이 맞물리게 주기를 정수로 둔다
             AddLoop(SoundId.Hum, 2f, t => Mathf.Sin(2f * Mathf.PI * 120f * t) * .6f + Mathf.Sin(2f * Mathf.PI * 240f * t) * .3f + Mathf.Sin(2f * Mathf.PI * 360f * t) * .16f, .012f, .5f);
             AddLoop(SoundId.Siren, 8f, t => { float w = .5f - .5f * Mathf.Cos(2f * Mathf.PI * t / 8f); return Mathf.Sin(SirenPhase(t)) * .6f + Mathf.Sin(2f * SirenPhase(t)) * .22f * w; }, .02f, .16f);
@@ -117,6 +128,12 @@ namespace WayHome
             clips[id] = list;
         }
 
+        /// <summary>멀리까지 들리는 큰 소리. 거리에 따라 소리가 늦게 닿는 것은 부르는 쪽이 정한다.</summary>
+        public static void PlayFar(SoundId id, Vector3 position, float volume, float pitch, float near)
+        {
+            if (I == null) return; PlayAt(id, position, volume, pitch); var s = I.pool[(I.next + I.pool.Length - 1) % I.pool.Length]; s.minDistance = near; s.maxDistance = 900f;
+        }
+
         AudioClip Pick(SoundId id) { var list = clips[id]; return list[Random.Range(0, list.Length)]; }
 
         public static void Play2D(SoundId id, float volume)
@@ -143,7 +160,7 @@ namespace WayHome
             if (I == null) return;
             var source = I.pool[I.next];
             I.next = (I.next + 1) % I.pool.Length;
-            source.transform.position = position;
+            source.transform.position = position; source.minDistance = 4f; source.maxDistance = 140f;
             source.pitch = pitch;
             source.clip = I.Pick(id);
             source.volume = volume;
