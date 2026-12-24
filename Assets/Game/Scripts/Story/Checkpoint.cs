@@ -49,7 +49,7 @@ namespace WayHome
             foreach (int i in spent) if (once[i] != null) Spend(once[i]);
         }
 
-        static bool IsSpent(Component c) => c == null || c is ChargePoint p && p.Used || c is EnemyAI e && e.State == EnemyState.Dead;
+        static bool IsSpent(Component c) => c == null || c is ChargePoint p && p.Used || c is EnemyAI e && e.State == EnemyState.Dead || c is Health { IsDead: true };
 
         static void Spend(Component c)
         {

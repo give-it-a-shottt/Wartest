@@ -35,7 +35,18 @@ namespace WayHome.War.EditorTools
         }
         /// 두 점을 잇는 막대 (네모기둥 또는 여러 모)
         public void Beam(string m, Vector3 a, Vector3 b, float w, float h, Color color) { Vector3 d = b - a; Box(m, (a + b) / 2, new Vector3(w, h, d.magnitude), color, Quaternion.LookRotation(d, Mathf.Abs(d.normalized.y) > .98f ? Vector3.forward : Vector3.up)); }
-        public void Tube(string m, Vector3 a, Vector3 b, float r0, float r1, Color color, int sides = 10, bool cap = false) { Vector3 d = (b - a).normalized; var q = Quaternion.LookRotation(d, Mathf.Abs(d.y) > .98f ? Vector3.forward : Vector3.up); Vector3 At(Vector3 o, float r, int k) => o + q * new Vector3(Mathf.Cos(k * 2 * Mathf.PI / sides), Mathf.Sin(k * 2 * Mathf.PI / sides)) * r; for (int k = 0; k < sides; k++) { Vector3 p = At(a, r0, k), s = At(a, r0, k + 1), e = At(b, r1, k + 1), f = At(b, r1, k); Toward(m, p, s, e, f, (p + s) / 2 - a, color); if (cap) Toward(m, b, f, e, b, d, color); } }
+        public void Tube(string m, Vector3 a, Vector3 b, float r0, float r1, Color color, int sides = 10, bool cap = false) { Vector3 d = (b - a).normalized; var q = Quaternion.LookRotation(d, Mathf.Abs(d.y) > .98f ? Vector3.forward : Vector3.up); Vector3 At(Vector3 o, float r, int k) => o + q * new Vector3(Mathf.Cos(k * 2 * Mathf.PI / sides), Mathf.Sin(k * 2 * Mathf.PI / sides)) * r; for (int k = 0; k < sides; k++) { Vector3 p = At(a, r0, k), s = At(a, r0, k + 1), e = At(b, r1, k + 1), f = At(b, r1, k); Toward(m, p, s, e, f, (p + s) / 2 - a, color); if (cap) { if (Vector3.Dot(Vector3.Cross(e - b, f - b), d) > 0f) Quad(m, b, f, e, b, color); else Quad(m, b, e, f, b, color); } } }
+
+        /// 빛을 구울 UV까지 넣는다. 모든 면이 네 점짜리 하나라서 면마다 제 자리를 준다
+        public Mesh BakeLit(string name, float perMetre = 8f)
+        {
+            var m = Bake(name); var all = parts.Values.ToArray(); var quads = new List<(int first, Vector2 size, Part p, int k)>(); int at = 0; foreach (var p in all) { for (int k = 0; k + 3 < p.v.Count; k += 4) quads.Add((at + k, new Vector2(Mathf.Max((p.v[k + 1] - p.v[k]).magnitude, (p.v[k + 2] - p.v[k + 3]).magnitude), Mathf.Max((p.v[k + 3] - p.v[k]).magnitude, (p.v[k + 2] - p.v[k + 1]).magnitude)) * perMetre, p, k)); at += p.v.Count; }
+            const float Pad = 3f; double area = 0; float widest = 0; foreach (var q in quads) { area += (q.size.x + Pad) * (q.size.y + Pad); widest = Mathf.Max(widest, q.size.x + Pad); } float wide = Mathf.Max(widest, Mathf.Sqrt((float)area) * 1.06f), x = 0, y = 0, row = 0; var uv = new Vector2[at]; foreach (var q in quads.OrderByDescending(q => q.size.y))
+            {
+                if (x + q.size.x + Pad > wide) { x = 0; y += row; row = 0; } row = Mathf.Max(row, q.size.y + Pad); Vector2 o = new(x + Pad / 2, y + Pad / 2); uv[q.first] = o; uv[q.first + 1] = o + new Vector2(q.size.x, 0); uv[q.first + 2] = o + q.size; uv[q.first + 3] = o + new Vector2(0, q.size.y); x += q.size.x + Pad;
+            }
+            float side = Mathf.Max(wide, y + row); for (int i = 0; i < uv.Length; i++) uv[i] /= side; m.SetUVs(1, uv); return m;
+        }
 
         public Mesh Bake(string name)
         {
@@ -60,7 +71,7 @@ namespace WayHome.War.EditorTools
     }
 
     /// <summary>시가지의 건물과 거리 시설. 모두 원점이 땅에 닿은 가운데이고 앞은 -z이다.</summary>
-    static class CityKit
+    static partial class CityKit
     {
         static Color C(float r, float g, float b, float a = 1f) => new(r, g, b, a); static readonly Color White = C(1, 1, 1), Frame = C(.80f, .80f, .78f), Dark = C(.10f, .10f, .105f), Raw = C(.80f, .79f, .76f), Black = C(.05f, .05f, .05f);
         static float F(Random q, float a, float b) => a + (b - a) * (float)q.NextDouble();
@@ -79,13 +90,14 @@ namespace WayHome.War.EditorTools
 
         // ---------------------------------------------------------------- 창
         enum Win { Living, Bed, Small, Office, Stair }
+        static string Skin = "CityWall";      // 창 둘레 벽의 재질
         /// 벽 한 칸에 창 하나를 낸다. 가까이서는 벽 두께와 창틀이 있고, 멀리서는 벽 위에 얹은 판이다
         static void Window(Kit k, bool far, Face f, float x0, float y0, float x1, float y1, float a0, float b0, float a1, float b1, Win kind, int room, Color wall, float dirt, Random q)
         {
             float slide = F(q, 0, 1); var frame = kind == Win.Office ? C(.22f, .22f, .23f) : Frame; var view = Room(room, a1 - a0, b1 - b0, slide); if (dirt > .35f) frame = Kit.Shade(frame, .35f);
             if (far) { f.Rect(k, "CityMetal", a0, b0, a1, b1, .02f, frame); float m_ = (a0 + a1) / 2; f.Rect(k, "Rooms", a0 + .07f, b0 + .07f, m_ - .03f, b1 - .07f, .05f, White, new Rect(view.x, view.y, view.width / 2, view.height)); f.Rect(k, "Rooms", m_ + .03f, b0 + .07f, a1 - .07f, b1 - .07f, .05f, White, new Rect(view.x + view.width / 2, view.y, view.width / 2, view.height)); if (kind == Win.Living) f.Rect(k, "CityMetal", a0, b0 + .92f, a1, b0 + 1.0f, .08f, frame); return; }
-            var low = Kit.Soot(wall, dirt); var up = Mathf.Min(.9f, dirt + (room >= 18 && room < 20 ? .55f : 0f)); f.Rect(k, "CityWall", x0, y0, x1, b0, 0, low); f.Rect(k, "CityWall", x0, b0, a0, b1, 0, low); f.Rect(k, "CityWall", a1, b0, x1, b1, 0, low); f.Rect(k, "CityWall", x0, b1, x1, y1, 0, Kit.Soot(wall, up));
-            const float e = -.15f; var side = Kit.Shade(low, .86f); k.Toward("CityWall", f.P(a0, b0, 0), f.P(a0, b0, e), f.P(a0, b1, e), f.P(a0, b1, 0), f.r, side); k.Toward("CityWall", f.P(a1, b0, 0), f.P(a1, b0, e), f.P(a1, b1, e), f.P(a1, b1, 0), -f.r, side); k.Toward("CityWall", f.P(a0, b1, 0), f.P(a1, b1, 0), f.P(a1, b1, e), f.P(a0, b1, e), Vector3.down, side);
+            var low = Kit.Soot(wall, dirt); var up = Mathf.Min(.9f, dirt + (room >= 18 && room < 20 ? .55f : 0f)); f.Rect(k, Skin, x0, y0, x1, b0, 0, low); f.Rect(k, Skin, x0, b0, a0, b1, 0, low); f.Rect(k, Skin, a1, b0, x1, b1, 0, low); f.Rect(k, Skin, x0, b1, x1, y1, 0, Kit.Soot(wall, up));
+            const float e = -.15f; var side = Kit.Shade(low, .86f); k.Toward(Skin, f.P(a0, b0, 0), f.P(a0, b0, e), f.P(a0, b1, e), f.P(a0, b1, 0), f.r, side); k.Toward(Skin, f.P(a1, b0, 0), f.P(a1, b0, e), f.P(a1, b1, e), f.P(a1, b1, 0), -f.r, side); k.Toward(Skin, f.P(a0, b1, 0), f.P(a1, b1, 0), f.P(a1, b1, e), f.P(a0, b1, e), Vector3.down, side);
             f.Slab(k, "CityConcrete", a0 - .04f, b0 - .07f, a1 + .04f, b0 + .005f, e, .05f, Kit.Soot(C(.86f, .85f, .82f), dirt));
             // 창틀: 테두리, 가운데, 두 짝의 살
             void Bar(float p0, float s0, float p1, float s1, float d) { f.Rect(k, "CityMetal", p0, s0, p1, s1, d, frame); if (p1 - p0 < s1 - s0) { k.Toward("CityMetal", f.P(p0, s0, d), f.P(p0, s0, e), f.P(p0, s1, e), f.P(p0, s1, d), -f.r, frame); k.Toward("CityMetal", f.P(p1, s0, d), f.P(p1, s0, e), f.P(p1, s1, e), f.P(p1, s1, d), f.r, frame); } else { k.Toward("CityMetal", f.P(p0, s1, d), f.P(p1, s1, d), f.P(p1, s1, e), f.P(p0, s1, e), Vector3.up, frame); k.Toward("CityMetal", f.P(p0, s0, d), f.P(p1, s0, d), f.P(p1, s0, e), f.P(p0, s0, e), Vector3.down, frame); } }

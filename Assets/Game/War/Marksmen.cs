@@ -24,6 +24,8 @@ namespace WayHome.War
             b = battle; rig = player; perches = spots; for (int k = 0; k < Count; k++) { all[k] = new One { man = first + k, next = Time.time + 5f + k * 2.5f }; if (b.Men[all[k].man].alive == 1) Settle(k); } player.weapon.Fired += Heard;
             glint = Flare.Make(b.transform, "조준경의 빛", Star(Object.FindAnyObjectByType<Fx>().particleMaterial), Color.white, .05f, false);
         }
+        /// 조준경의 빛 한 점을 뿜는 것
+        internal static ParticleSystem Glint(Transform parent) => Flare.Make(parent, "조준경의 빛", Star(Object.FindAnyObjectByType<Fx>().particleMaterial), Color.white, .05f, false);
         static Material star; static Material Star(Material like)
         {
             if (star != null) return star; const int N = 128; var tex = new Texture2D(N, N, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp }; for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { float u = (x + .5f) / N * 2 - 1, v = (y + .5f) / N * 2 - 1, r = Mathf.Sqrt(u * u + v * v), e = Mathf.Clamp01(1f - r), a = Mathf.Pow(e, 5f) + .8f * e * Mathf.Exp(-Mathf.Abs(v) * 42f) + .45f * e * Mathf.Exp(-Mathf.Abs(u) * 42f); tex.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(a))); } tex.Apply(); star = new Material(like) { name = "조준경의 빛" }; star.SetTexture("_BaseMap", tex); star.mainTexture = tex; return star;

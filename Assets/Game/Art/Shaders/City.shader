@@ -109,5 +109,32 @@ Shader "WayHome/City"
             #include "CityInput.hlsl"
             ENDHLSL
         }
+        Pass
+        {
+            Name "Meta"
+            Tags { "LightMode" = "Meta" }
+            Cull Off
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex VertMeta
+            #pragma fragment FragMeta
+            #include "CityInput.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/MetaInput.hlsl"
+            struct MetaV { float4 p : POSITION; float3 n : NORMAL; float2 uv : TEXCOORD0; float2 uv1 : TEXCOORD1; float2 uv2 : TEXCOORD2; float4 c : COLOR; };
+            Varyings VertMeta(MetaV v)
+            {
+                Varyings o = (Varyings)0;
+                o.positionCS = UnityMetaVertexPosition(v.p.xyz, v.uv1, v.uv2);
+                o.uv = v.uv; o.positionWS = TransformObjectToWorld(v.p.xyz); o.normalWS = TransformObjectToWorldNormal(v.n); o.tangentWS = float4(1, 0, 0, 1); o.extra = v.c;
+                return o;
+            }
+            half4 FragMeta(Varyings i) : SV_Target
+            {
+                Skin s; Surface(i, true, s);
+                UnityMetaInput m = (UnityMetaInput)0; m.Albedo = s.albedo; m.Emission = s.emission;
+                return UnityMetaFragment(m);
+            }
+            ENDHLSL
+        }
     }
 }

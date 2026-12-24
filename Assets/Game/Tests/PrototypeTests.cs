@@ -64,7 +64,8 @@ namespace WayHome.Tests
         {
             FreezeEnemies();
             var e = Object.FindObjectsByType<EnemyAI>(FindObjectsInactive.Exclude).First();
-            e.transform.position = enemy;
+            var walk = e.GetComponent<UnityEngine.AI.NavMeshAgent>(); walk.enabled = false;      // 순찰하던 길이 남아 있으면 겨누는 사이에 걸어가 버린다
+            e.transform.position = enemy; walk.enabled = true;
             rig.controller.Teleport(player);
             return e;
         }

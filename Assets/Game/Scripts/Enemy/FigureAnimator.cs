@@ -64,7 +64,7 @@ namespace WayHome
         /// <summary>앉은 정도, 엉덩이가 닿는 높이(m), 뒤로 기댄 각도, 한쪽 다리를 뻗은 정도, 고개를 숙인 각도.</summary>
         [HideInInspector] public float seat, seatHeight = .42f, recline, stretch, bow;
         /// <summary>손을 둘 자리(몸 기준, m), 팔꿈치가 향할 쪽, 손목을 돌린 각도, 정도(0~1).</summary>
-        public struct Hand { public Vector3 at, elbow; public float roll, weight; }
+        public struct Hand { public Vector3 at, elbow; public float roll, weight; /* 손바닥이 볼 쪽. 정하면 손목을 곧게 펴서 손가락이 팔뚝을 따라 뻗는다 */ public Vector3 palm; }
         [System.NonSerialized] public Hand right, left; float seatNow, bowNow, rightNow, leftNow;
         /// <summary>자리를 옮긴 뒤 지금 자세를 바로 잡는다.</summary>
         public void Settle() { lastPosition = transform.position; lastYaw = transform.eulerAngles.y; crouchNow = crouch; aimNow = aiming ? 1f : 0f; seatNow = seat; bowNow = bow; walk = Mathf.Clamp01(speed / .8f); attention = gaze != null ? 1f : 0f; rightNow = right.weight; leftNow = left.weight; turn = 0f; }
@@ -197,11 +197,11 @@ namespace WayHome
         }
 
         /// 이야기 장면에서 정한 자리로 손을 옮긴다
-        void Hands() { if (rightNow > 0f) Place(cArmR, right.at, right.elbow == default ? new Vector3(.8f, -1f, -.4f) : right.elbow, right.roll, Mathf.SmoothStep(0, 1, rightNow)); if (leftNow > 0f) Place(cArmL, left.at, left.elbow == default ? new Vector3(-.8f, -1f, -.4f) : left.elbow, left.roll, Mathf.SmoothStep(0, 1, leftNow)); }
-        void Place(Chain arm, Vector3 to, Vector3 elbow, float roll, float weight)
+        void Hands() { if (rightNow > 0f) Place(cArmR, right.at, right.elbow == default ? new Vector3(.8f, -1f, -.4f) : right.elbow, right.roll, Mathf.SmoothStep(0, 1, rightNow), right.palm, new Vector3(-.30f, -.12f, .94f), new Vector3(-.97f, .14f, -.22f)); if (leftNow > 0f) Place(cArmL, left.at, left.elbow == default ? new Vector3(-.8f, -1f, -.4f) : left.elbow, left.roll, Mathf.SmoothStep(0, 1, leftNow), left.palm, new Vector3(.78f, .42f, .44f), new Vector3(-.24f, .79f, -.56f)); }
+        void Place(Chain arm, Vector3 to, Vector3 elbow, float roll, float weight, Vector3 palm = default, Vector3 fingers = default, Vector3 inside = default)
         {
             Quaternion before = Quaternion.Inverse(transform.rotation) * arm.c.bone.rotation; Vector3 now = InFigure(arm.c.bone.position), was = Vector3.ProjectOnPlane(InFigure(arm.b.bone.position) - InFigure(arm.a.bone.position), now - InFigure(arm.a.bone.position)).normalized;
-            Reach(arm, Vector3.Lerp(now, to, weight), Vector3.Slerp(was, elbow.normalized, weight), arm.c.rest); Vector3 lower = Quaternion.Inverse(transform.rotation) * (arm.c.bone.position - arm.b.bone.position); Quaternion natural = Quaternion.AngleAxis(roll, lower) * Quaternion.FromToRotation(arm.restLower, lower) * arm.c.rest; arm.c.bone.rotation = transform.rotation * Quaternion.Slerp(before, natural, weight);
+            Reach(arm, Vector3.Lerp(now, to, weight), Vector3.Slerp(was, elbow.normalized, weight), arm.c.rest); Vector3 lower = Quaternion.Inverse(transform.rotation) * (arm.c.bone.position - arm.b.bone.position); Quaternion natural = Quaternion.AngleAxis(roll, lower) * Quaternion.FromToRotation(arm.restLower, lower) * arm.c.rest; if (palm != default) natural = Quaternion.LookRotation(lower, palm) * Quaternion.Inverse(Quaternion.LookRotation(fingers, inside)) * arm.c.rest; arm.c.bone.rotation = transform.rotation * Quaternion.Slerp(before, natural, weight);
         }
 
         /// 엎드려 쏘기: 배를 땅에 대고 두 팔꿈치로 가슴을 받친다. 다리는 뒤로 벌려 뻗는다

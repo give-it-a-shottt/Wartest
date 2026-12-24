@@ -27,6 +27,7 @@ namespace WayHome.War
         IEnumerator Start()
         {
             QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; Screen.SetResolution(1920, 1080, FullScreenMode.Windowed); yield return null; rig = PlayerRig.Instance; rig.inputs.simulated = true; yield return null; GameSession.Instance.SetPaused(false);
+            if (Mission6.I != null) { yield return Town(); yield break; }
             rig.health.Damaged += _ => hits++; var alive = StartCoroutine(Alive()); yield return new WaitForSecondsRealtime(4f); sb.AppendLine($"{SystemInfo.graphicsDeviceName} {SystemInfo.graphicsDeviceType} {Screen.width}x{Screen.height}, forest {Battle.I.meadow.Trees}");
             void Line() => sb.AppendLine($"   t {Time.timeSinceLevelLoad:0} alive {Battle.I.Alive(0)}/{Battle.I.Alive(1)} lost {Battle.I.Lost(0)}/{Battle.I.Lost(1)} front {Battle.I.Front:0} hits on me {hits}");
             if (Field.I.Town)
@@ -36,6 +37,17 @@ namespace WayHome.War
             yield return Spot("ridge", -8, -146, 0, 60, 0, 6f); Line(); yield return Spot("line", -40, -52, -30, 40, 0, 6f); yield return Spot("line east", 40, -46, 80, 10, 0, 6f); yield return Spot("behind enemy", 0, 80, -10, -30, 0, 6f); Line(); yield return Spot("high", 0, -60, 0, 40, 45, 5f);
             Roles.I.Pick(1); yield return null; rig.inputs.aim = true; yield return Spot("scope", -8, -146, 10, 60, 0, 5f); rig.inputs.aim = false; yield return new WaitForSecondsRealtime(.4f); Roles.I.Pick(2); yield return null; rig.inputs.fire = true; yield return Spot("machine gun", -40, -58, -30, 40, 0, 6f); rig.inputs.fire = false; Line();
             StopCoroutine(alive); File.WriteAllText(Out("perf.txt"), sb.ToString()); Application.Quit();
+        }
+        /// <summary>미션 6은 큰 전투가 없는 장면이라 따로 잰다</summary>
+        IEnumerator Town()
+        {
+            Cinema.Mute = true; StartCoroutine(Alive()); yield return new WaitForSecondsRealtime(3f); Mission6.I.Halt(); Mission6.I.enemies.SetActive(true); sb.AppendLine($"{SystemInfo.graphicsDeviceName} {Screen.width}x{Screen.height}");
+            foreach (var (n, at, look) in new[] { ("park", Hometown.On(0, 24), Hometown.On(0, 80, 1.6f)), ("street", Hometown.On(0, 90), Hometown.On(0, 160, 1.6f)), ("market", Hometown.On(0, 175), Hometown.On(0, 240, 1.6f)), ("alley", Hometown.On(-14.2f, 247), Hometown.On(-14.2f, 275, 1.6f)), ("home front", Hometown.On(-32f, 284), Hometown.On(-38f, 306, 4f)), ("room", Hometown.Inside, Hometown.Room + new Vector3(1f, 1f, .5f)) })
+            {
+                var c = rig.controller; c.Teleport(at + Vector3.up * .05f, 0f); c.LookAt(look); yield return new WaitForSecondsRealtime(.8f); float s = Time.realtimeSinceStartup; double gpu = 0, cpu = 0; int k = 0; var all = new System.Collections.Generic.List<float>(); while (Time.realtimeSinceStartup - s < 4f) { all.Add(Time.unscaledDeltaTime); FrameTimingManager.CaptureFrameTimings(); if (FrameTimingManager.GetLatestTimings(1, t) > 0) { gpu += t[0].gpuFrameTime; cpu += t[0].cpuMainThreadFrameTime; k++; } yield return null; } all.Sort(); k = Mathf.Max(1, k);
+                sb.AppendLine($"{n,-12} {all.Count / all.Sum(),6:0.0} fps  low1% {1 / all[(int)(all.Count * .99f)],5:0}  gpu {gpu / k,5:0.0}  cpu {cpu / k,5:0.0}"); ScreenCapture.CaptureScreenshot(Out("perf_home_" + n.Replace(' ', '_') + ".png")); yield return null; yield return null;
+            }
+            File.WriteAllText(Out("perf.txt"), sb.ToString()); Application.Quit();
         }
         IEnumerator Alive() { while (true) { rig.health.Heal(1000); yield return null; } }
     }

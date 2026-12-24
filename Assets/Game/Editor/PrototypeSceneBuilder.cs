@@ -780,13 +780,15 @@ namespace WayHome.EditorTools
             mission.sejin = actor;
         }
 
-        static void Enemy(Transform parent, GameBalance balance, EnemyKind kind, Vector3 position, float yaw, params Vector3[] patrol)
+        static void Enemy(Transform parent, GameBalance balance, EnemyKind kind, Vector3 position, float yaw, params Vector3[] patrol) => Foe(parent, balance, kind, "Soldier", "EnemyRifle", position, yaw, patrol);
+        /// 판정이 달린 적 한 사람. patrol이 없으면 생각하는 코드는 부르는 쪽에서 단다
+        internal static (Body body, Transform eyes, Transform muzzle) Foe(Transform parent, GameBalance balance, EnemyKind kind, string model, string rifle, Vector3 position, float yaw, Vector3[] patrol)
         {
             var root = new GameObject(balance.Get(kind).displayName) { layer = Layers.Enemy }.transform;
             root.SetParent(parent); root.SetPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
             var health = root.gameObject.AddComponent<Health>();
 
-            var body = Figure(root, "Soldier", "EnemyRifle", Layers.Enemy);
+            var body = Figure(root, model, rifle, Layers.Enemy);
             Transform figure = body.figure, gun = body.gun; var anim = body.anim;
             Transform Bone(string n) => body.Bone(n);
             Transform Node(Transform bone, string n, Vector3 at) => body.Node(bone, n, at);
@@ -807,8 +809,8 @@ namespace WayHome.EditorTools
                     hit.gameObject.AddComponent<HitZone>().owner = health;
                 }
 
-            var ai = root.gameObject.AddComponent<EnemyAI>();
-            ai.balance = balance; ai.kind = kind; ai.figure = anim; ai.eyes = eyes; ai.muzzle = muzzle; ai.patrolPoints = patrol;
+            if (patrol == null) return (body, eyes, muzzle); var ai = root.gameObject.AddComponent<EnemyAI>();
+            ai.balance = balance; ai.kind = kind; ai.figure = anim; ai.eyes = eyes; ai.muzzle = muzzle; ai.patrolPoints = patrol; return (body, eyes, muzzle);
         }
 
         // ---------------------------------------------------------------- 도구

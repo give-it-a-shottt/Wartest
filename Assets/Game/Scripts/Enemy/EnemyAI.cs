@@ -18,7 +18,7 @@ namespace WayHome
         public FigureAnimator figure;
         public Transform eyes, muzzle;
         public Vector3[] patrolPoints;
-        public float viewDistance = 38f, viewAngle = 110f;
+        public float viewDistance = 38f, viewAngle = 110f, dull = 1f;      // dull: 알아채는 데 걸리는 시간의 배수
 
         public EnemyState State { get; private set; }
         public Health Health { get; private set; }
@@ -99,7 +99,7 @@ namespace WayHome
                 lastSeen = Time.time;
                 lastKnown = Player.transform.position;
                 if (State == EnemyState.Combat) return;
-                float seconds = Mathf.Lerp(.25f, 1.7f, distance / viewDistance);
+                float seconds = Mathf.Lerp(.25f, 1.7f, distance / viewDistance) * dull;
                 if (Player.controller.IsCrouching) seconds *= 1.6f;
                 if (Player.phone.LightOn) seconds *= .5f;
                 if (State != EnemyState.Patrol) seconds *= .6f;

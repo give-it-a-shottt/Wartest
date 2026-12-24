@@ -97,6 +97,24 @@ namespace WayHome.EditorTools
                 case "CityConcrete": m = City(slot, "Concrete", 3f, C(1f, 1f, 1f), tintAll: 1, streak: .5f); break;
                 case "CityMetal": m = City(slot, "Metal", 2f, C(1.1f, 1.1f, 1.1f), tintAll: 1, streak: .25f, metal: .35f, variation: .2f); break;
                 case "CityPaver": m = City(slot, "Paver", 1.6f, C(1f, 1f, 1f), tintAll: 1, streak: 0, dust: .12f, variation: .45f); break;
+                case "CityBrick": m = City(slot, "Brick", 1.2f, C(1f, 1f, 1f), tintAll: 1, streak: .45f, dust: .15f, variation: .28f, splash: .5f); break;
+                case "HomeRoad": m = City(slot, "Asphalt", 4f, C(1f, 1f, 1f), tintAll: 1, streak: 0, dust: .10f, variation: .45f, splash: 0); break;
+                case "HomeLane": m = City(slot, "Concrete", 3f, C(.92f, .90f, .86f), tintAll: 1, streak: 0, dust: .25f, variation: .55f, splash: 0); break;
+                case "HomeGrass": m = City(slot, "Grass", 3f, C(1f, 1f, 1f), tintAll: 1, streak: 0, dust: 0, variation: .55f, splash: 0); break;
+                case "HomeWood": m = City(slot, "Wood", 1.2f, C(1f, 1f, 1f), tintAll: 1, streak: 0, dust: .06f, variation: .25f, splash: 0); break;
+                case "HomeFloor": m = City(slot, "Wood", 1.5f, C(1.5f, 1.25f, .82f), tintAll: 1, streak: 0, dust: 0, variation: .12f, smooth: 2.4f, splash: 0, normal: .25f); break;
+                case "HomePaper": m = City(slot, "Paper", 1.1f, C(1f, 1f, 1f), tintAll: 1, streak: 0, dust: 0, variation: .05f, splash: 0, normal: .5f); break;
+                case "HomeSoft": m = City(slot, "Plain", .5f, C(1f, 1f, 1f), tintAll: 1, streak: 0, dust: 0, variation: .10f, smooth: .5f, splash: 0, normal: 1f); m.SetFloat("_Cull", 0); break;
+                case "HomePaint": m = City(slot, "Plain", 1f, C(1f, 1f, 1f), tintAll: 1, streak: 0, dust: .03f, variation: .08f, smooth: 2.2f, splash: 0, normal: .5f); break;
+                case "HomeCloth": m = City(slot, "Canvas", .8f, C(1f, 1f, 1f), tintAll: 1, streak: 0, dust: 0, variation: .2f, splash: 0, normal: .6f); m.SetFloat("_Cull", 0); break;
+                case "HomeSigns": m = Flat(slot, Color.white, 0, .22f); m.SetTexture("_BaseMap", Tex("HomeSigns_Color")); break;
+                case "Nothing": m = New(slot, "Universal Render Pipeline/Unlit"); m.SetFloat("_AlphaClip", 1); m.SetFloat("_Cutoff", .5f); m.EnableKeyword("_ALPHATEST_ON"); m.SetColor("_BaseColor", Color.clear); m.renderQueue = 2450; break;      // 그리지 않는 재질: 벗어 둔 장구
+                case "HomePhoto": m = Flat(slot, Color.white, 0, .55f); m.SetTexture("_BaseMap", Tex("FamilyPhoto_Color")); break;
+                case "ArcadeRoof": m = Flat(slot, C(.46f, .50f, .48f), 0, .5f, C(.30f, .33f, .31f)); m.SetFloat("_Cull", 0); break;
+                case "WindowDay": m = Flat(slot, C(.1f, .1f, .1f), 0, .9f, C(5.2f, 5.0f, 4.6f)); break;
+                case "River": m = Flat(slot, C(.035f, .050f, .055f), 0, .93f); break;
+                case "Hair": m = Flat(slot, Color.white, 0, .30f); m.SetTexture("_BaseMap", Tex("Hair_Color")); m.SetTexture("_BumpMap", Tex("Hair_Normal")); m.EnableKeyword("_NORMALMAP"); m.SetTextureScale("_BaseMap", Vector2.one / .16f); break;
+                case "Apron": m = Flat(slot, C(.42f, .40f, .33f), 0, .12f); m.SetTexture("_BumpMap", Tex("Canvas_Normal")); m.EnableKeyword("_NORMALMAP"); m.SetTextureScale("_BaseMap", Vector2.one / .5f); break;
                 case "Marks": m = City(slot, "Marks", 1f, C(1f, 1f, 1f), tintAll: 1, streak: 0, dust: .1f, variation: .25f, smooth: .3f, metal: 0); m.SetTexture("_NormalMap", null); m.SetTexture("_MaskMap", Tex("Plaster_Mask")); m.SetFloat("_Cutoff", .42f); m.SetFloat("_Bias", -1); m.SetFloat("_Splash", 0); break;
                 case "Rooms": m = City(slot, "Rooms", 1f, Color.white, 0, 0, 0, 0, 1, 0, 0, 0); m.SetTexture("_NormalMap", null); m.SetFloat("_Rooms", 1f); break;
                 case "RoomsLit": m = Flat(slot, C(.02f, .02f, .02f), 0, .9f, C(2.6f, 2.0f, 1.25f)); m.SetTexture("_EmissionMap", Tex("Rooms_Color")); break;
@@ -191,7 +209,7 @@ namespace WayHome.EditorTools
         {
             string fine = detail ?? slot;
             var m = New(slot, "Universal Render Pipeline/Lit");
-            m.SetTexture("_BaseMap", Tex(slot + "_Color")); m.SetTexture("_BumpMap", Tex(fine + "_Normal"));
+            m.SetTexture("_BaseMap", Tex(slot + "_Color")); m.SetTexture("_BumpMap", Tex(slot == "ManMom" ? "ManMom_Normal" : fine + "_Normal"));
             m.SetTexture("_MetallicGlossMap", Tex(fine + "_Mask")); m.SetTexture("_OcclusionMap", Tex(fine + "_Mask"));
             m.EnableKeyword("_NORMALMAP"); m.EnableKeyword("_METALLICSPECGLOSSMAP"); m.EnableKeyword("_OCCLUSIONMAP");
             m.SetColor("_BaseColor", Color.white); m.SetFloat("_Smoothness", 1); m.SetFloat("_OcclusionStrength", 1);
