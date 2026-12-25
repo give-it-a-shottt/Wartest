@@ -56,7 +56,7 @@ namespace WayHome.War
         protected override IEnumerator Opens(bool first)
         {
             // 우리 포병이 먼저 두드린다. 그치면 호루라기와 함께 뛰어나간다
-            float wait = first ? 17f : 6f; ChargeAt = Time.time + wait; if (guns != null) guns.opening = ChargeAt - 1.5f; Tell("박도윤 하사: 우리 포가 먼저 친다! 그칠 때까지 머리 숙이고 있어!", 1.2f); if (first) { Tell("문태식: 들판이라 전차가 꼭 나온다. 바주카포 챙겼지?", 1f); Hud.Hint("[1] 소총   [2] 저격   [3] 기관총   [4] 바주카포      주무기는 보급 상자 곁에서 바꾼다", 11f); }
+            float wait = first ? 17f : 6f; ChargeAt = Time.time + wait; if (guns != null) guns.opening = ChargeAt - 1.5f; Tell("박도윤 하사: 우리 포가 먼저 친다! 그칠 때까지 머리 숙이고 있어!", 1.2f); if (first) { Tell("문태식: 들판이라 전차가 꼭 나온다. 바주카포 챙겼지?", 1f); Hud.Hint("[1] 소총   [2] 저격   [3] 기관총   [4] 바주카포      총은 어디서나 바꾼다. 탄은 초록 표시가 있는 보급 상자에서 채운다", 11f); }
             while (Time.time < ChargeAt) yield return null; Charge(26f); Hush(); Tell("박도윤 하사: 지금이다! 저 앞 교통호까지, 전원 앞으로!", .2f); Tell("박도윤 하사: 볏짚에 붙어서 뛰다가, 포탄 소리가 나면 엎드려!", 3f); Hud.Hint("[Z] 엎드리기   [C] 앉기   [Space] 넘기      [T] 겨눈 곳에 포격 부르기", 14f);
         }
         protected override void Enters(int step, bool fresh) { if (step == 1) rescue = Rescue.Begin(this); else if (step >= 2 && fresh) Rescue.Absent(this); if (step == 3) Mount.Ready(this); }

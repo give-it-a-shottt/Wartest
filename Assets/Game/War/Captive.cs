@@ -30,6 +30,7 @@ namespace WayHome.War
                     if (Mission3.Bot && t > 4f) { picked = Random.value < .5f ? 1 : 0; Settle(); return; } if (Time.time > nag) { nag = Time.time + 24f; mission.Call("박도윤 하사: 현우. 네가 제일 가까워. 벙커 안을 봐."); }
                     if (d > 3.6f) return; now = State.Asked; since = Time.time; rig.weapon.enabled = true; Roles.Locked = true; boy.Look(rig.controller.cam.transform.position); mission.Call("어린 병사: …쏘지 마십시오. 탄창, 비었습니다."); break;
                 case State.Asked:
+                    if (Mission3.Bot && t > 3f) { picked = Random.value < .5f ? 1 : 0; Settle(); return; }
                     boy.Look(rig.controller.cam.transform.position); if (t > 2.6f && panel == null) panel = Verdict.Show("열여덟쯤 되어 보인다. 총은 발밑에 내려놓았다.", "총을 내리고 보내 준다", "포로로 넘긴다"); if (panel != null && panel.Answer >= 0) { picked = panel.Answer == 0 ? 1 : 0; Destroy(panel.gameObject); panel = null; Settle(); } break;
             }
         }

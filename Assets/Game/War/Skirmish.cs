@@ -73,7 +73,7 @@ namespace WayHome.War
         {
             GameSession.Instance.Revive = Rise; rig.health.Died += _ => drain[0] += 15; var all = Roles.I; if (Job == Roles.Bazooka) all.roles[Roles.Bazooka].reserve = 9; all.Refill(); all.Pick(Crew ? 0 : Job, true); if (Crew) { Park(); yield return null; ride.Enter(); }
             if (host is Mission3 pass) { pass.Night(1.6f); pass.Stars.gap = 9f; pass.Stars.last = 30f; pass.Shade(); if (pass.boy != null) pass.boy.Hide(); }
-            Weather.Begin(this); Today.Begin(this); Streak.Begin(this); Errand.Begin(this); float wait = 11f; ChargeAt = Time.time + wait; nextArmor = Time.time + (Map == 1 && !Crew ? 100f : 38f); if (guns != null) guns.opening = ChargeAt - 1.5f; Hud.Objective(Here.goal); Tell("박도윤 하사: 거점 넷이다. 하나씩 뺏고, 뺏은 건 내주지 마!", 1f); Tell("박도윤 하사: 예비대가 먼저 바닥나는 쪽이 진다. 헛되이 죽지 마라.", .8f); if (!Crew) Hud.Hint("[1] 소총   [2] 저격   [3] 기관총   [4] 바주카포      주무기는 보급 상자 곁에서 바꾼다", 10f);
+            Weather.Begin(this); Today.Begin(this); Streak.Begin(this); Errand.Begin(this); float wait = 11f; ChargeAt = Time.time + wait; nextArmor = Time.time + (Map == 1 && !Crew ? 100f : 38f); if (guns != null) guns.opening = ChargeAt - 1.5f; Hud.Objective(Here.goal); Tell("박도윤 하사: 거점 넷이다. 하나씩 뺏고, 뺏은 건 내주지 마!", 1f); Tell("박도윤 하사: 예비대가 먼저 바닥나는 쪽이 진다. 헛되이 죽지 마라.", .8f); if (!Crew) Hud.Hint("[1] 소총   [2] 저격   [3] 기관총   [4] 바주카포      총은 어디서나 바꾼다. 탄은 초록 표시가 있는 보급 상자에서 채운다", 10f);
             while (Time.time < ChargeAt) yield return null; Charge(26f); Hush(); Tell($"박도윤 하사: 지금이다! {Here.name}까지, 전원 앞으로!", .2f); nextAssault = Time.time + (Map == 1 ? 190f : 125f) - 15f * Level;
         }
 

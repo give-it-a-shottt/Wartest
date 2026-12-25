@@ -4,13 +4,13 @@ using static WayHome.Frames;
 
 namespace WayHome
 {
-    /// <summary>미션 1의 이야기 장면: 전쟁이 나기 한 시간 전의 생활관, 그리고 뒷산에서 혼자 걸어 나가는 끝.</summary>
+    /// <summary>미션 1의 이야기 장면: 전쟁이 나기 한 시간 전의 생활관, 그리고 뒷산에 모인 사람들이 함께 산을 넘는 끝.</summary>
     public class Story1 : MonoBehaviour
     {
         public Mission1 mission; public Performer hero, sejin, first, second; [Tooltip("손에 든 휴대폰")] public GameObject phone; [Tooltip("전쟁이 나기 전의 하늘")] public Material calm;
         static Cinema C => Cinema.I; static readonly Vector3 Bed = new Vector3(24.05f, .0f, 34.35f);
         /// <summary>전장이 아닌 곳에서는 발밑의 물건이 땅이다.</summary>
-        static float Floor(Vector3 p) => Physics.Raycast(new Vector3(p.x, p.y + 1.2f, p.z), Vector3.down, out var h, 12f, Layers.WorldMask, QueryTriggerInteraction.Ignore) ? h.point.y : p.y;
+        static float Floor(Vector3 p) => Physics.Raycast(new Vector3(p.x, p.y + (p.z > 110f && p.y < 3f ? 16f : 1.2f), p.z), Vector3.down, out var h, 22f, Layers.WorldMask, QueryTriggerInteraction.Ignore) ? h.point.y : p.y;
 
         void Awake() { Performer.Ground = Floor; Wardrobe.Dress(first, "ManAllyB"); Wardrobe.Dress(second, "ManAllyC"); }
         void OnDestroy() { Performer.Ground = p => p.y; }
@@ -42,18 +42,20 @@ namespace WayHome
 
         public IEnumerator Closing()
         {
-            var c = C; c.Fill(.35f); yield return c.Fade(1f, 1f); Vector3 at = V(-.6f, 0, 103.2f); hero.Put(at, 176f); var h = hero.figure; h.gun.gameObject.SetActive(true); h.seat = h.bow = h.crouch = 0f; h.left.weight = h.right.weight = 0f; h.Settle(); hero.LookAhead(); at = hero.transform.position;
+            var c = C; c.Fill(.35f); yield return c.Fade(1f, 1f); if (mission.Grounds != null) mission.Grounds.Leave(); Vector3 at = V(-1.6f, 0, 126.6f); hero.Put(at, 176f); sejin.Put(at + V(1.1f, 0, .5f), 184f); first.Put(at + V(-1.8f, 0, 4.6f), 10f); second.Put(at + V(1.6f, 0, 5.6f), 350f); foreach (var p in new[] { sejin, first, second }) p.LookAhead(); var h = hero.figure; h.gun.gameObject.SetActive(true); h.seat = h.bow = h.crouch = 0f; h.left.weight = h.right.weight = 0f; h.Settle(); hero.LookAhead(); at = hero.transform.position;
             // 불타는 부대를 내려다본다
-            c.Cut(at + V(1.5f, 1.75f, 3.4f), at + V(-1.2f, 1.1f, -12f), 40f); c.Glide(at + V(.9f, 1.85f, 2.7f), at + V(-1.6f, .9f, -14f), 9f); yield return c.Fade(0f, 1.8f); yield return .6f; yield return c.Say("세진은 없었다. 발자국만 산 너머로 이어져 있었다.", null, .5f);
+            c.Cut(at + V(2.3f, 2.15f, 3.9f), at + V(-1.2f, -1.4f, -12f), 44f); c.Glide(at + V(1.7f, 2.2f, 3.2f), at + V(-1.6f, -1.9f, -14f), 9f); yield return c.Fade(0f, 1.8f); yield return .6f; yield return c.Say("세진: 저기가 아까까지 우리 자던 데예요.", sejin, .5f); hero.Look(sejin); Two(sejin, hero, 30f); yield return c.Say("현우: …가자. 해 떨어지기 전에.", hero, .3f);
             Close(hero, 24f, 1.9f, 1.58f, 1.55f, 28f); yield return .5f; yield return c.Say("치킨을 사 가기로 했다. 두 마리.", null, .7f);
             // 돌아서서 걷는다
-            hero.Turn(8f, 120f); c.Cut(at + V(-2.6f, .75f, -4.2f), at + V(.3f, 1.6f, 6f), 42f); c.Glide(at + V(-2.2f, 1.1f, -3.6f), at + V(.4f, 2.2f, 9f), 10f); yield return .9f; hero.Walk(at + V(1.4f, 0, 26f), 1.15f); yield return c.Say("걸어서 하루 반. 평소라면 그렇다.", null, .8f); yield return c.Fade(1f, 1.8f); yield return .5f; c.Stamp("", "귀가", "THE WAY HOME", 4f); yield return 5.2f;
+            c.Cut(at + V(-2.6f, 1.05f, -3.2f), at + V(.1f, 1.7f, 6f), 44f); c.Glide(at + V(-2.2f, 1.3f, -2.6f), at + V(.2f, 2.3f, 9f), 10f); March(at); yield return .7f; yield return c.Say("조교: 떨어지지 마라. 앞사람 등만 보고 걷는다.", first, .5f); yield return c.Say("걸어서 하루 반. 평소라면 그렇다.", null, .8f); yield return c.Fade(1f, 1.8f); yield return .5f; c.Stamp("", "귀가", "THE WAY HOME", 4f); yield return 5.2f;
         }
-        /// <summary>산길을 혼자 걸어가는 뒷모습을 결과 화면 뒤에 남긴다.</summary>
+        /// 한 줄로 산을 넘는다
+        void March(Vector3 at) { hero.LookAhead(); sejin.LookAhead(); first.Walk(at + V(-.5f, 0, 25f), 1.12f); second.Walk(at + V(.4f, 0, 23f), 1.1f); sejin.Walk(at + V(.1f, 0, 20f), 1.14f); hero.Walk(at + V(-.2f, 0, 18f), 1.1f); }
+        /// <summary>줄지어 산을 넘는 뒷모습을 결과 화면 뒤에 남긴다.</summary>
         public void Closed()
         {
-            Clear(); if (Cinema.Mute) return; var c = C; Vector3 at = V(-.6f, 0, 103.2f); at.y = Floor(at); hero.Put(at + V(.3f, 0, 5f), 4f); var h = hero.figure; h.gun.gameObject.SetActive(true); h.seat = h.bow = h.crouch = 0f; h.left.weight = h.right.weight = 0f; h.Settle(); hero.LookAhead(); hero.Walk(at + V(1.4f, 0, 30f), .9f);
-            c.Cut(at + V(-2.6f, .75f, -4.2f), at + V(.3f, 1.6f, 6f), 42f); c.Glide(at + V(-2.2f, 1.1f, -3.6f), at + V(.4f, 2.2f, 9f), 20f); c.Stay();
+            Clear(); if (Cinema.Mute) return; var c = C; Vector3 at = V(-1.6f, 0, 126.6f); at.y = Floor(at); hero.Put(at + V(.1f, 0, 2f), 4f); sejin.Put(at + V(.7f, 0, 3.4f), 4f); second.Put(at + V(.2f, 0, 5.6f), 4f); first.Put(at + V(-.5f, 0, 7.4f), 4f); var h = hero.figure; h.gun.gameObject.SetActive(true); h.seat = h.bow = h.crouch = 0f; h.left.weight = h.right.weight = 0f; h.Settle(); March(at);
+            c.Cut(at + V(-2.6f, 1.05f, -3.2f), at + V(.1f, 1.7f, 6f), 44f); c.Glide(at + V(-2.2f, 1.3f, -2.6f), at + V(.2f, 2.3f, 9f), 20f); c.Stay();
         }
     }
 }

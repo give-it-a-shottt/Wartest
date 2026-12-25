@@ -3,16 +3,20 @@ using UnityEngine;
 
 namespace WayHome.War
 {
-    /// <summary>보급 상자. 모든 무기의 탄을 채우고 붕대를 두 개까지 준다. 곁에서만 무기를 바꿀 수 있다. 앞쪽 상자는 그 고비를 넘어야 열린다.</summary>
+    /// <summary>보급 상자. 모든 무기의 탄과 수류탄을 채우고 붕대를 두 개까지 준다. 앞쪽 상자는 그 고비를 넘어야 열린다.</summary>
     public class Supply : MonoBehaviour, IInteractable
     {
-        public int opens; public const float Reach = 6f; static readonly List<Supply> all = new();
+        public int opens; static readonly List<Supply> all = new();
         public bool Open => Operation.I == null || Operation.I.Stock >= opens;
         void OnEnable() => all.Add(this); void OnDisable() => all.Remove(this);
-        public string Prompt => Open ? "보급 받기 (탄약, 붕대)" : "아직 적의 자리다";
-        public string Interact(PlayerRig rig) { if (!Open) return null; Roles.I.Refill(); if (rig.vitals.Bandages < 2) rig.vitals.SetBandages(2); SoundBank.Play2D(SoundId.Pickup, .7f); return "탄약과 붕대를 채웠다. 숫자 키로 무기를 바꿀 수 있다."; }
+        public string Prompt => Open ? "보급 받기 (탄약, 수류탄, 붕대)" : "아직 적의 자리다";
+        public string Interact(PlayerRig rig) { if (!Open) return null; Roles.I.Refill(); if (rig.vitals.Bandages < 2) rig.vitals.SetBandages(2); SoundBank.Play2D(SoundId.Pickup, .7f); return "탄약과 수류탄, 붕대를 채웠다."; }
         public static Supply Closest(Vector3 p) { Supply best = null; float near = 1e9f; foreach (var s in all) { float d = (s.transform.position - p).sqrMagnitude; if (s.Open && d < near) { near = d; best = s; } } return best; }
-        public static bool Near(Vector3 p) { var s = Closest(p); return s == null || Vector3.Distance(s.transform.position, p) < Reach; }
+        /// <summary>가까운 순서로 열린 상자를 담는다. 화면에 자리를 표시할 때 쓴다</summary>
+        public static int Around(Vector3 p, Supply[] into, float far)
+        {
+            int n = 0; foreach (var s in all) { if (!s.Open) continue; float d = (s.transform.position - p).sqrMagnitude; if (d > far * far) continue; int k = n < into.Length ? n++ : into.Length; while (k > 0 && (into[k - 1].transform.position - p).sqrMagnitude > d) { if (k < into.Length) into[k] = into[k - 1]; k--; } if (k < into.Length) into[k] = s; } return n;
+        }
     }
 
     /// <summary>함께 나아가자는 초록 신호탄. 솟아올라 흔들리며 천천히 떨어진다.</summary>

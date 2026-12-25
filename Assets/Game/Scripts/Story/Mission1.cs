@@ -99,7 +99,7 @@ namespace WayHome
             rifle.SetActive(peace && !weapon.Armed);
             if (sejin != null) sejin.gameObject.SetActive(peace);
             power.Set(peace);
-            if (Step < MissionStep.Attack) Grounds = global::WayHome.Yard.Open(this);
+            Grounds = global::WayHome.Yard.Open(this); hill = global::WayHome.Yard.Meeting + Vector3.up * 1.6f;
             war.enabled = !peace;
             wind = SoundBank.Loop(SoundId.Wind, transform, .10f, 1f, 0f);
             if (Step == MissionStep.Range) StartSiren(.20f);
@@ -116,7 +116,7 @@ namespace WayHome
             if (Step == MissionStep.Range) { weapon.Give(0, 0); rig.controller.Teleport(new Vector3(12f, .05f, 51f), 300f); }
             if (Step == MissionStep.Attack) { weapon.Give(30, 0); rig.controller.Teleport(new Vector3(0, .05f, -2), 0f); }
             if (Step == MissionStep.Yard) { weapon.Give(24, 10); rig.controller.Teleport(new Vector3(10, .05f, 50.5f), 330f); }
-            if (Step == MissionStep.Hill) { weapon.Give(24, 10); rig.controller.Teleport(new Vector3(0, .05f, 99), 0f); }
+            if (Step == MissionStep.Hill) { weapon.Give(24, 10); rig.controller.Teleport(new Vector3(0, .05f, 104f), 0f); }
         }
 
         void Update() { if (rig.CanAct) MissionClock.Seconds += Time.deltaTime; }
@@ -308,7 +308,7 @@ namespace WayHome
             // 물러난다
             Hud.Objective("사격장으로 물러난다"); Aim(crate.transform); y.Voice(1, "조교: 물러나! 막사 옆으로 빠져서 사격장으로 가! 뒷산에서 다시 모인다!"); y.Retreat(); Hud.Hint("[Shift] 달리기   노란 표시를 따라간다", 10f); float left = Time.time + 24f;
             while (!InRange()) { if (Time.time > left) { left = Time.time + 16f; Hud.Say("세진: 형! 거기 있으면 죽어요! 사격장으로 와요!"); } yield return null; }
-            Hud.Hint(null); phone.Receive("세진", "형 저 먼저 뒷산으로 가요. 사람들한테 밀려서 못 멈췄어요. 꼭 와요."); Debug.Log($"[이야기] 정문을 지킨 시간 {Time.time - began:0}초, 쓰러진 적 {y.Down}/{y.Sent}"); yield return Wait(1f);
+            Hud.Hint(null); y.Voice(1, "조교: 다 왔나! 머리 숙여, 여기서 잠깐 숨 돌린다!"); Debug.Log($"[이야기] 정문을 지킨 시간 {Time.time - began:0}초, 쓰러진 적 {y.Down}/{y.Sent}"); yield return Wait(1f);
         }
         /// 남은 적이 few명 이하가 되거나 시간이 다 될 때까지
         IEnumerator Hold(global::WayHome.Yard y, int few, float most) { for (float until = Time.time + most; Time.time < until && y.Alive > few;) yield return null; }
@@ -334,11 +334,11 @@ namespace WayHome
             yield return Wait(1.7f);
             Blast(secondShell.position, 1f); Apply(rangeWall, true, true);
             Fx.Explosion(secondShell.position + Vector3.up * .8f, .6f);
-            if (Grounds != null) Grounds.Close(); enemies.SetActive(true);
+            if (Grounds != null) Grounds.Close();
             phoneView.DrawMap(); Hud.Resurvey();
             yield return Wait(2.6f);
-            Hud.Say("서쪽 벽이 무너졌다.");
-            yield return Wait(1.6f);
+            Grounds.Voice(1, "조교: 서쪽 벽이 뚫렸다! 한꺼번에 가면 다 죽는다. 흩어져서 뒷산으로 뛰어! 거기서 다시 모인다!"); Grounds.Scatter();
+            yield return Wait(3.4f); Grounds.Voice(0, "세진: 형, 뒷산에서 봐요! 꼭 와요!"); yield return Wait(2.2f); ClearRespawn(); enemies.SetActive(true);
             Enter(MissionStep.Attack);
         }
 
@@ -364,8 +364,10 @@ namespace WayHome
             yield return Wait(4f);
             phone.Signal = "신호 없음";
             while (rig.transform.position.z < 92.5f) yield return null;
+            Hud.Hint("[Ctrl] 숙이기   비탈의 덤불에서 숙이면 멀리서는 보이지 않는다", 9f);
             Hud.Say("정문을 지났다. 총소리가 멀어진다.");
-            while (rig.transform.position.z < 102f) yield return null;
+            Grounds.Voice(0, "세진: 형! 이쪽이에요! 위로 올라와요!");
+            while (rig.transform.position.z < 121.5f) yield return null;
         }
 
         IEnumerator Hill()
@@ -374,7 +376,12 @@ namespace WayHome
             Step = MissionStep.Hill;
             Hud.Objective(null); phoneView.destination = null;
             phone.Signal = "신호 한 칸";
-            yield return Say("집결지에는 아무도 없다.", .3f);
+            if (rig.transform.position.z < 121.5f) { Hud.Objective("뒷산 집결지로 간다"); Aim(hill); while (rig.transform.position.z < 121.5f) yield return null; Hud.Objective(null); phoneView.destination = null; }
+            Grounds.Gather(); yield return Wait(.5f); IEnumerator Tell(int who, string text, float extra = 0f) { Grounds.Voice(who, text); yield return Wait(Hud.ReadingTime(text) + extra); }
+            yield return Tell(0, "세진: 형! 왔네요. 진짜 왔네.", .2f);
+            yield return Tell(1, "조교: 하나, 둘, 셋… 여섯. 나온 건 이게 다다.", .3f);
+            yield return Tell(2, "예비군: 둘은… 정문에서 못 나왔어.", .5f);
+            yield return Tell(1, "조교: 남쪽 들판에 본대가 모인다. 숨 돌리고, 다 같이 산을 넘는다.", .2f);
             bool power = phone.Battery > 0f;
             if (power)
             {

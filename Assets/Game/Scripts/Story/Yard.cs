@@ -21,10 +21,10 @@ namespace WayHome
         }
         internal class Man
         {
-            public Yard yard; public Performer body; public Vector3 post; public string[] lines; public float watch, next, up, pace; public bool down, there, gone; public Collider solid; public Vector3 a, b; public bool strolls; public EnemyAI foe; public int burst; public Queue<Vector3> way = new Queue<Vector3>();
+            public Yard yard; public Performer body; public Vector3 post; public string[] lines; public float watch, next, up, pace; public bool down, there, gone, busy; public Collider solid; public Vector3 a, b; public bool strolls; public EnemyAI foe; public int burst; public Queue<Vector3> way = new Queue<Vector3>();
         }
 
-        readonly List<Man> men = new List<Man>(); readonly List<EnemyAI> foes = new List<EnemyAI>(); Mission1 mission; PlayerRig rig; GameObject gateFence, westFence, stop; EnemyAI model; bool fight;
+        readonly List<Man> men = new List<Man>(); readonly List<EnemyAI> foes = new List<EnemyAI>(); Mission1 mission; PlayerRig rig; Door[] doors = new Door[0]; bool rally; GameObject gateFence, westFence, stop; EnemyAI model; bool fight;
         /// <summary>실탄을 나눠 주는 상자</summary>
         public AmmoCrate Crate { get; private set; }
         /// <summary>말을 건 사람의 수, 비상이 걸렸는가, 이 전투에서 쓰러진 적</summary>
@@ -38,16 +38,23 @@ namespace WayHome
 
         public static Yard Open(Mission1 mission)
         {
-            var y = new GameObject("연병장").AddComponent<Yard>(); y.mission = mission; y.rig = mission.rig; y.Build(); return y;
+            var y = new GameObject("연병장").AddComponent<Yard>(); y.mission = mission; y.rig = mission.rig; if (mission.Step < MissionStep.Attack) y.Build(); else y.Wait(); return y;
         }
 
+        /// 정문을 잃은 뒤에 다시 시작했다: 살아남은 사람들은 먼저 뒷산에 올라가 있다
+        void Wait() { People(); Alarm = rally = true; for (int i = 0; i < men.Count; i++) { var m = men[i]; m.strolls = false; m.solid.enabled = false; if (i is 3 or 4) { m.down = true; m.body.Hide(); continue; } m.gone = true; m.body.Put(Up(Top[i]), Top[i].w); } }
         void Build()
         {
+            doors = FindObjectsByType<Door>(FindObjectsInactive.Exclude);
             // 막사의 북쪽 문과 옆길을 열고, 대신 정문과 서쪽 틈을 철조망으로 막는다
-            GameObject fence = null; foreach (Transform t in mission.rangeWall.before[0].transform) if (t.name is "철조망" or "잠긴 북쪽 문") { if (t.name == "철조망") fence = t.gameObject; t.gameObject.SetActive(false); }
+            GameObject fence = null; foreach (Transform t in mission.rangeWall.before[0].transform) if (t.name == "철조망") { fence = t.gameObject; t.gameObject.SetActive(false); }
             if (fence != null) { gateFence = Block(fence, Gate, 1.24f, 0f, "정문", "정문은 훈련이 끝날 때까지 닫혀 있다. 모레 다섯 시에 열린다."); westFence = Block(fence, V(-28.5f, 90f), .8f, 0f, "철조망", "담 밖은 산이다. 훈련 중에는 나갈 수 없다."); }
             Crate = Instantiate(mission.crate, CrateAt + Vector3.up * .25f, Quaternion.Euler(0, 8f, 0), transform); Crate.name = "실탄 상자"; Crate.fill = 90; Crate.closed = mission.crate.closed = "잠겨 있다. 실탄은 일곱 시 사격 때 나눠 준다.";
             model = mission.enemies.GetComponentsInChildren<EnemyAI>(true).FirstOrDefault();
+            People();
+        }
+        void People()
+        {
             var s = mission.scenes; if (s == null || s.first == null || s.sejin == null) return;
             // 0번은 세진, 1번은 조교. 자리는 쉬는 곳, 지키는 곳
             Add(s.sejin, V(3.1f, 55.4f), 25f, V(2.7f, 55.75f), "세진: 형, 저기 봐요. 노을이 꼭 불난 것 같네.", "세진: 끝나면 진짜 치킨 먹으러 가요. 저 두 마리 먹을 수 있어요.", "세진: 일곱 시 사격이래요. 그때까지는 자유 시간.");
@@ -101,20 +108,36 @@ namespace WayHome
 
         /// <summary>who번이 총에 맞아 쓰러진다.</summary>
         public void Lose(int who, Vector3 dir) { if (who >= men.Count || men[who].down) return; var m = men[who]; m.down = true; m.body.enabled = false; m.body.figure.Die(dir); }
-        /// <summary>둘씩 막사 사이로 빠져나간다.</summary>
-        public void Retreat() { foreach (var m in men) if (!m.down) { m.there = false; m.gone = true; m.body.figure.crouch = 0f; m.body.figure.aiming = false; Go(m, Random.Range(3.6f, 4.4f), V(men.IndexOf(m) % 2 == 0 ? 10.4f : 11.6f, 30f), V(10.6f, 24.6f), V(24f, 23f)); } }
-        /// <summary>다음 장으로 넘어간다. 쓰러진 사람은 남고, 연병장에 남은 적과 울타리는 치운다.</summary>
-        public void Close() { fight = false; if (westFence != null) westFence.SetActive(false); if (gateFence != null) gateFence.SetActive(false); if (stop != null) stop.SetActive(false); foreach (var e in foes) if (e != null && e.State != EnemyState.Dead) Destroy(e.gameObject); foreach (var m in men) if (!m.down) m.body.Hide(); enabled = false; }
+        /// 사격장 안에서 숨을 고르는 자리와 뒷산에 모이는 자리 (x, 높이는 땅이 정한다, z, 보는 쪽)
+        static readonly Vector4[] Rest = { new(4.4f, 0, 15.6f, 60f), new(5.4f, 0, 20.6f, 70f), new(1.8f, 0, 22.4f, 80f), default, default, new(-2.6f, 0, 16.4f, 60f), new(1.2f, 0, 10.4f, 40f) };
+        static readonly Vector4[] Top = { new(-.4f, 0, 128.4f, 195f), new(-2.8f, 0, 130.6f, 178f), new(-5.8f, 0, 128.8f, 140f), default, default, new(-4.4f, 0, 125.6f, 186f), new(1.6f, 0, 131.6f, 205f) };
+        /// <summary>뒷산의 집결지</summary>
+        public static Vector3 Meeting => Up(new Vector4(-1.6f, 0, 126.6f, 0));
+        static Vector3 Up(Vector4 at) => new Vector3(at.x, Physics.Raycast(new Vector3(at.x, 30f, at.z), Vector3.down, out var h, 40f, Layers.WorldMask, QueryTriggerInteraction.Ignore) ? h.point.y : 0f, at.z);
+        /// <summary>함께 사격장으로 물러나 숨는다.</summary>
+        public void Retreat() { for (int i = 0; i < men.Count; i++) { var m = men[i]; if (m.down) continue; m.there = false; m.gone = true; m.body.figure.crouch = 0f; m.body.figure.aiming = false; Go(m, Random.Range(3.8f, 4.6f), V(i % 2 == 0 ? 10.4f : 11.4f, 30f), V(10.6f, 24.6f), V(10.4f, 19.6f), V(6.9f, 19.5f), V(Rest[i].x, Rest[i].z)); } }
+        /// <summary>무너진 서쪽 벽으로 나가 부대 담을 따라 뒷산까지 달린다. 사라지지 않고 거기서 기다린다.</summary>
+        public void Scatter()
+        {
+            rally = true; int k = 0; for (int i = 0; i < men.Count; i++) { var m = men[i]; if (m.down) continue; float side = k++ % 2 * .9f; m.body.LookAhead(); m.pace = Random.Range(4.4f, 4.9f); m.way.Clear(); foreach (var p in new[] { V(-9.5f, 25.2f + side * .4f), V(-14.5f, 26.6f + side), V(-28.2f - side, 32f), V(-28.2f - side, 88f), V(-28.4f - side * .3f, 93f), V(-9f, 107f + side), V(Top[i].x, Top[i].z) }) m.way.Enqueue(p); StartCoroutine(Off(m, k * .7f)); }
+        }
+        IEnumerator Off(Man m, float wait) { m.busy = true; yield return new WaitForSeconds(wait); m.busy = false; m.body.figure.crouch = 0f; m.body.Walk(m.way.Dequeue(), m.pace); }
+        /// <summary>플레이어가 집결지에 닿았다. 아직 멀리서 뛰고 있는 사람은 도착해 있게 한다.</summary>
+        public void Gather() { for (int i = 0; i < men.Count; i++) { var m = men[i]; Vector3 at = Up(Top[i]); if (!m.down && (m.body.transform.position - at).magnitude > 22f && (m.body.transform.position - rig.transform.position).magnitude > 22f) { m.way.Clear(); m.body.Put(at, Top[i].w); } } }
+        /// <summary>끝 장면이 시작되면 배우에게 자리를 내준다.</summary>
+        public void Leave() { foreach (var m in men) m.body.Hide(); enabled = false; }
+        /// <summary>다음 장으로 넘어간다. 사람들은 남고, 연병장에 남은 적과 울타리는 치운다.</summary>
+        public void Close() { fight = false; if (westFence != null) westFence.SetActive(false); if (gateFence != null) gateFence.SetActive(false); if (stop != null) stop.SetActive(false); foreach (var e in foes) if (e != null && e.State != EnemyState.Dead) Destroy(e.gameObject); }
 
         // ---------------------------------------------------------------- 사람들
         void Update()
         {
-            if (!GameSession.IsPlaying) return; float dt = Time.deltaTime; Arrive(false);
+            if (!GameSession.IsPlaying) return; float dt = Time.deltaTime; Arrive(false); foreach (var d in doors) if (d != null && !d.Open && (walker != null && walker.gameObject.activeSelf && (walker.transform.position - d.transform.position).sqrMagnitude < 4.5f || men.Exists(m => !m.down && m.body.gameObject.activeSelf && (m.body.transform.position - d.transform.position).sqrMagnitude < 4.5f))) d.Push();
             foreach (var m in men)
             {
                 if (m.down) continue; var p = m.body; var f = p.figure;
                 if (!Alarm) { if (m.strolls && p.Arrived) p.Walk((p.transform.position - m.b).sqrMagnitude < 4f ? m.a : m.b, 2.4f); else if (!m.strolls) { float d = (rig.transform.position - p.transform.position).magnitude; if (d < 4.5f) p.Look(rig.controller.cam.transform.position); else if (Time.time > m.watch) p.LookAhead(); } continue; }
-                if (m.gone) { if (p.Arrived) { if (m.way.Count > 0) p.Walk(m.way.Dequeue(), m.pace); else p.Hide(); } continue; }
+                if (m.gone) { if (m.busy || !p.Arrived) continue; if (m.way.Count > 0) { p.Walk(m.way.Dequeue(), m.pace); continue; } int i = men.IndexOf(m); f.crouch = Mathf.MoveTowards(f.crouch, !rally || i is 2 or 5 ? 1f : 0f, dt * 2.5f); f.aiming = rally && i == 5; bool close = (rig.transform.position - p.transform.position).sqrMagnitude < 90f; if (close && i != 5) p.Look(rig.controller.cam.transform.position); else p.LookAhead(); if (close && rally && i is 0 or 1) p.Face(rig.transform.position, 140f); else p.Turn(rally ? Top[i].w : Rest[i].w, 140f); continue; }
                 if (!m.there) { f.crouch = 0f; if (p.Arrived && m.way.Count > 0) p.Walk(m.way.Dequeue(), m.pace); else if (p.Arrived) { m.there = true; m.next = Time.time + Random.Range(.4f, 1.6f); p.Turn(0f); } continue; }
                 Shoot(m, dt);
             }

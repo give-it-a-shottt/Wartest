@@ -23,7 +23,7 @@ namespace WayHome.War
             var c = C; var b = Battle.I; c.Black(); mission.Mates.Show(false); sky.Dark(1.15f); b.hush = false; c.Handheld(.7f); yield return .3f;
             // 산길
             hero.Put(V(-34f, 0, -192f), 12f); hero.figure.bow = 9f; hero.Walk(V(-29f, 0, -158f), 1.25f); c.Cut(new Vector3(.55f, 1.75f, -2.9f), new Vector3(.1f, 1.45f, 3f), 40f, hero.transform); c.Glide(new Vector3(-.5f, 1.55f, -2.3f), new Vector3(0f, 1.5f, 3f), 10f); yield return c.Fade(0f, 2.2f);
-            yield return c.Say("밤새 산길을 걸었다.", null, .4f); yield return c.Say("언덕 너머가 밝았다. 해가 뜨는 줄 알았다.", null, .6f);
+            yield return c.Say("밤새 산길을 걸었다. 포탄이 떨어질 때마다 한 사람씩 흩어졌다.", null, .4f); yield return c.Say("언덕 너머가 밝았다. 해가 뜨는 줄 알았다.", null, .6f);
             // 능선에 서면 골짜기 전체가 번쩍인다
             hero.Put(V(-30f, 0, -157f), 4f); hero.figure.bow = 0f; c.Cut(V(-31.4f, 1.9f, -163.5f), V(-24f, -1f, -60f), 46f); c.Glide(V(-28.4f, 3.4f, -162f), V(-10f, -2f, -30f), 11f); Flare.Launch(V(20f, 0, -30f)); yield return 2.2f; Flare.Launch(V(-70f, 0, 10f)); yield return 1.4f; yield return c.Say("해가 아니었다.", null, 1.6f); Flare.Launch(V(70f, 0, 30f));
             yield return c.Say("저 가운데 어딘가에 집으로 가는 길이 있다.", null, .8f); yield return c.Fade(1f, 1.4f); hero.Hide();
@@ -37,7 +37,7 @@ namespace WayHome.War
         {
             var c = C; hero.Put(V(-22f, 0, -153f), 60f); hero.Walk(V(-18.6f, 0, -151f), 1.2f); sejin.Put(V(-9f, 0, -146.5f), 235f); sejin.Walk(V(-16.9f, 0, -150.1f), 3.4f); sejin.Look(hero); c.Cut(V(-21.6f, 1.75f, -153.6f), V(-14f, 1.25f, -149f), 40f); c.Glide(V(-20.6f, 1.7f, -152.9f), V(-15f, 1.4f, -149.6f), 4f); yield return c.Say("세진: 형! 현우 형!", sejin); 
             hero.Look(sejin); hero.Face(sejin.transform.position); sejin.Face(hero.transform.position); yield return .3f;
-            Two(hero, sejin, 34f); yield return c.Say("세진: 살아 있었네요. 집결지에 아무도 없어서… 형 죽은 줄 알았어요.", sejin); Side(hero, sejin); yield return c.Say("현우: 나도 그런 줄 알았어.", hero, .3f);
+            Two(hero, sejin, 34f); yield return c.Say("세진: 살아 있었네요. 산에서 형을 놓치고… 죽은 줄 알았어요.", sejin); Side(hero, sejin); yield return c.Say("현우: 나도 그런 줄 알았어.", hero, .3f);
             Two(hero, sejin, 28f); yield return c.Say("세진: 여기 사람들이 주워 줬어요. 예비군도 총은 쏠 줄 아니까요.", sejin);
             doyun.Put(V(-12.2f, 0, -149.4f), 262f); doyun.Walk(V(-15.5f, 0, -151.3f), 1.5f); doyun.Look(hero); Side(sejin, hero, 5.2f); yield return c.Say("박도윤 하사: 인사는 걸으면서 해. 오늘부터 둘 다 3분대다.", doyun);
             doyun.Face(hero.transform.position); hero.Face(doyun.transform.position); hero.Look(doyun); sejin.Look(doyun); Two(hero, doyun, 30f); c.Card("박도윤 하사", "3분대장   스물넷", 4.5f); yield return c.Say("현우: 저는… 집에 가야 합니다. 강 건너요.", hero); yield return c.Say("박도윤 하사: 잘됐네. 우리도 그쪽이야.", doyun, .3f);

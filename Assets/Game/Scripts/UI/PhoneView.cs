@@ -127,13 +127,14 @@ namespace WayHome
             shownVersion = rig.phone.Version;
             int count = rig.phone.Messages.Count;
             if (count == 0) { messages.text = "\n받은 메시지가 없다."; return; }
-            var sb = new StringBuilder();
-            for (int i = count - 1; i >= Mathf.Max(0, count - 5); i--)      // 화면에 들어가는 만큼만, 새것부터
+            // 화면에 온전히 들어가는 만큼만, 새것부터. 긴 메시지가 휴대폰 밖으로 흘러내리지 않게 한다
+            var sb = new StringBuilder(); string fits = null;
+            for (int i = count - 1; i >= 0; i--)
             {
                 var m = rig.phone.Messages[i];
                 sb.Append($"<b>{m.sender}</b>  <size=21><color=#8C9E9E>{m.time}</color></size>\n{m.body}\n\n");
+                messages.text = sb.ToString(); if (fits != null && messages.preferredHeight > 612f + 60f) { messages.text = fits; break; } fits = messages.text;
             }
-            messages.text = sb.ToString();
         }
     }
 }

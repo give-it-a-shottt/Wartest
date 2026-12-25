@@ -1352,3 +1352,24 @@ OpenGameArt.org의 CC0 녹음	CC0 recordings from OpenGameArt.org
 형 저 먼저 뒷산으로 가요. 사람들한테 밀려서 못 멈췄어요. 꼭 와요.	Heading for the back hill first. The crowd swept me along, I couldn't stop. You have to come.
 길 안내	Waypoints
 ‹  켬  ›	‹  On  ›
+문 열기	Open the door
+잠겨 있다. 이 막사는 올해 쓰지 않는다.	Locked. This barracks isn't in use this year.
+다 왔나! 머리 숙여, 여기서 잠깐 숨 돌린다!	Everyone here? Heads down, catch your breath!
+서쪽 벽이 뚫렸다! 한꺼번에 가면 다 죽는다. 흩어져서 뒷산으로 뛰어! 거기서 다시 모인다!	The west wall is down! Bunch up and we all die. Split up and run for the back hill! We regroup there!
+형, 뒷산에서 봐요! 꼭 와요!	See you on the back hill! You have to come!
+형! 이쪽이에요! 위로 올라와요!	Over here! Come on up!
+형! 왔네요. 진짜 왔네.	You came. You really came.
+하나, 둘, 셋… 여섯. 나온 건 이게 다다.	One, two, three… six. That's everyone who got out.
+둘은… 정문에서 못 나왔어.	Two of us… never left the gate.
+남쪽 들판에 본대가 모인다. 숨 돌리고, 다 같이 산을 넘는다.	The main force is gathering in the southern fields. Rest up, then we cross the mountain together.
+저기가 아까까지 우리 자던 데예요.	That's where we were sleeping, just a while ago.
+…가자. 해 떨어지기 전에.	…Let's go. Before the sun's gone.
+떨어지지 마라. 앞사람 등만 보고 걷는다.	Stay close. Eyes on the back in front of you.
+밤새 산길을 걸었다. 포탄이 떨어질 때마다 한 사람씩 흩어졌다.	We walked the mountain all night. With every shell, we lost sight of one more.
+살아 있었네요. 산에서 형을 놓치고… 죽은 줄 알았어요.	You're alive. I lost you on the mountain… I thought you were dead.
+탄약과 수류탄, 붕대를 채웠다.	Ammo, grenades and bandages restocked.
+보급 받기 (탄약, 수류탄, 붕대)	Resupply (ammo, grenades, bandages)
+수류탄이 없다. 초록 표시가 있는 보급 상자에서 채운다.	No grenades. Restock at a supply crate, marked in green.
+[G] 또는 [5]	[G] or [5]
+총은 어디서나 바꾼다. 탄은 초록 표시가 있는 보급 상자에서 채운다	Switch weapons anywhere. Refill ammo at supply crates, marked in green.
+[Ctrl] 숙이기   비탈의 덤불에서 숙이면 멀리서는 보이지 않는다	[Ctrl] Crouch   In the brush on the slope, crouching hides you from a distance

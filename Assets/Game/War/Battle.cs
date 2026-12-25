@@ -47,6 +47,16 @@ namespace WayHome.War
         /// <summary>미션이 정하는 것: 아군과 적이 넘지 않는 선 (z), 되찾으러 갈 자리, 함께 전진하는 중, 적이 물러나는 중.</summary>
         [System.NonSerialized] public float2 line = float2(-44, 44), prize; [System.NonSerialized] public bool charge, over; public Operation mission; /// <summary>아군이 뒤에서 달려오는 자리의 끝과 적의 것 (z). 강을 등지고 싸울 때 물에서 나오지 않게 한다</summary>
         [System.NonSerialized] public float2 rear = float2(-268f, 268f);
+        /// <summary>쓰러진 적이 다시 채워지지 않는다 (이야기의 싸움). 다음 고비나 다음 물결이 시작할 때만 새 줄이 온다. 아군은 6할 아래로 줄었을 때만 채운다</summary>
+        public bool Finite { get; private set; } float open;
+        /// <summary>새 줄이 뒤에서 올라온다: 다음 진지를 지키던 적, 그리고 함께 갈 아군</summary>
+        public void Reinforce()
+        {
+            if (!Finite) return; float now = Time.time; int half = men.Length / 2, foes = 0, all = 0; for (int i = half; i < men.Length; i++) { if (men[i].until <= 1e8f || men[i].alive == 1) all++; foes += men[i].alive; }
+            int need = Mathf.Max(0, Mathf.CeilToInt(all * Least) - foes), dead = all - foes;      // 적은 줄어든 채로 이어지고, 절반 아래로 내려갔을 때만 절반까지 채운다
+            for (int i = 0; i < men.Length; i++) { var m = men[i]; if (m.alive == 1 || m.until > 1e8f) continue; bool comes = i < half; if (!comes) { comes = Random.value * dead < need; if (comes) need--; dead--; } m.until = now + (comes ? Random.Range(.1f, 6f) : 60f); men[i] = m; } open = now + 6.5f;
+        }
+        const float Least = .5f;
         public NativeArray<Man> Men => men; internal NativeArray<Squad> Squads => squads;
 
         /// 그래픽 장치 없이 돌리는 자동 시험에서는 그리지 않는다
@@ -83,7 +93,7 @@ namespace WayHome.War
 
         void Start()
         {
-            Drum.Stand(Field.I.map); Random.InitState(5); gameObject.AddComponent<Drones>(); var deep = new[] { 0f, 13f, 28f, 46f, 68f }; if (mission != null) line = mission.Begin(); Haze();
+            Drum.Stand(Field.I.map); Random.InitState(5); gameObject.AddComponent<Drones>(); var deep = new[] { 0f, 13f, 28f, 46f, 68f }; if (mission != null) line = mission.Begin(); Finite = mission != null && !mission.Dormant && mission is not (Skirmish or Endure); Haze();
             for (int s = 0; s < squads.Length; s++)
             {
                 int team = s < squadsPerSide ? 0 : 1, k = s % squadsPerSide, columns = squadsPerSide / deep.Length, row = k / columns; float home = mission != null ? mission.Home(k % columns, columns, row) : -205f + 410f * (k % columns + (row % 2) * .5f + .25f) / columns, side = team == 0 ? -1 : 1, depth = Mathf.Max(0, deep[row] + Random.Range(-4f, 4f)); float2 at = float2(home, clamp((team == 0 ? line.x : line.y) + side * depth, -258f, 258f)); if (Field.I.Town) at = Field.I.Free(at, 3f);
@@ -110,7 +120,7 @@ namespace WayHome.War
         {
             float dt = Mathf.Min(Time.deltaTime, .05f); if (dt <= 0f) return; double t0 = Time.realtimeSinceStartupAsDouble; tick++; shots.Clear(); deaths.Clear(); courage = Mathf.MoveTowards(courage, 0, dt * .012f);
             var h = Field.I.heights; var wall = Field.I.wall; Vector3 me = rig.transform.position;
-            new Think { men = men, squads = squads, h = h, sight = Field.I.sight, wall = wall, crowd = density, cellStart = cellStart, cellItems = cellItems, score = score, shots = shots, deaths = deaths, time = Time.time, covers = covers, walls = walls, solids = blocks, owner = owner, seen = rig.CanAct, heading = normalizesafe(float2(rig.transform.forward.x, rig.transform.forward.z), float2(0, 1)), line = line, prize = prize, charge = charge, over = over, hush = hush, lethal = lethal, playerPush = .25f + courage, rear = rear, deck = Deck, seed = (uint)(tick * 7919 + 13), tick = tick, player = me, muzzleA = ally.muzzleStand, kneelA = ally.muzzleKneel, proneA = ally.muzzleProne, muzzleB = foe.muzzleStand, kneelB = foe.muzzleKneel, proneB = foe.muzzleProne, lowly = rig.controller.IsProne, dusk = StarShell.Dark + 3f * Weather.Murk, reach = War.Reach * (1f - .5f * Weather.Murk) }.Run();
+            new Think { men = men, squads = squads, h = h, sight = Field.I.sight, wall = wall, crowd = density, cellStart = cellStart, cellItems = cellItems, score = score, shots = shots, deaths = deaths, time = Time.time, covers = covers, walls = walls, solids = blocks, owner = owner, seen = rig.CanAct, heading = normalizesafe(float2(rig.transform.forward.x, rig.transform.forward.z), float2(0, 1)), line = line, prize = prize, charge = charge, over = over, finite = Finite, open = open, least = men.Length * 3 / 10, hush = hush, lethal = lethal, playerPush = .25f + courage, rear = rear, deck = Deck, seed = (uint)(tick * 7919 + 13), tick = tick, player = me, muzzleA = ally.muzzleStand, kneelA = ally.muzzleKneel, proneA = ally.muzzleProne, muzzleB = foe.muzzleStand, kneelB = foe.muzzleKneel, proneB = foe.muzzleProne, lowly = rig.controller.IsProne, dusk = StarShell.Dark + 3f * Weather.Murk, reach = War.Reach * (1f - .5f * Weather.Murk) }.Run();
             Hulls(); before.CopyFrom(men); new Step { wall = wall, hulls = hulls, men = men, before = before, cellStart = cellStart, cellItems = cellItems, clips = clips, obstacles = blocks, near = near, squads = squads, dt = dt, time = Time.time, detour = detour, deck = Deck, me = float2(me.x, me.z) }.Schedule(men.Length, 128).Complete();
             foreach (var d in deaths) Lay(d); Hear(); Teach(); foreach (var s in shots) Trace(s);
             Echo(); if (!hush) { Threaten(me); Bomb(me); Teams(me); } Drift(me);

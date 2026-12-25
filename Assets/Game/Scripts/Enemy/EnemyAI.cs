@@ -120,12 +120,15 @@ namespace WayHome
             else if (State == EnemyState.Patrol) Suspicion = Mathf.Max(0f, Suspicion - interval * .25f);
         }
 
+        /// 뒷산 비탈의 덤불에서 몸을 낮추면 멀리서는 보이지 않는다 (쏘면 소리로 들킨다)
+        bool InBrush => Mission1.Instance != null && Player.transform.position.z > 101f && (Player.controller.IsCrouching || Player.controller.IsProne) && !Player.phone.LightOn;
         bool CanSeePlayer(out float distance)
         {
             Vector3 target = Player.EyePosition;
             Vector3 to = target - eyes.position;
             distance = to.magnitude;
             if (blind || Player.health.IsDead || distance > (storm != null ? Mathf.Max(viewDistance, 60f) : viewDistance) * (Player.phone.LightOn ? 1.3f : 1f)) return false;
+            if (distance > 13f && InBrush) return false;
             float angle = State == EnemyState.Combat ? 170f : viewAngle;
             if (distance > 1.6f && Vector3.Angle(Flat(transform.forward), Flat(to)) > angle * .5f) return false;
             return !Physics.Linecast(eyes.position, target, Layers.WorldMask, QueryTriggerInteraction.Ignore)

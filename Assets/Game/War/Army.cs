@@ -88,7 +88,7 @@ namespace WayHome.War
         public NativeList<Shot> shots; public NativeList<Death> deaths;
         [ReadOnly] public NativeArray<float4> covers; [ReadOnly] public NativeArray<float3> walls, solids; public NativeArray<int> owner;      // 숨을 곳 (x, z, 반지름, 0 물건 / 1 구덩이와 교통호), 총알을 막는 건물, 숨을 곳의 주인
         public bool seen; public float2 heading; int hunts;
-        public float2 rear; public float3 deck; public float2 line, prize; public bool charge, over, hush;       // 아군과 적이 넘지 않는 선 (z), 되찾으러 갈 자리, 함께 전진하는 중, 적이 물러나는 중
+        public float2 rear; public float3 deck; public float2 line, prize; public bool charge, over, hush, finite; public float open; public int least;       // 아군과 적이 넘지 않는 선 (z), 되찾으러 갈 자리, 함께 전진하는 중, 적이 물러나는 중
         public float time, lethal, playerPush, dusk, reach; public uint seed; public int tick; public float3 player, muzzleA, kneelA, proneA, muzzleB, kneelB, proneB; public bool lowly; bool town; Random rng;
 
         public void Execute()
@@ -201,7 +201,7 @@ namespace WayHome.War
             if (m.alive == 0)
             {
                 if (m.cover >= 0) { owner[m.cover] = -1; m.cover = -1; m.basis = 9999f; men[i] = m; }
-                if (time < m.until || q.post == 1 || q.raid == 1 || over && m.team == 1) return;
+                if (time < m.until || q.post == 1 || q.raid == 1 || over && m.team == 1 || finite && time > open && (m.team == 1 || score[0] > least)) return;      // 이야기의 싸움에서는 쓰러진 적의 자리가 다시 차지 않는다
                 m.alive = 1; m.hp = 1; m.pos = q.at + m.slot - ahead * rng.NextFloat(110, 170); m.pos.x += rng.NextFloat(-9, 9); m.pos.y = clamp(m.pos.y, max(-268f, rear.x), min(268f, rear.y)); m.pos = War.Lane(deck, m.pos, 1f); if (town) m.pos = Field.Free(wall, m.pos, 1.2f); m.yaw = m.team == 0 ? 0 : PI; m.clip = Clip.Run; m.speed = 3.5f; m.target = -1; m.fade = 0; m.moving = 1; m.kneel = 0; m.held = 0; m.slow = 0; m.way = 0; m.basis = 9999f; m.fear = 0; m.flat = 0; m.toss = 0; m.sit = 0; m.halt = 0; m.glimpse = 0;      // 뒤에서 달려와 빈자리를 채운다
             }
             if (over && m.team == 1 && m.pos.y > 252f) { m.alive = 0; m.until = 1e9f; men[i] = m; return; }       // 능선 너머로 물러났다

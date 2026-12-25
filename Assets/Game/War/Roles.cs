@@ -5,7 +5,7 @@ using Random = UnityEngine.Random;
 
 namespace WayHome.War
 {
-    /// <summary>플레이어의 무기: 소총, 저격, 기관총 가운데 하나(보급 상자 곁에서 1~3으로 바꾼다)와 늘 메고 다니는 바주카포(4 또는 Q).</summary>
+    /// <summary>플레이어의 무기: 소총, 저격, 기관총(1~3), 바주카포(4 또는 Q), 수류탄(5 또는 G). 어디서나 바꿀 수 있고, 탄은 무기마다 따로 센다.</summary>
     [DefaultExecutionOrder(-80)]
     public class Roles : MonoBehaviour
     {
@@ -76,23 +76,23 @@ namespace WayHome.War
             var key = Keyboard.current; rig.weapon.switching = view.Switching || Time.time - tossed < .62f; Toss();
             if (key != null && rig.CanAct && !rig.inputs.simulated && !Locked && !Fixed)
             {
-                for (int i = 0; i < 3; i++) if (key[(Key)((int)Key.Digit1 + i)].wasPressedThisFrame && i != Current) { if (i == Main || Supply.Near(rig.transform.position)) Pick(i); else Hud.Say("주무기는 보급 상자 곁에서 바꿀 수 있다."); }
+                for (int i = 0; i < 3; i++) if (key[(Key)((int)Key.Digit1 + i)].wasPressedThisFrame && i != Current) Pick(i);
                 if (key.digit4Key.wasPressedThisFrame && Current != Bazooka) Pick(Bazooka); else if (rig.inputs.swapDown) Pick(Current == Bazooka ? Main : Bazooka);
             }
-            if (rig.CanAct && !rig.inputs.simulated && !Locked && !Fixed && !Scoped && rig.inputs.nextDown) { if (Current == Bazooka) Pick(Main); else if (Supply.Near(rig.transform.position)) Pick((Current + 1) % 3); else if (!Scoped) Hud.Say("주무기는 보급 상자 곁에서 바꿀 수 있다."); }
+            if (rig.CanAct && !rig.inputs.simulated && !Locked && !Fixed && !Scoped && rig.inputs.nextDown) { Pick(Current == Bazooka ? Main : (Current + 1) % 3); }
             Scoped = Current == Sniper && rig.weapon.Aim01 > PlayerController.ScopeAt && rig.CanAct; Steady(Time.deltaTime);
         }
 
         /// 수류탄: 총을 잠깐 내리고 보는 쪽으로 던진다. 위를 볼수록 멀리 간다
         void Toss()
         {
-            if (rig.inputs.grenadeDown && rig.CanAct && !Locked && !Fixed && !Ride.On && Battle.I != null && !rig.weapon.switching && rig.weapon.Current == Weapon.State.Ready && !rig.phone.IsOpen && Time.time - tossed > 1f)
+            if ((rig.inputs.grenadeDown || !rig.inputs.simulated && Keyboard.current != null && Keyboard.current.digit5Key.wasPressedThisFrame) && rig.CanAct && !Locked && !Fixed && !Ride.On && Battle.I != null && !rig.weapon.switching && rig.weapon.Current == Weapon.State.Ready && !rig.phone.IsOpen && Time.time - tossed > 1f)
             {
-                if (Grenades <= 0) Hud.Say("수류탄이 없다. 보급 상자에서 채울 수 있다."); else { Grenades--; tossed = Time.time; flying = shown = true; SoundBank.Play2D(SoundId.MagazineOut, .55f); }
+                if (Grenades <= 0) Hud.Say("수류탄이 없다. 초록 표시가 있는 보급 상자에서 채운다."); else { Grenades--; tossed = Time.time; flying = shown = true; SoundBank.Play2D(SoundId.MagazineOut, .55f); }
             }
             if (flying && Time.time - tossed > .30f) { flying = false; var eye = rig.controller.cam.transform; Vector3 way = Quaternion.AngleAxis(-13f, eye.right) * eye.forward; Grenade.Toss(eye.position + eye.right * .16f + eye.forward * .25f, way * 15.5f, Battle.I.grenade); }
             // 처음으로 적이 던질 만한 거리에 들어오면 한 번 알려 준다
-            if (shown || Time.time < look || Battle.I == null || !rig.CanAct || Ride.On) return; look = Time.time + 1f; Vector3 me = rig.transform.position; foreach (var m in Battle.I.Men) { if (m.alive == 0 || m.team == 0) continue; float x = m.pos.x - me.x, z = m.pos.y - me.z, d = x * x + z * z; if (d > 100f && d < 576f) { shown = true; Hud.Hint("[G] 수류탄 던지기", 9f); break; } }
+            if (shown || Time.time < look || Battle.I == null || !rig.CanAct || Ride.On) return; look = Time.time + 1f; Vector3 me = rig.transform.position; foreach (var m in Battle.I.Men) { if (m.alive == 0 || m.team == 0) continue; float x = m.pos.x - me.x, z = m.pos.y - me.z, d = x * x + z * z; if (d > 100f && d < 576f) { shown = true; Hud.Hint("[G] 또는 [5]  수류탄 던지기", 9f); break; } }
         }
 
         /// 조준경: 휠로 배율을 바꾸고, 숨 때문에 조금씩 흔들린다. Shift를 누르면 숨을 참는다

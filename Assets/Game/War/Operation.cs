@@ -160,7 +160,7 @@ namespace WayHome.War
         /// 고비마다 나오는 전차
         protected virtual void Armor(int s, bool fresh)
         {
-            prey.Clear(); if (s >= Fights || tanks == null || tanks.Length < 2) return; foreach (int w in Phases[s].steel) prey.Add(Roll(1, Ways[w])); int own = Ways.Length - Friends;
+            if (!fresh) battle.Reinforce(); prey.Clear(); if (s >= Fights || tanks == null || tanks.Length < 2) return; foreach (int w in Phases[s].steel) prey.Add(Roll(1, Ways[w])); int own = Ways.Length - Friends;
             for (int k = 0; k < Friends; k++) { int stop = Halt(k, s), from = s == 0 ? 0 : Halt(k, s - 1); var way = Ways[own + k]; if (fresh) friends[k] = Roll(0, way[..(stop + 1)], from); else if (friends[k] != null && !friends[k].Dead && stop > from) friends[k].Go(way[(from + 1)..(stop + 1)]); }
         }
         public virtual void TankDown(Tank t)
@@ -254,10 +254,10 @@ namespace WayHome.War
                 losing = Mathf.MoveTowards(losing, 0f, dt / 10f); if (!shelled && now > waveAt - 6.5f) { shelled = true; if (guns != null) { guns.Rain(Vector3.Lerp(spot, me, .5f), 2 + Mathf.Min(3, stood), 2.4f); Shout("박도윤 하사: 포탄 온다! 엎드려!"); } }
                 if (now >= waveAt) { rushing = true; sent = 0; since = now; rushNext = 0f; SoundBank.Play2D(SoundId.Whistle, .5f); Shout(stood == Waves - 1 && Waves < 90 ? "박도윤 하사: 온다! 이번이 마지막이다, 여기서 막아!" : "박도윤 하사: 온다! 자리 지켜!"); WaveStarts(stood); } return;
             }
-            float t = now - since; if (sent < crowd && now > rushNext) { rushNext = now + 2.4f; sent += Raid(spot); } bool all = sent >= crowd || t > 48f;
-            losing = Mathf.Clamp01(losing + dt * (foes >= 4 && foes > ours ? 1f / 20f : foes < 3 ? -1f / 8f : -1f / 30f)); if (losing >= 1f) { losing = 0f; rushing = shelled = false; waveAt = now + Break; Settle(); Overrun(); return; }
+            float t = now - since; if (sent < crowd && now > rushNext) { rushNext = now + 2.4f; int come = Raid(spot); sent = come > 0 ? sent + come : battle.Finite && sent > 0 ? crowd : sent; } bool all = sent >= crowd || t > 48f;
+            losing = Mathf.Clamp01(losing + dt * (foes >= 4 && foes > ours ? 1f / 20f : foes < 3 ? -1f / 8f : -1f / 30f)); if (losing >= 1f) { losing = 0f; rushing = shelled = false; waveAt = now + Break; Settle(); battle.Reinforce(); Overrun(); return; }
             float done = Mathf.Clamp01(.35f * sent / Mathf.Max(1f, crowd) + (all ? .65f * (1f - left / (float)Mathf.Max(8, crowd)) : 0f)); Progress = Waves > 90 ? done : (stood + done) / Waves;
-            if (all && left <= 4 && foes < 3 || t > 100f && foes < 6) { rushing = shelled = false; Settle(); int w = stood; stood++; waveAt = now + Break; if (guns != null) guns.Grant(1); Drones.I?.Grant(); if (stood >= Waves) { Win(); return; } Hush(); Music.Sting("won", .3f); WaveEnds(w); }
+            if (all && left <= 4 && foes < 3 || t > 100f && foes < 6) { rushing = shelled = false; Settle(); int w = stood; stood++; waveAt = now + Break; if (guns != null) guns.Grant(1); Drones.I?.Grant(); if (stood >= Waves) { Win(); return; } battle.Reinforce(); Hush(); Music.Sting("won", .3f); WaveEnds(w); }
         }
         /// 표시에 대신 쓸 글
         string Stand
@@ -292,7 +292,7 @@ namespace WayHome.War
         /// 가까운 분대 하나가 되찾으러 온다
         protected int Raid(Vector3 yard)
         {
-            battle.prize = float2(yard.x, yard.z); var q = battle.Squads; int best = -1; float near = 1e9f; for (int k = q.Length / 2; k < first; k++) { if (q[k].raid == 1 || q[k].alive < 5 || q[k].mean.y < yard.z + 6f) continue; float d = distance(q[k].mean, battle.prize); if (d < near) { near = d; best = k; } } if (best < 0) return 0; var u = q[best]; u.raid = 1; u.until = Time.time; q[best] = u; return u.alive;
+            battle.prize = float2(yard.x, yard.z); var q = battle.Squads; int best = -1; float near = 1e9f; for (int k = q.Length / 2; k < first; k++) { if (q[k].raid == 1 || q[k].alive < (battle.Finite ? 3 : 5) || q[k].mean.y < yard.z + 6f) continue; float d = distance(q[k].mean, battle.prize); if (d < near) { near = d; best = k; } } if (best < 0) return 0; var u = q[best]; u.raid = 1; u.until = Time.time; q[best] = u; return u.alive;
         }
 
         /// 이 고비에서 쓰러진 만큼 덜 아프게 한다. 자유 전투는 되살아나는 싸움이라 그대로 둔다

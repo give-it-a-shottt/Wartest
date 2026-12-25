@@ -258,11 +258,11 @@ namespace WayHome.Tests
             Checkpoint.Last = null;
             yield return Open(MissionStep.Attack);
             Time.timeScale = 4f;
-            foreach (var p in new[] { new Vector3(6.3f, 0, 3), new Vector3(5, 0, 10), new Vector3(4.5f, 0, 24.5f), new Vector3(-10, 0, 24.8f), new Vector3(-15, 0, 26), new Vector3(-28.5f, 0, 31), new Vector3(-28.5f, 0, 92.5f), new Vector3(-28.5f, 0, 107) })
+            foreach (var p in new[] { new Vector3(6.3f, 0, 3), new Vector3(5, 0, 10), new Vector3(4.5f, 0, 24.5f), new Vector3(-10, 0, 24.8f), new Vector3(-15, 0, 26), new Vector3(-28.5f, 0, 31), new Vector3(-28.5f, 0, 92.5f), new Vector3(-22f, 0, 104), new Vector3(-7f, 0, 108), new Vector3(-1.6f, 0, 114), new Vector3(-1.6f, 0, 123) })
                 yield return Walk(p, true, 60f);
             Assert.AreEqual(MissionStep.Hill, Mission1.Instance.Step);
             Assert.AreEqual(100f, rig.health.Current);
-            for (float until = Time.time + 60f; GameSession.IsPlaying && Time.time < until;) yield return null;      // 답장을 쓰지 못하고 끝난다
+            for (float until = Time.time + 120f; GameSession.IsPlaying && Time.time < until;) yield return null;     // 집결지에서 말을 나누고, 답장을 쓰지 못하고 끝난다
             Debug.Log($"[측정] 우회 완료: {GameSession.Instance.Phase}, 교전한 적 {EnemyAI.All.Count(e => e.State == EnemyState.Combat)}명, {Telemetry.Current.minutes:0.0}분");
             Assert.AreEqual(SessionPhase.Complete, GameSession.Instance.Phase);
             Assert.AreEqual(0, EnemyAI.All.Count(e => e.State == EnemyState.Combat));
@@ -428,12 +428,12 @@ namespace WayHome.Tests
             float hurt = Telemetry.Current.damageTaken; bool back = false; IEnumerator Mend() { while (!back) { rig.health.Heal(100); foreach (var e in EnemyAI.All.ToArray()) if (e.State != EnemyState.Dead && (e.transform.position - rig.transform.position).sqrMagnitude < 5f) { Debug.Log($"[측정] 길을 막은 적 {e.transform.position:F1} {e.State}"); e.Health.Apply(new DamageInfo { amount = 999, direction = Vector3.forward }); } yield return null; } } mission.StartCoroutine(Mend()); float went = Time.time;
             var path = new UnityEngine.AI.NavMeshPath(); Vector3 at = rig.transform.position; UnityEngine.AI.NavMesh.SamplePosition(at, out var a, 2f, -1); Assert.IsTrue(UnityEngine.AI.NavMesh.CalculatePath(a.position, new Vector3(5.5f, 0, 19.5f), -1, path) && path.status == UnityEngine.AI.NavMeshPathStatus.PathComplete, "사격장으로 물러날 길이 없음"); foreach (var p in path.corners.Skip(1)) yield return Walk(p, false, 40f);
             back = true; Debug.Log($"[측정] 걸어서 물러난 {Time.time - went:0}초 동안 받은 피해 {Telemetry.Current.damageTaken - hurt:0}");
-            yield return Until(() => rig.phone.Messages.Any(m => m.sender == "세진"), 20f, "세진의 메시지");
+            Assert.AreEqual(5, mission.Grounds.GetComponentsInChildren<Performer>().Count(p => p.enabled), "물러나는 동안 사라진 사람이 있음");
             yield return Until(() => mission.Step == MissionStep.Attack, 45f, "포격"); rig.health.Heal(100); Time.timeScale = 4f;
-            foreach (var p in new[] { new Vector3(5.8f, 0, 1.6f), new Vector3(5.8f, 0, 6), new Vector3(4.5f, 0, 24.5f), new Vector3(-10, 0, 24.8f), new Vector3(-15, 0, 26), new Vector3(-28.5f, 0, 31), new Vector3(-28.5f, 0, 92.5f), new Vector3(-28.5f, 0, 104) }) yield return Walk(p, true, 70f);
+            foreach (var p in new[] { new Vector3(5.8f, 0, 1.6f), new Vector3(5.8f, 0, 6), new Vector3(4.5f, 0, 24.5f), new Vector3(-10, 0, 24.8f), new Vector3(-15, 0, 26), new Vector3(-28.5f, 0, 31), new Vector3(-28.5f, 0, 92.5f), new Vector3(-22f, 0, 104), new Vector3(-7f, 0, 108), new Vector3(-1.6f, 0, 114), new Vector3(-1.6f, 0, 123) }) yield return Walk(p, true, 70f);
             Assert.IsTrue(rig.phone.Messages.Any(m => m.sender == "지은"), "지은의 메시지가 오지 않음");
-            yield return Until(() => mission.Step == MissionStep.Hill, 10f, "뒷산");
-            yield return new WaitForSeconds(6f);
+            yield return Until(() => mission.Step == MissionStep.Hill, 10f, "뒷산"); Assert.Greater(rig.transform.position.y, 4f, "뒷산에 올라가지 못함"); yield return new WaitForSeconds(1.5f); Assert.AreEqual(5, mission.Grounds.GetComponentsInChildren<Performer>().Count(p => p.enabled && (p.transform.position - rig.transform.position).magnitude < 24f), "집결지에 다 모이지 않음");
+            yield return Until(() => Object.FindObjectsByType<Hud>(FindObjectsInactive.Exclude).Single().ObjectiveText.Contains("답장"), 60f, "답장할 차례");
             if (!rig.phone.IsOpen) rig.phone.Toggle();
             yield return Until(() => GameSession.Instance.Phase == SessionPhase.Complete, 60f, "결말");
             var last = rig.phone.Messages[rig.phone.Messages.Count - 1];
