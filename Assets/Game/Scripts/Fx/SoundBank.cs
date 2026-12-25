@@ -9,7 +9,7 @@ namespace WayHome
         PlayerShot, EnemyShot, DryFire, MagazineOut, MagazineIn, HitBody, HitHead, Impact, Whizz,
         Footstep, Hurt, Bandage, Pickup, PhoneBuzz, PhoneTap, FarBlast,
         Alert, Hum, PowerDown, Boom, Rattle, RadioStatic, Siren, Whistle, Wind, Ringing,
-        SniperShot, HeavyShot, Rocket, Cannon, FarGun, ShellOver, Bolt, Engine, Heart, FootHard, Drone
+        SniperShot, HeavyShot, Rocket, Cannon, FarGun, ShellOver, Bolt, Engine, Heart, FootHard, Drone, Jet
     }
 
     /// <summary>게임의 모든 효과음. Resources/Sounds/<이름>에 녹음한 소리가 있으면 그것을, 없으면 코드로 합성한 소리를 쓴다.</summary>
@@ -76,6 +76,7 @@ namespace WayHome
             Add(SoundId.Cannon, 3, 2.8f, t => Noise(t, 22f) * 1.2f + Noise(t, 2.6f) * .8f * Mathf.Clamp01(t * 40f) + Thump(t, 92f, 30f, 3.4f) * 1.5f, .13f);
             Add(SoundId.FarGun, 4, 3.2f, t => Noise(t, 2.1f) * Mathf.Clamp01(t * 16f) * .9f + Thump(t, 60f, 24f, 2.2f) * 1.1f + (t > .16f ? Thump(t - .16f, 48f, 25f, 2.6f) * .5f : 0f), .045f);
             Add(SoundId.ShellOver, 3, 2.4f, t => Noise(t, 0f) * Mathf.Exp(-Mathf.Pow((t - 1.15f) / .52f, 2f)) * (1f + .25f * Mathf.Sin(t * 31f)), .11f);
+            Add(SoundId.Jet, 1, 6f, t => { float e = t < 1.45f ? Mathf.Exp(-Mathf.Pow((t - 1.45f) / .42f, 2f)) : .25f * Mathf.Exp(-(t - 1.45f) * 4f) + .75f * Mathf.Exp(-(t - 1.45f) * .85f); return (Noise(t, 0f) * (1f + .5f * Mathf.Sin(2f * Mathf.PI * 23f * t) * Mathf.Sin(2f * Mathf.PI * 7.3f * t)) + Mathf.Sin(2f * Mathf.PI * 46f * t) * .30f) * e; }, .20f);
             Add(SoundId.Bolt, 1, .62f, t => Click(t, .0f, 760f) * .7f + Click(t, .17f, 1100f) + Click(t, .43f, 640f) * .9f + Noise(t, 9f) * .05f, .8f);
             Add(SoundId.Heart, 1, .5f, t => Thump(t, 62f, 38f, 17f) + (t > .19f ? Thump(t - .19f, 54f, 34f, 19f) * .7f : 0f), .25f);
             AddLoop(SoundId.Engine, 2f, t => { float r = 0f; for (int k = 1; k < 8; k++) r += Mathf.Sin(2f * Mathf.PI * 27f * k * t + k * k) / k * (k % 2 == 0 ? .7f : 1f); return r * (.75f + .25f * Mathf.Sin(2f * Mathf.PI * 13.5f * t)) + (Mathf.Sin(2f * Mathf.PI * 9f * t) > .55f ? .25f : 0f) * Mathf.Sin(2f * Mathf.PI * 410f * t); }, .5f, .10f);

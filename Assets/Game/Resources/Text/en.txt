@@ -1264,3 +1264,29 @@ OpenGameArt.org의 CC0 녹음	CC0 recordings from OpenGameArt.org
 개머리판으로 치기	Rifle butt
 [B] 바로 앞의 적은 개머리판으로 친다	[B] Strike an enemy right in front of you with the rifle butt
 개머리판	Rifle butt
+총 무늬	Weapon finish
+공장 그대로	Factory
+가을 들판	Autumn Fields
+눈 덮인 고개	Snowy Pass
+회색 거리	Grey Streets
+새벽 강	River at Dawn
+오래된 놋쇠	Old Brass
+기록 {0}개를 이루면 열린다	Unlocks with {0} records
+새 총 무늬가 열렸다. 설정에서 고른다	New weapon finish. Choose it in Settings
+공습	Air strike
+우리 전투기다! 머리 숙여!	Our jets! Heads down!
+코앞에서	Point-Blank
+한 전투에서 개머리판으로 적 셋을 쓰러뜨렸다	Downed three enemies with the rifle butt in one battle
+하늘이 돕는다	Help from Above
+스무 번을 이어서 쓰러뜨려 공습을 불렀다	Called an air strike with a chain of twenty
+드론 떼	Drone swarm
+하늘을 보고, 지붕 밑에 붙는다	Watch the sky and stay under a roof
+포격 뒤 돌격	Shelling, then a charge
+엎드려서 포격을 넘긴다	Lie flat until the shelling ends
+연막 속 공격	Attack through smoke
+가까이 올 때까지 보이지 않는다	You will not see them until they are close
+기갑 공격	Armored attack
+바주카포를 채우고 길을 본다	Load the rocket launcher and watch the road
+다음 공격	Next attack
+포격 끝났다! 온다!	The shelling is over! Here they come!
+연막이에요! 앞이 안 보여요!	Smoke! I can't see a thing!

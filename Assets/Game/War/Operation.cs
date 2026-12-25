@@ -133,7 +133,7 @@ namespace WayHome.War
         IEnumerator Start()
         {
             var at = Here.start; rig.controller.Teleport(Field.I.On(at.x, at.y, .05f), Here.yaw); lastKill = Time.time + 20f; battle.PlayerKill += _ => { lastKill = Time.time; Push = Mathf.Min(1f, Push + .05f); warned = false; }; rig.health.Died += _ => { banked = Kills; steel = Tanks; if (Fighting) fell[Step]++; };
-            if (Dormant) { Sleep(); yield return null; Armor(1, true); yield break; } Officer.Begin(this);
+            if (Dormant) { Sleep(); yield return null; Armor(1, true); yield break; } Weather.Veil = 0f; Officer.Begin(this); Overflight.Begin(this);
             yield return null; Hud.Objective(Here.goal); if (Array.Exists(Environment.GetCommandLineArgs(), a => a == "-perf")) yield break;
             bool fresh = tries <= 1, tale = (Flow.Opening | WithStory) && fresh && Step == Entry && Cinema.I != null && OpeningScene != null; WithStory = false;
             if (tale) { ChargeAt = float.MaxValue; yield return Cinema.I.Show(OpeningScene, Opened); lastKill = Time.time + 20f; battle.tankTruce = Time.time + 14f; }

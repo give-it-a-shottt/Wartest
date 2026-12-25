@@ -36,7 +36,7 @@ namespace WayHome.War
         }
 
         /// 해낸 일과 편지로 가는 자리
-        List<Menu.Item> Kept() => new() { new($"해낸 일      <size=26><color=#A8A499>{Feats.Count} / {Feats.All.Length}</color></size>", () => menu.Set("", Records(), true)), new($"편지      <size=26><color=#A8A499>{Letters.Count} / {Letters.All.Length}</color></size>", () => menu.Set("전장에서 찾은, 부치지 못한 편지", Mail(), true)), new("뒤로", () => menu.Back()) };
+        List<Menu.Item> Kept() => new() { new($"해낸 일      <size=26><color=#A8A499>{Feats.Count} / {Feats.All.Length}</color></size>", () => menu.Set("", Records(), true)), new($"편지      <size=26><color=#A8A499>{Letters.Count} / {Letters.All.Length}</color></size>", () => menu.Set("전장에서 찾은, 부치지 못한 편지", Mail(), true)), Finish.Row(), new("뒤로", () => menu.Back()) };
 
         /// 찾은 편지는 다시 읽고, 못 찾은 것은 어느 미션에 있는지만 알려 준다
         List<Menu.Item> Mail()

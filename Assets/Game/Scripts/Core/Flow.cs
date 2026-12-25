@@ -44,6 +44,8 @@ namespace WayHome
         [NoAutoStaticsCleanup] public static Fight Free;
         /// <summary>자유 전투와 버티기의 날씨: 0 맑음, 1 비, 2 안개</summary>
         public static int Sky { get => Chosen("free_sky"); set { Keep("free_sky", value); Write(); } }
+        /// <summary>고른 총 무늬</summary>
+        public static int Paint { get => Chosen("free_paint"); set { Keep("free_paint", value); Write(); } }
         public static readonly string[] Jobs = { "소총", "저격", "기관총", "바주카포", "전차" };
         /// <summary>자유 전투, 또는 끝없이 몰려오는 적을 막는 버티기(stand)를 시작한다</summary>
         public static void Skirmish(int map, int role, bool night, bool stand = false)

@@ -37,6 +37,7 @@ namespace WayHome.War
         /// 다섯 번을 이을 때마다: 수류탄, 드론, 포격 요청이 차례로 생긴다
         void Gift()
         {
+            if (Chain % 20 == 0 && Jet.Strike(battle, rig)) { Feats.Earn("strike"); SoundBank.Play2D(SoundId.RadioStatic, .5f); lines.Add(($"{Chain}번을 이었다  공습", Time.time)); return; }
             int k = Chain / 5; string what; if (k % 3 == 1 || k % 3 == 2 && Drones.I == null || k % 3 == 0 && battle.guns == null) { Roles.I.Gift(); what = "수류탄 하나"; } else if (k % 3 == 2) { Drones.I.Grant(); what = "드론 한 대"; } else { battle.guns.Grant(1); what = "포격 요청 하나"; } SoundBank.Play2D(SoundId.MagazineIn, .7f); lines.Add(($"{Chain}번을 이었다  {what}", Time.time + 1.5f)); if (lines.Count > 3) lines.RemoveAt(0); if (Chain >= 10) Feats.Earn("chain");
         }
         void Update()

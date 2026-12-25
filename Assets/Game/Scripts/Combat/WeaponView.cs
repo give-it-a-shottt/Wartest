@@ -44,7 +44,7 @@ namespace WayHome
         void Start()
         {
             if (models.Length == 0) { magazineHome = magazine.localPosition; homed = true; } if (rightArm != null) rightHome = rightArm.localPosition; armHome = leftArm.localPosition; armTurn = leftArm.localRotation;
-            fingers = leftArm.GetComponent<SkinnedMeshRenderer>();
+            fingers = leftArm.GetComponent<SkinnedMeshRenderer>(); gameObject.AddComponent<Finish>();
             for (int i = 0; i < fingers.sharedMesh.blendShapeCount; i++)
                 if (fingers.sharedMesh.GetBlendShapeName(i).EndsWith("Open")) openShape = i; else magazineShape = i;
             parts = GetComponentsInChildren<Renderer>(true);

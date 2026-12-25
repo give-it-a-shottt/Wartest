@@ -33,8 +33,29 @@ namespace WayHome.War
 
         protected override Vector2[][] Ways => Map == 1 ? Mission4.Roads : Map == 2 ? new Vector2[0][] : Mission2.Roads; protected override float Rest => Phases[0].hold; protected override string LogName => "stand"; public override float Home(int k, int columns, int row) => host.Home(k, columns, row);
         public override bool Fighting => !done; public override int Stock => 9; public int Chances => Mathf.Max(0, chances);
+        // ---------------------------------------------------------------- 공격의 성격
+        sealed class Turn { public string name, advice; public float men = 1f; }
+        static readonly Turn Buzz = new() { name = "드론 떼", advice = "하늘을 보고, 지붕 밑에 붙는다", men = .65f }, Barrage = new() { name = "포격 뒤 돌격", advice = "엎드려서 포격을 넘긴다" }, Smoke = new() { name = "연막 속 공격", advice = "가까이 올 때까지 보이지 않는다", men = .95f }, Steel = new() { name = "기갑 공격", advice = "바주카포를 채우고 길을 본다", men = .75f };
+        static readonly Turn[] AllTurns = { Buzz, Barrage, Smoke, Steel }; int cast = -1;
+        /// 셋째 공격부터 성격이 하나씩 붙는다. 총공격에는 없고, 같은 것이 잇달아 오지 않는다. 전차 길이 없는 고개에는 기갑 공격이 없다
+        Turn Of(int w) { if (cast < 0) cast = Random.Range(0, 12); return w < 2 || Big(w) ? null : AllTurns[(w + cast) % (Map == 2 ? 3 : 4)]; }
+        IEnumerator Shelling()
+        {
+            for (int i = 0; i < 9 + 2 * Level && !done; i++) { Vector2 s = Random.insideUnitCircle * 25f; if (i % 4 == 3) { Vector3 me = rig.transform.position; s = new Vector2(me.x - Here.target.x, me.z - Here.target.y) + Random.insideUnitCircle.normalized * (Level == 2 ? 4f : 6.5f); } guns.Rain(Field.I.On(Here.target.x + s.x, Here.target.y + s.y, 0f), 1, 0f); yield return new WaitForSeconds(Random.Range(.45f, .85f)); } yield return new WaitForSeconds(1.5f); if (!done && Rushing) { Charge(1f); Tell("박도윤 하사: 포격 끝났다! 온다!", .1f); }
+        }
+        IEnumerator Fogging()
+        {
+            const float Last = 46f; if (GetComponent<Mist>() == null) gameObject.AddComponent<Mist>(); float t0 = Time.time, puff = 0f; Color grey = Night || Map == 2 ? new(.40f, .41f, .43f, .80f) : new(.80f, .80f, .78f, .85f); Phase p = Here; while (Time.time - t0 < Last && !done)
+            {
+                float t = Time.time - t0; Weather.Veil = .75f * Mathf.Clamp01(t / 5f) * Mathf.Clamp01((Last - t) / 9f); if (t < Last - 9f && Time.time > puff) { puff = Time.time + .09f; Vector3 me = rig.transform.position; float wide = Map == 1 ? 15f : 40f; Fx.Smoke(Field.I.On((Map == 1 ? Here.target.x : me.x) + Random.Range(-wide, wide), Mathf.Max(me.z + 13f, p.hold + Random.Range(9f, 34f)), 2.2f), new Vector3(Random.Range(-.5f, .5f), Random.Range(.15f, .5f), Random.Range(-1.1f, -.3f)), Random.Range(8f, 13f), Random.Range(7f, 10f), grey); }
+                yield return null;
+            }
+            Weather.Veil = 0f;
+        }
+        IEnumerator Foretell(int w) { var turn = Of(w); if (turn == null) yield break; yield return new WaitForSeconds(4.4f); if (!done && !Rushing) { FindAnyObjectByType<BattleHud>()?.Tell($"다음 공격      {turn.name}      {turn.advice}", 6f); } }
+
         /// 물결마다 몰려오는 사람. 다섯 번째마다 총공격이다
-        static bool Big(int w) => w % 5 == 4; protected override int Waves => 999; protected override int Swell(int w) => Mathf.Min(90, Mathf.RoundToInt((15f + 6.5f * w) * (Map == 0 ? .85f : 1.2f) * (Big(w) ? 1.45f : 1f) * (Level == 0 ? .75f : Level == 2 ? 1.25f : 1f)));
+        static bool Big(int w) => w % 5 == 4; protected override int Waves => 999; protected override int Swell(int w) => Mathf.Min(90, Mathf.RoundToInt((15f + 6.5f * w) * (Map == 0 ? .85f : 1.2f) * (Of(w)?.men ?? 1f) * (Big(w) ? 1.45f : 1f) * (Level == 0 ? .75f : Level == 2 ? 1.25f : 1f)));
         public int Score => done ? final : Mathf.Max(0, Mathf.RoundToInt((Kills * 10 + Streak.Sum + Tanks * 150 + Drones.Downed * 40 + Wave * 300 + Wave * Wave * 20) * (Level == 0 ? .8f : Level == 2 ? 1.3f : 1f) * Today.Pay));
         public override string Corner => $"<size=26>처치 {Kills}      </size>{Score:N0}점"; public override (string, string) Fallen => ("쓰러졌다", chances > 0 ? $"남은 기회  {chances}번\n자리 뒤에서 다시 일어선다" : "더는 일어설 기회가 없다"); public override string Told => picking ? "하나를 고른다" : base.Told;
         /// <summary>자동 시험이 적는다</summary>
@@ -43,7 +64,7 @@ namespace WayHome.War
         protected override IEnumerator Opens(bool first)
         {
             GameSession.Instance.Revive = Rise; rig.health.Died += _ => chances--; var all = Roles.I; all.Refill(); all.Pick(Job, true); if (Job == 3) all.Tune(r => { if (r.magazine == 1) r.reserve = 9; }); if (host is Mission3 pass) { pass.Night(1.7f); pass.Stars.gap = 8f; pass.Stars.last = 30f; pass.Shade(); if (pass.boy != null) pass.boy.Hide(); }
-            rig.controller.Teleport(Field.I.On(Here.start.x, Here.start.y, .05f), 0f); yield return null; global::WayHome.War.Mount.Ready(this); Weather.Begin(this); Today.Begin(this); Streak.Begin(this); if (guns != null) guns.calm = Time.time + 20f; Hud.Objective(Here.goal); Tell("박도윤 하사: 여기서 버틴다. 물러설 데는 없다!", .8f); Tell("문태식: 상자 열어서 탄 채우고, 모래주머니 뒤로!", .6f); Hud.Hint("공격을 막을 때마다 셋 가운데 하나를 골라 강해진다", 10f);
+            rig.controller.Teleport(Field.I.On(Here.start.x, Here.start.y, .05f), 0f); if (Level < 2) rig.health.hurt *= .8f; yield return null; global::WayHome.War.Mount.Ready(this); Weather.Begin(this); Today.Begin(this); Streak.Begin(this); if (guns != null) guns.calm = Time.time + 20f; Hud.Objective(Here.goal); Tell("박도윤 하사: 여기서 버틴다. 물러설 데는 없다!", .8f); Tell("문태식: 상자 열어서 탄 채우고, 모래주머니 뒤로!", .6f); Hud.Hint("공격을 막을 때마다 셋 가운데 하나를 골라 강해진다", 10f);
         }
         /// 쓰러진 뒤: 자리 뒤에서 다시 선다
         void Rise()
@@ -55,8 +76,8 @@ namespace WayHome.War
         protected override void Lines(Phase p, float dt) { battle.line.x = Mathf.MoveTowards(battle.line.x, p.hold + (Inside ? 3f : 0f), dt * 2f); battle.line.y = Mathf.MoveTowards(battle.line.y, p.foe, dt * 4f); }
         protected override void WaveStarts(int w)
         {
-            FindAnyObjectByType<BattleHud>()?.Tell(Big(w) ? $"{w + 1}차 공격      총공격" : $"{w + 1}차 공격", 4f); if (Big(w)) { Charge(1f); Tell("한지호: 끝이 안 보여! 다 몰려온다!", .2f); }
-            if (Map != 2 && w >= 2 && (w % 2 == 0 || Big(w))) { var way = Map == 1 ? new[] { 2, 0 } : new[] { 5, 3, 4 }; int n = Mathf.Min(way.Length, 1 + w / 5); for (int k = 0; k < n; k++) Roll(1, Ways[way[(w / 2 + k) % way.Length]]); } if (w >= 1) Drones.I?.Swarm(Mathf.Min(6, (w + 1) / 2 + (Big(w) ? 2 : 0))); Mines(); if (w % 2 == 1) StartCoroutine(Fly());
+            FindAnyObjectByType<BattleHud>()?.Tell(Big(w) ? $"{w + 1}차 공격      총공격" : Of(w) is { } turn ? $"{w + 1}차 공격      {turn.name}" : $"{w + 1}차 공격", 4f); var kind = Of(w); if (kind == Barrage && guns != null) StartCoroutine(Shelling()); if (kind == Smoke) { StartCoroutine(Fogging()); Tell("이하람: 연막이에요! 앞이 안 보여요!", .2f); } if (Big(w)) { Charge(1f); Tell("한지호: 끝이 안 보여! 다 몰려온다!", .2f); }
+            if (Map != 2 && w >= 2 && kind != Buzz && (kind == Steel || Big(w) || w % 2 == 0 && kind != Smoke)) { var way = Map == 1 ? new[] { 2, 0 } : new[] { 5, 3, 4 }; int n = Mathf.Min(way.Length, 1 + w / 5 + (kind == Steel ? 1 : 0)); for (int k = 0; k < n; k++) Roll(1, Ways[way[(w / 2 + k) % way.Length]]); } if (w >= 1) Drones.I?.Swarm(kind == Buzz ? Mathf.Min(10, w + 3) : Mathf.Min(6, (w + 1) / 2 + (Big(w) ? 2 : 0))); Mines(); if (w % 2 == 1) StartCoroutine(Fly());
         }
         protected override void WaveEnds(int w) { if (guns != null) guns.calm = Mathf.Max(guns.calm, Time.time + 16f); Tell(w % 3 == 0 ? "박도윤 하사: 막았다! 숨 돌려, 금방 또 온다." : w % 3 == 1 ? "이하람: 다친 데 봐요. 지금 아니면 못 봐요." : "문태식: 탄 채워요, 탄!", .3f); if (w >= 4) Feats.Earn("stand5"); if (w >= 9) Feats.Earn("stand10"); StartCoroutine(Pick()); }
         protected override bool Pause => picking; protected override void Overrun() => End();
@@ -88,7 +109,7 @@ namespace WayHome.War
         {
             picking = true; yield return new WaitForSeconds(1.6f); var pool = boons.Where(b => Has(b.id) < b.most).OrderBy(_ => Random.value).Take(3).ToArray(); if (done || pool.Length == 0) { picking = false; yield break; } SoundBank.Play2D(SoundId.Pickup, .5f); choice = Choice.Show("다음 공격 전에 하나를 고른다", pool.Select(b => (b.name, b.text, Has(b.id))).ToArray()); Roles.Locked = true; float until = Time.time + 30f, robot = Time.time + 2f; int k = -1;
             while (k < 0 && !done) { k = choice.Answer; if (rig.inputs.simulated && Time.time > robot || Time.time > until) k = Random.Range(0, pool.Length); yield return null; }
-            Destroy(choice.gameObject); choice = null; if (!done) Take(pool[k]); yield return null; Roles.Locked = false; picking = false;
+            Destroy(choice.gameObject); choice = null; if (!done) Take(pool[k]); yield return null; Roles.Locked = false; picking = false; StartCoroutine(Foretell(Wave));
         }
         void Take(Boon b) { owned[b.id] = Has(b.id) + 1; b.give(this); SoundBank.Play2D(SoundId.MagazineIn, .7f); FindAnyObjectByType<BattleHud>()?.Tell($"{b.name}      {b.text}", 4f); }
 

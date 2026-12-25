@@ -14,7 +14,9 @@ namespace WayHome.War
         public static readonly string[] Names = { "맑음", "비", "안개" }; public const int Rain = 1, Fog = 2;
         static Weather I; public int kind; Daylight day; Light sun; Camera cam; Material sky, given; readonly List<Material> soaked = new();
         /// <summary>눈앞이 가려지는 정도 (0 맑음, 1 짙은 안개)</summary>
-        public static float Murk => I == null ? 0f : I.kind == Fog ? 1f : .22f;
+        public static float Murk => Mathf.Max(Veil, I == null ? 0f : I.kind == Fog ? 1f : .22f);
+        /// <summary>싸움터에 깔린 연막의 짙기. 전투를 시작할 때 걷힌다</summary>
+        public static float Veil;
         public static void Begin(Operation m)
         {
             int k = Flow.Free == null ? 0 : Flow.Free.sky; if (k == 0 || I != null) return; I = new GameObject("날씨").AddComponent<Weather>(); I.kind = k; I.sun = m.battle.sun != null ? m.battle.sun.GetComponent<Light>() : RenderSettings.sun; I.cam = m.rig.controller.cam;

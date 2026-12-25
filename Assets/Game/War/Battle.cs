@@ -272,14 +272,14 @@ namespace WayHome.War
         /// 개머리판이 닿는 가장 가까운 적을 쓰러뜨린다
         bool Blow(Vector3 from, Vector3 dir, float reach)
         {
-            int i = Close(from, dir, reach, .55f); if (i < 0) return false; Fall(i, dir, War.Me, Random.Range(8f, 15f)); if (Streak.I != null) Streak.I.Bonus("개머리판", 15); return true;
+            int i = Close(from, dir, reach, .55f); if (i < 0) return false; Fall(i, dir, War.Me, Random.Range(8f, 15f)); if (++butts == 3) Feats.Earn("butt"); if (Streak.I != null) Streak.I.Bonus("개머리판", 15); return true;
         }
         /// <summary>눈앞 reach 안에 선 적. 없으면 -1</summary>
         internal int Close(Vector3 from, Vector3 dir, float reach, float cone)
         {
             int best = -1; float near = reach; float2 o = float2(from.x, from.z), d = normalizesafe(float2(dir.x, dir.z)); for (int i = men.Length / 2; i < men.Length; i++) { var m = men[i]; if (m.alive == 0) continue; float2 to = m.pos - o; float l = length(to); if (l >= near || l > .5f && dot(to / l, d) < cone) continue; Vector3 body = new(m.pos.x, Field.I.Height(new Vector3(m.pos.x, 0, m.pos.y)) + m.lift + .9f, m.pos.y); if (Mathf.Abs(body.y + .3f - from.y) > 1.7f || Physics.Linecast(from, body, Layers.WorldMask, QueryTriggerInteraction.Ignore)) continue; near = l; best = i; } return best;
         }
-        float nextClose; void Teach()
+        int butts; float nextClose; void Teach()
         {
             if (Time.time < nextClose) return; nextClose = Time.time + .35f; if (rig.inputs.simulated || !rig.CanAct || Flow.Chosen("note_strike") > 0 || Close(rig.EyePosition, rig.controller.cam.transform.forward, 4f, .6f) < 0) return; Flow.Record("note_strike", 1); Hud.Hint("[B] 바로 앞의 적은 개머리판으로 친다", 6f);
         }

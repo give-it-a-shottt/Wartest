@@ -85,6 +85,7 @@ namespace WayHome
                 new Item("시야각", () => $"‹  {Options.Fov:0}°  ›", d => { Options.Fov += d * 3f; if (inputs != null) inputs.GetComponent<PlayerController>().baseFov = Options.Fov; }),
                 new Item("화면 흔들림", () => $"‹  {Mathf.RoundToInt(Options.Shake * 100f)}%  ›", d => Options.Shake += d * .25f),
                 new Item("자막 크기", () => Options.Subtitle > 1.3f ? "‹  아주 크게  ›" : Options.Subtitle > 1.1f ? "‹  크게  ›" : "‹  보통  ›", d => Options.Subtitle += d * .2f),
+                Finish.Row(),
                 new Item("그림 품질", () => $"‹  {Options.QualityName}  ›", d => Options.Quality += d),
                 new Item("화면", () => Screen.fullScreen ? "‹  전체 화면  ›" : "‹  창  ›", _ => Options.ToggleWindow()),
                 new Item("키 바꾸기", () => m.Set("바꿀 줄을 고르고 새 키를 누른다.", Bindings(m), true)),
