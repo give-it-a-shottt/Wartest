@@ -102,6 +102,11 @@ namespace WayHome
                 rot *= Quaternion.Euler(-14f * tilt, 16f * tilt, -40f * tilt);
                 hand = Ramp(p, .02f, .23f, .79f, .98f); path = new Vector3(-.01f, -.105f, -.01f) * pull;
             }
+            if (weapon.Current == Weapon.State.Striking)
+            {
+                // 뒤로 당겼다가 개머리판을 오른쪽에서 앞으로 돌려 친다
+                float back = Pulse(p, .17f, .12f), hit = Bell2(p, .20f, .38f, .46f, .92f); pos += new Vector3(.05f, -.01f, -.07f) * back + new Vector3(-.13f, .06f, .17f) * hit; rot *= Quaternion.Euler(6f * back - 10f * hit, 10f * back - 74f * hit, -6f * back + 30f * hit);
+            }
             if (homed) magazine.localPosition = magazineHome + path; MoveLeftHand(hand, path);
             if (models.Length > 0 && models[now].bolt != null)
             {

@@ -6,7 +6,7 @@ namespace WayHome
     /// <summary>플레이어 소총. 화면 정보를 끄면(F2) 남은 탄약은 탄창 확인으로만 알 수 있다.</summary>
     public class Weapon : MonoBehaviour
     {
-        public enum State { Ready, Reloading, Checking }
+        public enum State { Ready, Reloading, Checking, Striking }
 
         public GameBalance balance;
         public PlayerRig rig;
@@ -59,7 +59,7 @@ namespace WayHome
             if (!rig.CanAct || !Armed) { reloadHeldSince = -1f; return; }
             var input = rig.inputs;
 
-            UpdateState();
+            if (input.strikeDown) TryStrike(); UpdateState();
             bool aiming = input.aim && !Lowered && Current == State.Ready;
             Aim01 = Mathf.MoveTowards(Aim01, aiming ? 1f : 0f, Time.deltaTime / 0.16f);
             HandleReloadKey(input);
@@ -96,6 +96,7 @@ namespace WayHome
                 Reserve -= moved;
                 SoundBank.Play2D(SoundId.MagazineIn, .8f);
             }
+            if (Current == State.Striking && !blown && StateProgress >= .36f) { blown = true; Strike(); }
             if (StateProgress >= 1f)
             {
                 if (Current == State.Checking) MagazineChecked?.Invoke(DescribeAmmo());
@@ -110,6 +111,26 @@ namespace WayHome
             magazineSwapped = false;
             SoundBank.Play2D(SoundId.MagazineOut, .8f);
             return true;
+        }
+
+        // ---------------------------------------------------------------- 개머리판
+        /// <summary>군중 전투에서 바로 앞의 적을 친다: 눈의 자리, 보는 방향, 닿는 거리</summary>
+        public static Func<Vector3, Vector3, float, bool> Blow; const float BlowReach = 2.3f; bool blown;
+        /// <summary>개머리판으로 친다. 재장전하다가도 칠 수 있다. 그러면 재장전은 처음부터 다시 한다</summary>
+        public bool TryStrike()
+        {
+            if (!Armed || Current == State.Striking || switching || endless || rig.controller.IsVaulting || rig.phone.IsOpen || rig.vitals.IsBandaging || rig.controller.burden < 1f || !rig.CanAct) return false;
+            Begin(State.Striking, .66f); blown = false; reloadHeldSince = -1f; SoundBank.Play2D(SoundId.Footstep, 1f); return true;
+        }
+        void Strike()
+        {
+            Transform cam = rig.controller.cam.transform; Vector3 from = cam.position, way = cam.forward; bool hit = false; rig.controller.Shake(.16f);
+            foreach (var c in Physics.OverlapSphere(from + way * (BlowReach * .5f), BlowReach * .5f, 1 << Layers.Enemy, QueryTriggerInteraction.Collide))
+            {
+                var zone = c.GetComponent<HitZone>(); if (zone == null || zone.owner.IsDead) continue; Vector3 p = c.bounds.center; if (Vector3.Dot((p - from).normalized, way) < .5f || Physics.Linecast(from, p, Layers.WorldMask, QueryTriggerInteraction.Ignore)) continue; zone.owner.Apply(new DamageInfo { amount = 150f, point = p, direction = way, sourcePosition = from }); hit = true; break;
+            }
+            if (!hit && Blow != null) hit = Blow(from, way, BlowReach); if (hit) { SoundBank.Play2D(SoundId.HitBody, 1f); rig.controller.Shake(.30f); HitEnemy?.Invoke(false); }
+            else if (Physics.Raycast(from, way, out var wall, 1.5f, Layers.WorldMask, QueryTriggerInteraction.Ignore)) SoundBank.PlayAt(SoundId.Impact, wall.point, .5f); Noise.Emit(from, 6f);
         }
 
         public bool TryCheckMagazine()
@@ -157,7 +178,7 @@ namespace WayHome
                 {
                     Fx.Impact(hit.point, hit.normal);
                     SoundBank.PlayAt(SoundId.Impact, hit.point, .6f);
-                    hit.collider.GetComponentInParent<RangeTarget>()?.Hit();
+                    hit.collider.GetComponentInParent<RangeTarget>()?.Hit(); hit.collider.GetComponentInParent<IShot>()?.Shot(direction);
                     Noise.Emit(hit.point, 6f);
                 }
             }

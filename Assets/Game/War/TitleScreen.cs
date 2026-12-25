@@ -28,12 +28,15 @@ namespace WayHome.War
             var list = new List<Menu.Item>(); if (Flow.CanContinue) { var c = Flow.Chapters[Flow.Data.chapter]; list.Add(new Menu.Item($"이어하기      <size=26><color=#A8A499>{c.Name}</color></size>", Flow.Continue)); }
             list.Add(new Menu.Item("새 게임", () => { if (!Flow.CanContinue) { Flow.NewGame(); return; } menu.Set("이어하던 기록은 지워진다.", new List<Menu.Item> { new("처음부터 시작한다", Flow.NewGame), new("돌아간다", () => menu.Back()) }, true); }));
             list.Add(new Menu.Item("미션 고르기", () => { var pick = new List<Menu.Item>(); foreach (var c in Flow.Chapters) { int n = c.Number - 1; bool open = c.ready && n <= Flow.Data.reached; pick.Add(new Menu.Item(open ? $"{c.Name}      <size=26><color=#A8A499>{c.when},  집까지 {c.left} km</color></size>" : c.ready ? $"{c.Name}      <size=26>아직 가 보지 못했다</size>" : $"{c.Name}      <size=26>만드는 중</size>", () => Flow.Begin(n)) { dim = !open }); } pick.Add(new Menu.Item("뒤로", () => menu.Back())); menu.Set("", pick, true); }));
+            list.Add(new Menu.Item($"오늘의 싸움      <size=26><color=#A8A499>{System.DateTime.Now.Month}월 {System.DateTime.Now.Day}일</color></size>", () => menu.Set("날마다 바뀌는 싸움 하나. 오늘 안에는 몇 번이든 다시 할 수 있다.", Daily(), true)));
             list.Add(new Menu.Item("자유 전투", () => menu.Set("거점 넷을 뺏고 지킨다. 마지막 거점까지 차지하면 이긴다.", Skirmish(), true)));
             list.Add(new Menu.Item("버티기", () => menu.Set("한자리에서 몰려오는 적을 끝까지 막는다. 공격을 막을 때마다 강해진다.", Endure(), true)));
-            list.Add(new Menu.Item($"편지      <size=26><color=#A8A499>{Letters.Count} / {Letters.All.Length}</color></size>", () => menu.Set("전장에서 찾은, 부치지 못한 편지", Mail(), true)));
-            list.Add(new Menu.Item($"기록      <size=26><color=#A8A499>{Feats.Count} / {Feats.All.Length}</color></size>", () => menu.Set("", Records(), true)));
+            list.Add(new Menu.Item($"기록과 편지      <size=26><color=#A8A499>{Feats.Count + Letters.Count} / {Feats.All.Length + Letters.All.Length}</color></size>", () => menu.Set("", Kept(), true)));
             list.Add(new Menu.Item("설정", () => menu.Set("", Menu.Settings(menu, rig.inputs), true))); list.Add(new Menu.Item("끝내기", Flow.Quit)); return list;
         }
+
+        /// 해낸 일과 편지로 가는 자리
+        List<Menu.Item> Kept() => new() { new($"해낸 일      <size=26><color=#A8A499>{Feats.Count} / {Feats.All.Length}</color></size>", () => menu.Set("", Records(), true)), new($"편지      <size=26><color=#A8A499>{Letters.Count} / {Letters.All.Length}</color></size>", () => menu.Set("전장에서 찾은, 부치지 못한 편지", Mail(), true)), new("뒤로", () => menu.Back()) };
 
         /// 찾은 편지는 다시 읽고, 못 찾은 것은 어느 미션에 있는지만 알려 준다
         List<Menu.Item> Mail()
@@ -55,14 +58,22 @@ namespace WayHome.War
         List<Menu.Item> Skirmish()
         {
             var best = new Menu.Item("", null) { dim = true }; best.text = () => { int n = Flow.Chosen(new Flow.Fight { map = map, role = Role, night = Dark }.Key); return n > 0 ? $"<size=28>최고 기록   {n:N0}점</size>" : "<size=28>아직 기록이 없다</size>"; };
-            return new List<Menu.Item> { new("싸움터로 간다", () => Flow.Skirmish(map, Role, Dark)), new("싸움터", () => $"‹  {Flow.Grounds[map].name}  ›", d => map = (map + d + Flow.Grounds.Length) % Flow.Grounds.Length), new("맡을 일", () => $"‹  {Flow.Jobs[Role]}  ›", d => { int all = Flow.Grounds[map].tank ? 5 : 4; job = (Role + d + all) % all; }), new("때", () => Flow.Grounds[map].when < 0 ? $"‹  {(dark ? "달밤" : "아침")}  ›" : Dark ? "달밤" : "한낮", _ => { if (Flow.Grounds[map].when < 0) dark = !dark; }), new("난이도", () => $"‹  {Flow.Levels[Flow.Data.level]}  ›", d => { Flow.Data.level = (Flow.Data.level + d + 3) % 3; Flow.Write(); }), best, new("뒤로", () => menu.Back()) };
+            return new List<Menu.Item> { new("싸움터로 간다", () => Flow.Skirmish(map, Role, Dark)), new("싸움터", () => $"‹  {Flow.Grounds[map].name}  ›", d => map = (map + d + Flow.Grounds.Length) % Flow.Grounds.Length), new("맡을 일", () => $"‹  {Flow.Jobs[Role]}  ›", d => { int all = Flow.Grounds[map].tank ? 5 : 4; job = (Role + d + all) % all; }), new("때", () => Flow.Grounds[map].when < 0 ? $"‹  {(dark ? "달밤" : "아침")}  ›" : Dark ? "달밤" : "한낮", _ => { if (Flow.Grounds[map].when < 0) dark = !dark; }), new("날씨", () => $"‹  {Weather.Names[Mathf.Clamp(Flow.Sky, 0, 2)]}  ›", d => Flow.Sky = (Flow.Sky + d + 3) % 3), new("난이도", () => $"‹  {Flow.Levels[Flow.Data.level]}  ›", d => { Flow.Data.level = (Flow.Data.level + d + 3) % 3; Flow.Write(); }), best, new("뒤로", () => menu.Back()) };
+        }
+
+        /// 오늘의 싸움: 조건은 날짜가 정하고 난이도만 고른다
+        List<Menu.Item> Daily()
+        {
+            var f = Today.Of(Today.Number); var rule = Today.Twist(f.day); var g = Flow.Grounds[f.map]; Menu.Item Row(string name, string text) => new(name, () => $"<size=30>{text}</size>", null);
+            var best = new Menu.Item("", null) { dim = true }; best.text = () => { int n = Flow.Chosen(f.Key); return n > 0 ? $"<size=28>오늘의 최고 기록   {n:N0}점</size>" : "<size=28>오늘은 아직 싸우지 않았다</size>"; };
+            return new List<Menu.Item> { new("싸우러 간다", () => Flow.Begin(f)), Row("싸움터", $"{g.name}   {(f.stand ? "버티기" : "자유 전투")}"), Row("맡을 일", Flow.Jobs[f.role]), Row("때", $"{(f.map == 1 ? "한낮" : f.night ? "달밤" : "아침")}   {Weather.Names[f.sky]}"), Row("조건", $"<color=#F5BD61>{rule.name}</color>   {rule.text}"), new("난이도", () => $"‹  {Flow.Levels[Flow.Data.level]}  ›", d => { Flow.Data.level = (Flow.Data.level + d + 3) % 3; Flow.Write(); }), best, new("뒤로", () => menu.Back()) };
         }
 
         /// 버티기를 고르는 자리
         List<Menu.Item> Endure()
         {
             int Gun() => Mathf.Min(3, job); var best = new Menu.Item("", null) { dim = true }; best.text = () => { string key = new Flow.Fight { map = map, night = Dark, stand = true }.Key; int n = Flow.Chosen(key); return n > 0 ? $"<size=28>최고 기록   {n:N0}점   막아 낸 공격 {Flow.Chosen(key + "w")}번</size>" : "<size=28>아직 기록이 없다</size>"; };
-            return new List<Menu.Item> { new("자리로 간다", () => Flow.Skirmish(map, Gun(), Dark, true)), new("싸움터", () => $"‹  {Flow.Grounds[map].name}  ›", d => map = (map + d + Flow.Grounds.Length) % Flow.Grounds.Length), new("무기", () => $"‹  {Flow.Jobs[Gun()]}  ›", d => job = (Gun() + d + 4) % 4), new("때", () => Flow.Grounds[map].when < 0 ? $"‹  {(dark ? "달밤" : "아침")}  ›" : Dark ? "달밤" : "한낮", _ => { if (Flow.Grounds[map].when < 0) dark = !dark; }), new("난이도", () => $"‹  {Flow.Levels[Flow.Data.level]}  ›", d => { Flow.Data.level = (Flow.Data.level + d + 3) % 3; Flow.Write(); }), best, new("뒤로", () => menu.Back()) };
+            return new List<Menu.Item> { new("자리로 간다", () => Flow.Skirmish(map, Gun(), Dark, true)), new("싸움터", () => $"‹  {Flow.Grounds[map].name}  ›", d => map = (map + d + Flow.Grounds.Length) % Flow.Grounds.Length), new("무기", () => $"‹  {Flow.Jobs[Gun()]}  ›", d => job = (Gun() + d + 4) % 4), new("때", () => Flow.Grounds[map].when < 0 ? $"‹  {(dark ? "달밤" : "아침")}  ›" : Dark ? "달밤" : "한낮", _ => { if (Flow.Grounds[map].when < 0) dark = !dark; }), new("날씨", () => $"‹  {Weather.Names[Mathf.Clamp(Flow.Sky, 0, 2)]}  ›", d => Flow.Sky = (Flow.Sky + d + 3) % 3), new("난이도", () => $"‹  {Flow.Levels[Flow.Data.level]}  ›", d => { Flow.Data.level = (Flow.Data.level + d + 3) % 3; Flow.Write(); }), best, new("뒤로", () => menu.Back()) };
         }
 
         void Update()

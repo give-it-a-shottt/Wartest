@@ -85,7 +85,7 @@ namespace WayHome.War
         [ReadOnly] public NativeArray<float4> covers; [ReadOnly] public NativeArray<float3> walls, solids; public NativeArray<int> owner;      // 숨을 곳 (x, z, 반지름, 0 물건 / 1 구덩이와 교통호), 총알을 막는 건물, 숨을 곳의 주인
         public bool seen; public float2 heading; int hunts;
         public float2 rear; public float3 deck; public float2 line, prize; public bool charge, over, hush;       // 아군과 적이 넘지 않는 선 (z), 되찾으러 갈 자리, 함께 전진하는 중, 적이 물러나는 중
-        public float time, lethal, playerPush, dusk; public uint seed; public int tick; public float3 player, muzzleA, kneelA, proneA, muzzleB, kneelB, proneB; public bool lowly; bool town; Random rng;
+        public float time, lethal, playerPush, dusk, reach; public uint seed; public int tick; public float3 player, muzzleA, kneelA, proneA, muzzleB, kneelB, proneB; public bool lowly; bool town; Random rng;
 
         public void Execute()
         {
@@ -248,7 +248,7 @@ namespace WayHome.War
             for (int a = 0; a < 7; a++)
             {
                 int j; bool shown = a == 0; if (shown) { j = men[m.squad * War.PerSquad + rng.NextInt(War.PerSquad)].target; if (j < 0) continue; } else { int s = a < 5 ? q.foe : q.foe2; if (s < 0) continue; j = s * War.PerSquad + rng.NextInt(War.PerSquad); } var t = men[j];      // 첫 번은 옆 사람이 가리키는 적
-                float2 way = t.pos - m.pos; float l = length(way); if (t.alive == 0 || l > War.Reach || l < .1f) continue; bool loud = t.quiet > time - 1.5f;
+                float2 way = t.pos - m.pos; float l = length(way); if (t.alive == 0 || l > reach || l < .1f) continue; bool loud = t.quiet > time - 1.5f;
                 // 사람의 눈: 앞쪽 120도, 가까우면 옆까지. 멀거나 낮거나 숨어 있으면 놓치고, 쏘거나 뛰면 눈에 띈다
                 if (!shown) { float c = dot(way / l, look); if (c < (l < 22f ? -.1f : .5f) && !(loud && l < 60f)) continue; float see = 2.2f * exp(-l * (1f + dusk) / 75f) * (t.kneel == 2 ? .4f : t.kneel == 1 ? .65f : 1f) * (t.low == 1 ? .7f : 1f) * (t.moving == 1 ? 1.6f : 1f) * (loud ? 2.4f : 1f); if (rng.NextFloat() > see) continue; } if (War.Open(sight, town, eye, Eye(t, Tall.Seen(t.kneel))) && !Walled(m.pos, t.pos)) return j;
             }

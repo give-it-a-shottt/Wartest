@@ -246,6 +246,8 @@ namespace WayHome.EditorTools
 
         // ------------------------------------------------------------ 배치
         /// 모델을 놓는다. 충돌체는 만들지 않는다.
+        /// <summary>쏘면 터지는 드럼통의 붉은 칠</summary>
+        public static Material Oil() => World("OilRed", "Metal", 2f, C(.46f, .055f, .035f), variation: .55f, splash: .6f);
         public static GameObject Place(string model, Transform parent, Vector3 position, float yaw = 0, float scale = 1, bool fixedInPlace = true)
         {
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}/Models/{model}.fbx");

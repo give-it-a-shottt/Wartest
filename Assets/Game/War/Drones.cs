@@ -37,7 +37,7 @@ namespace WayHome.War
         void Start() { battle = GetComponent<Battle>(); rig = battle.rig; if (run != (object)Telemetry.Current) { run = Telemetry.Current; Sent = Downed = Struck = Spotted = 0; met = metDart = shown = false; } Models(); }
         public void Grant() { Left = Mathf.Min(most, Left + 1); } [System.NonSerialized] public int most = 2;
         /// <summary>자폭 드론 여러 대가 잇달아 온다</summary>
-        public void Swarm(int n) { swarm += n; nextSwarm = Time.time + Random.Range(6f, 10f); } int swarm; float nextSwarm;
+        public void Swarm(int n) { swarm += Today.Busy < 1f ? n * 2 : n; nextSwarm = Time.time + Random.Range(6f, 10f); } int swarm; float nextSwarm;
 
         /// 이야기 장면, 휴전, 싸움이 끝난 뒤에는 날지 않는다
         bool Quiet { get { var m = battle.mission; return m == null || m.Dormant || !m.Fighting || battle.hush || battle.over || Cinema.Playing || rig.health.IsDead; } }
@@ -53,7 +53,7 @@ namespace WayHome.War
             // 처음 한 번, 조금 싸운 뒤에 띄우는 법을 알려 준다
             if (!shown && !quiet && rig.CanAct && Left > 0 && !(stage == 0 && Field.I.map == Field.Map.Valley) && (since += dt) > 26f && Danger <= 0f) { shown = true; Hud.Hint("[V] 드론 띄우기   몰고 가서 적에게 부딪힌다", 10f); }
         }
-        static float Pace => Flow.Hurt < .8f ? 1.4f : Flow.Hurt > 1.2f ? .8f : 1f;
+        static float Pace => (Flow.Hurt < .8f ? 1.4f : Flow.Hurt > 1.2f ? .8f : 1f) * Today.Busy;
 
         // ---------------------------------------------------------------- 보내기
         void Send(float now)

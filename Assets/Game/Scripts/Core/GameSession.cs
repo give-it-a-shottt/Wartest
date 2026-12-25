@@ -43,7 +43,9 @@ namespace WayHome
         }
 
         Panel panel;
-        System.Collections.Generic.List<Menu.Item> PauseItems(Menu m) { var list = Paused(m); if (Flow.Free != null) { list.RemoveAt(1); list[1] = new Menu.Item("이 싸움을 처음부터", () => Restart(false)); } return list; }
+        System.Collections.Generic.List<Menu.Item> PauseItems(Menu m) { var list = Paused(m); if (Flow.Free != null) { list.RemoveAt(1); list[1] = new Menu.Item("이 싸움을 처음부터", () => Restart(false)); } if (!rig.Held && !Cinema.Playing) list.Insert(Flow.Free != null ? 2 : 3, new Menu.Item("사진 찍기", Photo)); return list; }
+        /// <summary>멈춘 채로 카메라만 떼어 돌아다닌다</summary>
+        public void Photo() { if (panel != null) { panel.Close(); panel = null; } LockCursor(true); PhotoMode.Begin(rig); }
         System.Collections.Generic.List<Menu.Item> Paused(Menu m) => new()
         {
             new Menu.Item("계속하기", () => SetPaused(false)), new Menu.Item("마지막 저장 지점부터", () => Restart(true)), new Menu.Item("이 미션을 처음부터", () => Restart(false)),
@@ -69,6 +71,7 @@ namespace WayHome
                     if (input.pauseDown || lostFocus) SetPaused(true);
                     break;
                 case SessionPhase.Paused:
+                    if (PhotoMode.On) break;
                     if (input.pauseDown && (panel == null || !panel.menu.Back())) SetPaused(false);
                     break;
                 case SessionPhase.Dead:
@@ -120,7 +123,7 @@ namespace WayHome
         {
             sameRun = fromSave;
             if (!fromSave) { Checkpoint.Last = null; Mission1.StartAt = null; }
-            Time.timeScale = 1f; if (Flow.Free != null) { Flow.Skirmish(Flow.Free.map, Flow.Free.role, Flow.Free.night, Flow.Free.stand); return; } if (!fromSave && Flow.Running) { Flow.Begin(Flow.Current); return; }
+            Time.timeScale = 1f; if (Flow.Free != null) { Flow.Begin(Flow.Free); return; } if (!fromSave && Flow.Running) { Flow.Begin(Flow.Current); return; }
             var scene = SceneManager.GetActiveScene();
 #if UNITY_EDITOR
             // 빌드 목록에 없는 장면도 에디터에서 다시 시작할 수 있게 한다

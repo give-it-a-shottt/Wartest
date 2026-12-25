@@ -21,7 +21,7 @@ namespace WayHome
         {
             new Key("Up", "앞으로 걷기", "<Keyboard>/w", null), new Key("Left", "왼쪽으로 걷기", "<Keyboard>/a", null), new Key("Down", "뒤로 걷기", "<Keyboard>/s", null), new Key("Right", "오른쪽으로 걷기", "<Keyboard>/d", null),
             new Key("Sprint", "달리기, 숨 참기", "<Keyboard>/leftShift", "L3"), new Key("Crouch", "누르는 동안 숙이기", "<Keyboard>/leftCtrl", "B"), new Key("Low", "앉기", "<Keyboard>/c", "B"), new Key("Prone", "엎드리기", "<Keyboard>/z", "R3"), new Key("Jump", "넘기, 장면 넘기기", "<Keyboard>/space", "LB"),
-            new Key("Reload", "재장전", "<Keyboard>/r", "X"), new Key("Swap", "바주카포 꺼내기", "<Keyboard>/q", "Y"), new Key("Grenade", "수류탄 던지기", "<Keyboard>/g", "RB"), new Key("Call", "포격 부르기", "<Keyboard>/t", "◀"), new Key("Drone", "드론 띄우기", "<Keyboard>/v", "LB+◀"), new Key("Send", "분대 보내기, 부르기", "<Keyboard>/x", "LB+▶"), new Key("Interact", "줍기, 열기, 타기", "<Keyboard>/e", "A"), new Key("Bandage", "붕대 감기", "<Keyboard>/h", "▼"), new Key("Light", "손전등", "<Keyboard>/f", "▲"), new Key("Phone", "휴대폰", "<Keyboard>/tab", "View"),
+            new Key("Reload", "재장전", "<Keyboard>/r", "X"), new Key("Swap", "바주카포 꺼내기", "<Keyboard>/q", "Y"), new Key("Grenade", "수류탄 던지기", "<Keyboard>/g", "RB"), new Key("Call", "포격 부르기", "<Keyboard>/t", "◀"), new Key("Drone", "드론 띄우기", "<Keyboard>/v", "LB+◀"), new Key("Send", "분대 보내기, 부르기", "<Keyboard>/x", "LB+▶"), new Key("Strike", "개머리판으로 치기", "<Keyboard>/b", "LB+X"), new Key("Interact", "줍기, 열기, 타기", "<Keyboard>/e", "A"), new Key("Bandage", "붕대 감기", "<Keyboard>/h", "▼"), new Key("Light", "손전등", "<Keyboard>/f", "▲"), new Key("Phone", "휴대폰", "<Keyboard>/tab", "View"),
         };
         /// <summary>지금 게임패드로 하고 있는가. 안내 글이 패드의 단추로 바뀐다.</summary>
         [NoAutoStaticsCleanup] public static bool Pad { get; private set; }

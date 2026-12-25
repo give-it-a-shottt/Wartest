@@ -28,7 +28,7 @@ namespace WayHome.War
         {
             QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; Screen.SetResolution(1920, 1080, FullScreenMode.Windowed); yield return null; rig = PlayerRig.Instance; rig.inputs.simulated = true; yield return null; GameSession.Instance.SetPaused(false);
             if (Mission6.I != null) { yield return Town(); yield break; }
-            rig.health.Damaged += _ => hits++; var alive = StartCoroutine(Alive()); yield return new WaitForSecondsRealtime(4f); sb.AppendLine($"{SystemInfo.graphicsDeviceName} {SystemInfo.graphicsDeviceType} {Screen.width}x{Screen.height}, forest {Battle.I.meadow.Trees}");
+            rig.health.Damaged += _ => hits++; var alive = StartCoroutine(Alive()); yield return new WaitForSecondsRealtime(4f); if (Array.IndexOf(Environment.GetCommandLineArgs(), "-photo") >= 0) { yield return Picture(); yield break; } sb.AppendLine($"{SystemInfo.graphicsDeviceName} {SystemInfo.graphicsDeviceType} {Screen.width}x{Screen.height}, forest {Battle.I.meadow.Trees}");
             void Line() => sb.AppendLine($"   t {Time.timeSinceLevelLoad:0} alive {Battle.I.Alive(0)}/{Battle.I.Alive(1)} lost {Battle.I.Lost(0)}/{Battle.I.Lost(1)} front {Battle.I.Front:0} hits on me {hits}");
             if (Field.I.Town)
             {
@@ -37,6 +37,12 @@ namespace WayHome.War
             yield return Spot("ridge", -8, -146, 0, 60, 0, 6f); Line(); yield return Spot("line", -40, -52, -30, 40, 0, 6f); yield return Spot("line east", 40, -46, 80, 10, 0, 6f); yield return Spot("behind enemy", 0, 80, -10, -30, 0, 6f); Line(); yield return Spot("high", 0, -60, 0, 40, 45, 5f);
             Roles.I.Pick(1); yield return null; rig.inputs.aim = true; yield return Spot("scope", -8, -146, 10, 60, 0, 5f); rig.inputs.aim = false; yield return new WaitForSecondsRealtime(.4f); Roles.I.Pick(2); yield return null; rig.inputs.fire = true; yield return Spot("machine gun", -40, -58, -30, 40, 0, 6f); rig.inputs.fire = false; Line();
             StopCoroutine(alive); File.WriteAllText(Out("perf.txt"), sb.ToString()); Application.Quit();
+        }
+        /// 사진 찍기를 실제 실행 파일에서 해 본다
+        IEnumerator Picture()
+        {
+            GameSession.Instance.SetPaused(true); yield return new WaitForSecondsRealtime(.5f); GameSession.Instance.Photo(); yield return new WaitForSecondsRealtime(.3f); var p = PhotoMode.Live; Vector3 from = rig.controller.cam.transform.position; for (int k = 0; k < 60; k++) { p.Move(new Vector3(.5f, .35f, 1f), new Vector2(.25f, -.1f), 0f, true, 1f / 60f); yield return null; } string path = p.Shoot(); yield return new WaitForSecondsRealtime(1.5f); bool made = File.Exists(path); ScreenCapture.CaptureScreenshot(Out("perf_photo.png")); yield return new WaitForSecondsRealtime(.6f); float moved = Vector3.Distance(from, rig.controller.cam.transform.position); p.Close(); yield return new WaitForSecondsRealtime(.3f);
+            File.WriteAllText(Out("perf.txt"), $"사진 {made} {path} 움직임 {moved:0.0} m, 돌아온 거리 {Vector3.Distance(from, rig.controller.cam.transform.position):0.00} m, 켜짐 {PhotoMode.On}, 멈춤 {GameSession.Instance.Phase}"); Application.Quit();
         }
         /// <summary>미션 6은 큰 전투가 없는 장면이라 따로 잰다</summary>
         IEnumerator Town()

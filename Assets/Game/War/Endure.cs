@@ -35,7 +35,7 @@ namespace WayHome.War
         public override bool Fighting => !done; public override int Stock => 9; public int Chances => Mathf.Max(0, chances);
         /// 물결마다 몰려오는 사람. 다섯 번째마다 총공격이다
         static bool Big(int w) => w % 5 == 4; protected override int Waves => 999; protected override int Swell(int w) => Mathf.Min(90, Mathf.RoundToInt((15f + 6.5f * w) * (Map == 0 ? .85f : 1.2f) * (Big(w) ? 1.45f : 1f) * (Level == 0 ? .75f : Level == 2 ? 1.25f : 1f)));
-        public int Score => done ? final : Mathf.Max(0, Mathf.RoundToInt((Kills * 10 + Streak.Sum + Tanks * 150 + Drones.Downed * 40 + Wave * 300 + Wave * Wave * 20) * (Level == 0 ? .8f : Level == 2 ? 1.3f : 1f)));
+        public int Score => done ? final : Mathf.Max(0, Mathf.RoundToInt((Kills * 10 + Streak.Sum + Tanks * 150 + Drones.Downed * 40 + Wave * 300 + Wave * Wave * 20) * (Level == 0 ? .8f : Level == 2 ? 1.3f : 1f) * Today.Pay));
         public override string Corner => $"<size=26>처치 {Kills}      </size>{Score:N0}점"; public override (string, string) Fallen => ("쓰러졌다", chances > 0 ? $"남은 기회  {chances}번\n자리 뒤에서 다시 일어선다" : "더는 일어설 기회가 없다"); public override string Told => picking ? "하나를 고른다" : base.Told;
         /// <summary>자동 시험이 적는다</summary>
         public string Note => $"물결 {Wave + 1} {(Rushing ? "싸움" : picking ? "고르는 중" : "쉼")} 몰려온 적 {Raiders()} 잃을 뻔 {Losing * 100:0} 기회 {chances} 점수 {Score} 덤 {Streak.Sum} 연속 {Streak.Longest} 가진 것 {string.Join(",", owned.Select(o => o.Key + o.Value))}";
@@ -43,7 +43,7 @@ namespace WayHome.War
         protected override IEnumerator Opens(bool first)
         {
             GameSession.Instance.Revive = Rise; rig.health.Died += _ => chances--; var all = Roles.I; all.Refill(); all.Pick(Job, true); if (Job == 3) all.Tune(r => { if (r.magazine == 1) r.reserve = 9; }); if (host is Mission3 pass) { pass.Night(1.7f); pass.Stars.gap = 8f; pass.Stars.last = 30f; pass.Shade(); if (pass.boy != null) pass.boy.Hide(); }
-            rig.controller.Teleport(Field.I.On(Here.start.x, Here.start.y, .05f), 0f); yield return null; global::WayHome.War.Mount.Ready(this); Streak.Begin(this); if (guns != null) guns.calm = Time.time + 20f; Hud.Objective(Here.goal); Tell("박도윤 하사: 여기서 버틴다. 물러설 데는 없다!", .8f); Tell("문태식: 상자 열어서 탄 채우고, 모래주머니 뒤로!", .6f); Hud.Hint("공격을 막을 때마다 셋 가운데 하나를 골라 강해진다", 10f);
+            rig.controller.Teleport(Field.I.On(Here.start.x, Here.start.y, .05f), 0f); yield return null; global::WayHome.War.Mount.Ready(this); Weather.Begin(this); Today.Begin(this); Streak.Begin(this); if (guns != null) guns.calm = Time.time + 20f; Hud.Objective(Here.goal); Tell("박도윤 하사: 여기서 버틴다. 물러설 데는 없다!", .8f); Tell("문태식: 상자 열어서 탄 채우고, 모래주머니 뒤로!", .6f); Hud.Hint("공격을 막을 때마다 셋 가운데 하나를 골라 강해진다", 10f);
         }
         /// 쓰러진 뒤: 자리 뒤에서 다시 선다
         void Rise()
@@ -56,9 +56,9 @@ namespace WayHome.War
         protected override void WaveStarts(int w)
         {
             FindAnyObjectByType<BattleHud>()?.Tell(Big(w) ? $"{w + 1}차 공격      총공격" : $"{w + 1}차 공격", 4f); if (Big(w)) { Charge(1f); Tell("한지호: 끝이 안 보여! 다 몰려온다!", .2f); }
-            if (Map != 2 && w >= 2 && (w % 2 == 0 || Big(w))) { var way = Map == 1 ? new[] { 2, 0 } : new[] { 5, 3, 4 }; int n = Mathf.Min(way.Length, 1 + w / 5); for (int k = 0; k < n; k++) Roll(1, Ways[way[(w / 2 + k) % way.Length]]); } if (w >= 1) Drones.I?.Swarm(Mathf.Min(6, (w + 1) / 2 + (Big(w) ? 2 : 0))); Mines();
+            if (Map != 2 && w >= 2 && (w % 2 == 0 || Big(w))) { var way = Map == 1 ? new[] { 2, 0 } : new[] { 5, 3, 4 }; int n = Mathf.Min(way.Length, 1 + w / 5); for (int k = 0; k < n; k++) Roll(1, Ways[way[(w / 2 + k) % way.Length]]); } if (w >= 1) Drones.I?.Swarm(Mathf.Min(6, (w + 1) / 2 + (Big(w) ? 2 : 0))); Mines(); if (w % 2 == 1) StartCoroutine(Fly());
         }
-        protected override void WaveEnds(int w) { Tell(w % 3 == 0 ? "박도윤 하사: 막았다! 숨 돌려, 금방 또 온다." : w % 3 == 1 ? "이하람: 다친 데 봐요. 지금 아니면 못 봐요." : "문태식: 탄 채워요, 탄!", .3f); if (w >= 4) Feats.Earn("stand5"); if (w >= 9) Feats.Earn("stand10"); StartCoroutine(Pick()); }
+        protected override void WaveEnds(int w) { if (guns != null) guns.calm = Mathf.Max(guns.calm, Time.time + 16f); Tell(w % 3 == 0 ? "박도윤 하사: 막았다! 숨 돌려, 금방 또 온다." : w % 3 == 1 ? "이하람: 다친 데 봐요. 지금 아니면 못 봐요." : "문태식: 탄 채워요, 탄!", .3f); if (w >= 4) Feats.Earn("stand5"); if (w >= 9) Feats.Earn("stand10"); StartCoroutine(Pick()); }
         protected override bool Pause => picking; protected override void Overrun() => End();
         protected override void Update()
         {
@@ -92,6 +92,14 @@ namespace WayHome.War
         }
         void Take(Boon b) { owned[b.id] = Has(b.id) + 1; b.give(this); SoundBank.Play2D(SoundId.MagazineIn, .7f); FindAnyObjectByType<BattleHud>()?.Tell($"{b.name}      {b.text}", 4f); }
 
+        /// 두 번에 한 번, 싸우는 가운데 앞쪽에 보급이 떨어진다
+        IEnumerator Fly()
+        {
+            Drum.Stand(Field.I.map, rig.transform.position); yield return new WaitForSeconds(Random.Range(9f, 15f)); if (done || !Rushing) yield break; var a = Airdrop.Drop(this); if (a == null) yield break; Tell("한지호: 하늘 봐요! 보급이 떨어져요, 앞쪽이에요!", .1f); FindAnyObjectByType<BattleHud>()?.Tell("보급 낙하      나가서 열면 강화 하나를 그냥 얻는다", 6f); a.Opened = Bonus;
+        }
+        void Bonus() { var pool = boons.Where(b => Has(b.id) < b.most).ToArray(); if (pool.Length > 0 && !done) Take(pool[Random.Range(0, pool.Length)]); }
+        public override (string on, Vector3 at, string goal) Sign => Airdrop.I != null && Airdrop.I.Waiting && !done ? ("보급", Airdrop.I.Place + Vector3.up * 1.2f, null) : default;
+
         /// 멀리 있던 분대 둘이 이 자리로 뛰어온다
         void Join()
         {
@@ -115,10 +123,10 @@ namespace WayHome.War
         // ---------------------------------------------------------------- 끝
         void End()
         {
-            if (done) return; final = Score; done = Ended = true; Inside = Contested = false; Hud.Objective(""); battle.Truce(20f); if (Flow.Free != null) { record = Flow.Record(Flow.Free.Key, final); Flow.Record(Flow.Free.Key + "w", Wave); } Settle(); Music.Sting("fell", .5f); StartCoroutine(Close_());
+            if (done) return; final = Score; done = Ended = true; Inside = Contested = false; Hud.Objective(""); battle.Truce(20f); if (Flow.Free != null) { record = Flow.Record(Flow.Free.Key, final); Flow.Record(Flow.Free.Key + "w", Wave); Today.Done(); } Settle(); Music.Sting("fell", .5f); StartCoroutine(Close_());
         }
         IEnumerator Close_() { if (global::WayHome.War.Mount.I != null) global::WayHome.War.Mount.I.Leave(); Hush(); Call("박도윤 하사: 여기까지다! 살아 있는 사람은 다 물러나!"); yield return new WaitForSeconds(5f); while (!GameSession.IsPlaying) yield return null; GameSession.Instance.Complete(); }
-        public override (string, string) Words { get { var s = Telemetry.Current; float hit = s.shots == 0 ? 0 : 100f * s.hits / s.shots; return (Wave == 0 ? "첫 공격을 막지 못했다" : $"공격을 {Wave}번 막아 냈다", $"\n버티기   {Flow.Grounds[Map].name}   {(Map == 1 ? "한낮" : Night ? "달밤" : "아침")}   {Flow.Levels[Level]}\n\n<size=54>{final:N0}점</size>\n{(record ? "새 기록" : $"최고 기록  {best:N0}점")}\n\n막아 낸 공격  {Wave}번      가장 많이 막은 때  {Mathf.Max(mostWave, Wave)}번\n쓰러뜨린 적  {Kills}명      멈춘 전차  {Tanks}대      떨어뜨린 드론  {Drones.Downed}대\n가장 길게 이은 연속 처치  {Streak.Longest}번      덤  {Streak.Sum:N0}점\n명중률  {hit:0}%      걸린 시간  {Clock(Minutes * 60f)}"); } }
+        public override (string, string) Words { get { var s = Telemetry.Current; float hit = s.shots == 0 ? 0 : 100f * s.hits / s.shots; return (Wave == 0 ? "첫 공격을 막지 못했다" : $"공격을 {Wave}번 막아 냈다", $"\n{Today.Mode}   {Flow.Grounds[Map].name}   {(Map == 1 ? "한낮" : Night ? "달밤" : "아침")}{Today.Air}   {Flow.Levels[Level]}\n\n<size=54>{final:N0}점</size>\n{(record ? "새 기록" : $"최고 기록  {best:N0}점")}\n\n막아 낸 공격  {Wave}번      가장 많이 막은 때  {Mathf.Max(mostWave, Wave)}번\n쓰러뜨린 적  {Kills}명      멈춘 전차  {Tanks}대      떨어뜨린 드론  {Drones.Downed}대\n가장 길게 이은 연속 처치  {Streak.Longest}번      덤  {Streak.Sum:N0}점\n명중률  {hit:0}%      걸린 시간  {Clock(Minutes * 60f)}"); } }
     }
 
     /// <summary>셋 가운데 하나를 고르는 판. 1, 2, 3 (게임패드는 ◀ ▲ ▶)</summary>

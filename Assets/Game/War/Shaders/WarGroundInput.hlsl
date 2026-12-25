@@ -4,6 +4,7 @@ TEXTURE2D(_GrassMap); TEXTURE2D(_GrassNormal); TEXTURE2D(_GrassMask);
 TEXTURE2D(_RoadMap); TEXTURE2D(_RoadNormal); TEXTURE2D(_RoadMask);
 TEXTURE2D(_Control); TEXTURE2D(_Crop);
 SAMPLER(sampler_BaseMap); SAMPLER(sampler_Control);
+float _Rain;      // 비가 내린다 (0~1)
 CBUFFER_START(UnityPerMaterial)
     float4 _BaseMap_ST;
     float4 _Area, _Meters;
@@ -69,7 +70,7 @@ void Surface(Varyings i, bool front, out Skin s)
 
     albedo *= 1 - .84 * k.b * saturate(.55 + big.b);
     // 젖으면 어두워지고, 많이 젖은 낮은 곳에는 물이 고인다
-    half wet = k.a;
+    half wet = max(k.a, _Rain * (.33 + .12 * big.b));
     half puddle = smoothstep(.02, .16, wet * 1.12 - height * .75 - .14);
     albedo *= lerp(1, .46, saturate(wet * 1.3)); albedo = lerp(albedo, half3(.030, .025, .018), puddle * .8);
     smoothness = lerp(lerp(smoothness, .55, saturate(wet)), .97, puddle);

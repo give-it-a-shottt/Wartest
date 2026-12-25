@@ -31,6 +31,8 @@ namespace WayHome.War
         {
             bool slow = Roles.I.Current is Roles.Sniper or Roles.Bazooka; window = slow ? 9f : 5f; Chain = Time.time < until ? Chain + 1 : 1; until = Time.time + window; Best = Mathf.Max(Best, Chain); lit = 1f; int more = 0; if (head) more += Note("머리", 10); if (battle.LastFar > Far) more += Note("먼 거리", 10); if (rig.health.Current < rig.health.Max * .3f) more += Note("벼랑 끝", 15); if (Chain > 1) more += Mathf.Min(50, 5 * (Chain - 1)); Extra += more; if (Chain % 5 == 0) Gift();
         }
+        /// <summary>다른 곳에서 붙이는 덤</summary>
+        public void Bonus(string what, int n) => Extra += Note(what, n);
         int Note(string what, int n) { lines.Add(($"{what}  +{n}", Time.time)); if (lines.Count > 3) lines.RemoveAt(0); return n; }
         /// 다섯 번을 이을 때마다: 수류탄, 드론, 포격 요청이 차례로 생긴다
         void Gift()

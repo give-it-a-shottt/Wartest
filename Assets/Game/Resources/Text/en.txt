@@ -1201,3 +1201,66 @@ OpenGameArt.org의 CC0 녹음	CC0 recordings from OpenGameArt.org
 엄폐물 옆에서 겨누면 몸을 기울여 내다본다. 앉아 있으면 위로도 내다본다.	Aim beside cover and you lean out around it. Crouched, you also rise over it.
 [X]를 누르면 분대가 보는 곳으로 가서 숨는다. 다시 누르면 돌아온다.	Press [X] to send your squad to cover where you look. Press again to call them back.
 세워 둔 총과 두고 간 가방에는 누군가의 편지가 끼워져 있다.	Upturned rifles and abandoned bags still hold someone's letter.
+하늘 봐요! 보급이 떨어져요, 앞쪽이에요!	Look up! Supplies coming down, right in front!
+보급 낙하	Airdrop
+나가서 열면 강화 하나를 그냥 얻는다	Go out and open it for a free upgrade
+보급 상자를 연다	Open the supply crate
+보급	Supplies
+붉은 드럼통에는 기름이 들어 있다. 쏘면 터진다	The red drums are full of oil. Shoot one and it blows
+불붙은 기름	Burning Oil
+드럼통 하나로 적 셋을 쓰러뜨렸다	Took down three enemies with one oil drum
+지휘관을 쓰러뜨리면 둘레의 적이 물러난다	Take down the officer and the enemies around him fall back
+안테나 진 사람 보여요? 저 사람이 지휘관이에요.	See the one with the antenna? That is their officer.
+지휘관이 쓰러졌다! 저놈들 물러난다, 밀어!	Their officer is down! They are falling back, push!
+지휘관을 쓰러뜨렸다	Officer down
+{0}개 분대가 물러난다	Squads falling back: {0}
+지휘관	Officer
+머리 잃은 부대	Leaderless
+한 전투에서 적 지휘관 셋을 쓰러뜨렸다	Took down three enemy officers in one battle
+날씨	Weather
+맑음	Clear
+비	Rain
+안개	Fog
+오늘의 싸움	Today's Battle
+{0}월 {1}일	{0}/{1}
+날마다 바뀌는 싸움 하나. 오늘 안에는 몇 번이든 다시 할 수 있다.	One battle that changes every day. Replay it as often as you like today.
+싸우러 간다	Join the battle
+조건	Condition
+오늘의 조건	Today's condition
+오늘의 최고 기록	Today's best
+오늘은 아직 싸우지 않았다	You have not fought today
+모자란 탄	Short on Ammo
+모든 총의 예비 탄이 절반이다	Every gun has half its spare ammo
+얇은 몸	Thin Skin
+체력이 100이 아니라 70이다	You have 70 health instead of 100
+시끄러운 하늘	Loud Sky
+적의 드론이 두 배로 온다	Twice as many enemy drones
+센 총알	Hard Bullets
+내 총알도 적의 총알도 절반만큼 더 아프다	Your bullets and theirs hurt half as much again
+많은 지휘관	Too Many Officers
+적의 지휘관이 쉬지 않고 나온다	Officers keep coming
+사흘의 싸움	Three Days
+오늘의 싸움을 서로 다른 날에 세 번 했다	Fought Today's Battle on three different days
+기록과 편지	Records and Letters
+해낸 일	Deeds
+무기	Weapon
+휠	Wheel
+오른쪽 버튼	Right button
+마우스	Mouse
+안테나를 진 적은 지휘관이다. 쓰러뜨리면 둘레의 분대가 물러난다.	The one with the antenna is an officer. Take him down and the squads around him fall back.
+붉은 드럼통은 쏘면 터진다. 적이 뒤에 숨었을 때가 좋다.	Red drums blow when shot. Wait until someone hides behind one.
+안개가 끼면 적도 멀리 보지 못한다.	In fog the enemy cannot see far either.
+사진 찍기	Photo Mode
+움직이기 [W A S D]	Move [W A S D]
+위아래 [E] [Q]	Up, down [E] [Q]
+빠르게 [Shift]	Faster [Shift]
+당기기 [휠]	Zoom [Wheel]
+찍기 [Space]	Take [Space]
+글 숨기기 [H]	Hide text [H]
+끝내기 [Esc]	Leave [Esc]
+사진을 저장할 수 없다	The picture could not be saved
+사진 폴더에 저장했다	Saved to your Pictures folder
+[B] 개머리판으로 치기	[B] Rifle butt
+개머리판으로 치기	Rifle butt
+[B] 바로 앞의 적은 개머리판으로 친다	[B] Strike an enemy right in front of you with the rifle butt
+개머리판	Rifle butt

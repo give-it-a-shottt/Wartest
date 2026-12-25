@@ -133,7 +133,7 @@ namespace WayHome.War
         IEnumerator Start()
         {
             var at = Here.start; rig.controller.Teleport(Field.I.On(at.x, at.y, .05f), Here.yaw); lastKill = Time.time + 20f; battle.PlayerKill += _ => { lastKill = Time.time; Push = Mathf.Min(1f, Push + .05f); warned = false; }; rig.health.Died += _ => { banked = Kills; steel = Tanks; if (Fighting) fell[Step]++; };
-            if (Dormant) { Sleep(); yield return null; Armor(1, true); yield break; }
+            if (Dormant) { Sleep(); yield return null; Armor(1, true); yield break; } Officer.Begin(this);
             yield return null; Hud.Objective(Here.goal); if (Array.Exists(Environment.GetCommandLineArgs(), a => a == "-perf")) yield break;
             bool fresh = tries <= 1, tale = (Flow.Opening | WithStory) && fresh && Step == Entry && Cinema.I != null && OpeningScene != null; WithStory = false;
             if (tale) { ChargeAt = float.MaxValue; yield return Cinema.I.Show(OpeningScene, Opened); lastKill = Time.time + 20f; battle.tankTruce = Time.time + 14f; }
@@ -301,7 +301,7 @@ namespace WayHome.War
         void Win()
         {
             int s = Step; bool end = s == Fights - 1; if (end) foreach (var p in Phases) foreach (int k in p.squads) for (int j = 0; j < War.PerSquad; j++) { int i = k * War.PerSquad + j; var m = battle.Men[i]; m.guard = 0; if (m.lift > 0f) { m.alive = 0; m.until = 1e9f; } var men = battle.Men; men[i] = m; }
-            took[s] = spent; total += spent; Write(s); spent = 0; Step = s + 1; Ease(); if (Flow.Scaled) rig.health.hurt = Flow.Hurt; saved = end ? 0 : Step; Progress = 0; Push = .35f; seen = 0; warned = cheered = last = false; nextRaid = 0; lastKill = Time.time + 15f;
+            took[s] = spent; total += spent; Write(s); spent = 0; Step = s + 1; Ease(); if (Flow.Scaled) rig.health.hurt = Flow.Hurt * Today.Harsh; saved = end ? 0 : Step; Progress = 0; Push = .35f; seen = 0; warned = cheered = last = false; nextRaid = 0; lastKill = Time.time + 15f;
             Mates.Call(); stood = sent = 0; waveAt = losing = 0f; rushing = shelled = false; Settle(); bool stay = !end && Phases[s + 1].task == Task.Defend; Music.Sting("won", .42f); if (stay) battle.Truce(6f); else Charge(26f); battle.tankTruce = Time.time + 8f; if (guns != null) guns.Grant(1); Drones.I?.Grant(); Armor(Step, false); Hush(); foreach (string t in Phases[s].won) Tell(t, .6f); Leaves(s); if (!end) { Enters(Step, false); Hud.Objective(Here.goal); Hud.Saved(); Flow.Mark(Step); } else Hud.Objective(""); banked = Kills;
             if (!end) return; battle.over = true; quietAt = Time.time; for (int q = battle.Squads.Length / 2; q < battle.Squads.Length; q++) { var u = battle.Squads[q]; u.raid = u.post = 0; var all = battle.Squads; all[q] = u; } Over();
         }
