@@ -46,9 +46,16 @@ namespace WayHome.War.EditorTools
         public static void Bake()
         {
             System.IO.Directory.CreateDirectory(Out); EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            Bake("Sejin", "Rifle", "SejinFar", "SejinGun", new Vector2(.473f, .818f), .55f, new[] { (0f, .47f, .050f, .055f), (-.26f, 0f, .052f, .085f), (-.52f, -.26f, .045f, .11f) }, "Ally", "Doyun", "Haram", "Geonu:MachineGun", "Jiho:Sniper", "Taesik", "Oh");
-            Bake("Soldier", "EnemyRifle", "SoldierFar", "SoldierGun", new Vector2(.854f, .592f), .43f, new[] { (0f, .43f, .040f, .045f), (-.25f, 0f, .046f, .080f), (-.48f, -.25f, .042f, .10f) }, "FoeA", "FoeB", "FoeC", "FoeD");
-            AssetDatabase.SaveAssets(); Debug.Log("[군중] 굽기 끝");
+            Bake("Sejin", "Rifle", "SejinFar", "SejinGun", new Vector2(.473f, .818f), .55f, new[] { (0f, .47f, .050f, .055f), (-.26f, 0f, .052f, .085f), (-.52f, -.26f, .045f, .11f) }, "Ally", "Doyun", "Haram", "Geonu:MachineGun", "Jiho:Sniper", "Taesik", "Oh", "AllyB", "AllyC", "AllyD", "AllyE", "AllyF");
+            Bake("Soldier", "EnemyRifle", "SoldierFar", "SoldierGun", new Vector2(.854f, .592f), .43f, new[] { (0f, .43f, .040f, .045f), (-.25f, 0f, .046f, .080f), (-.48f, -.25f, .042f, .10f) }, "FoeA", "FoeB", "FoeC", "FoeD", "FoeF", "FoeG", "FoeH", "FoeI", "FoeJ");
+            Fill(); AssetDatabase.SaveAssets(); Debug.Log("[군중] 굽기 끝");
+        }
+
+        /// 옷장(Resources/Wardrobe)을 채운다
+        static void Fill()
+        {
+            const string path = "Assets/Game/Resources/Wardrobe.asset"; var w = AssetDatabase.LoadAssetAtPath<Wardrobe>(path); if (w == null) { w = ScriptableObject.CreateInstance<Wardrobe>(); AssetDatabase.CreateAsset(w, path); } var root = new GameObject("옷장").transform;
+            w.looks = Wardrobe.Reserves.Concat(Wardrobe.Foes).Append("ManOhHome").Select(n => { var s = SceneArt.Place(n, root, Vector3.zero, 0, 1, false).GetComponentsInChildren<SkinnedMeshRenderer>(true).OrderBy(x => x.name).ToArray(); return new Wardrobe.Look { name = n, shapes = s.Select(x => x.sharedMesh).ToArray(), skins = s[0].sharedMaterials, bones = s[0].bones.Select(b => b.name).ToArray() }; }).ToArray(); EditorUtility.SetDirty(w); Object.DestroyImmediate(root.gameObject); Debug.Log($"[군중] 옷장 {w.looks.Length}명");
         }
 
         static void Bake(string model, string rifle, string far, string gunModel, Vector2 dark, float muzzle, (float from, float to, float wide, float tall)[] boxes, params string[] people)

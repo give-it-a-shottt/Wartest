@@ -25,7 +25,7 @@ namespace WayHome
             if (Target != null && rig.inputs.interactDown)
             {
                 string message = Target.Interact(rig);
-                if (!string.IsNullOrEmpty(message)) Hud.Say(message);
+                Guide.Seen(Target); if (!string.IsNullOrEmpty(message)) Hud.Say(message);
             }
         }
 
@@ -39,7 +39,7 @@ namespace WayHome
             {
                 if (hits[i].distance >= best) continue;
                 var candidate = hits[i].collider.GetComponentInParent<IInteractable>();
-                if (candidate == null) continue;
+                if (candidate == null || string.IsNullOrEmpty(candidate.Prompt)) continue;
                 Vector3 center = hits[i].collider.bounds.center;
                 // 벽 너머의 물건은 고르지 않는다
                 if (Physics.Linecast(cam.position, center, out var wall, Layers.WorldMask, QueryTriggerInteraction.Ignore)

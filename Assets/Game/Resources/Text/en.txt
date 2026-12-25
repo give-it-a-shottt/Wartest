@@ -1303,3 +1303,52 @@ OpenGameArt.org의 CC0 녹음	CC0 recordings from OpenGameArt.org
 바로 앞의 적은 [B] 개머리판으로 친다. 재장전하다가도 칠 수 있다.	Use [B] to strike an enemy right in front of you with the rifle butt, even while reloading.
 자유 전투와 버티기에서 스무 번을 이어 쓰러뜨리면 전투기가 도우러 온다.	In Free Battle and Last Stand, a chain of twenty brings the jets.
 해낸 일이 쌓이면 총 무늬가 하나씩 열린다. 설정에서 고른다.	Records unlock weapon finishes one by one. Choose them in Settings.
+세진: 형, 사격은 일곱 시래요. 저 연병장에 나가 있을게요.	Sejin: Shooting's at seven, they said. I'll be out on the parade ground.
+세진: 총 챙겨서 나와요. 안에만 있으면 답답하잖아요.	Sejin: Grab your rifle and come out. It's stuffy in here.
+나보다 나이가 많은 총이다. 탄약은 사격할 때 준다.	This rifle is older than I am. They hand out ammo at the range.
+연병장으로 나간다	Go out to the parade ground
+세진에게 말을 건다	Talk to Sejin
+사격 시간까지 쉬어 간다	Take a break until range time
+[E] 말 걸기	[E] Talk
+[마우스] 둘러보기   [W A S D] 움직이기	[Mouse] Look around   [W A S D] Move
+노란 표시가 있는 곳으로 간다   가까이에서 [E]	Head for the yellow marker   Press [E] up close
+말 걸기	Talk
+정문	Main gate
+정문은 훈련이 끝날 때까지 닫혀 있다. 모레 다섯 시에 열린다.	The gate stays shut until training ends. It opens at five, the day after tomorrow.
+담 밖은 산이다. 훈련 중에는 나갈 수 없다.	Past the wall is the mountain. No leaving during training.
+잠겨 있다. 실탄은 일곱 시 사격 때 나눠 준다.	Locked. Live rounds are handed out at the seven o'clock shoot.
+세진: 형, 저기 봐요. 노을이 꼭 불난 것 같네.	Sejin: Hey, look at that. The sunset looks like a fire.
+세진: 끝나면 진짜 치킨 먹으러 가요. 저 두 마리 먹을 수 있어요.	Sejin: When this is over, let's really go get chicken. I can eat two.
+세진: 일곱 시 사격이래요. 그때까지는 자유 시간.	Sejin: Range is at seven. Free time until then.
+조교: 실탄은 일곱 시에 나눠 준다. 그때까지 쉬어라. 담배는 트럭 뒤에서.	Instructor: Live rounds at seven. Rest until then. Smoke behind the truck.
+조교: 총은 바닥에 놓지 말고. 그거 너보다 나이 많다.	Instructor: Keep that rifle off the ground. It's older than you are.
+예비군: 난 올해가 마지막이야. 내년부터는 민방위지.	Reservist: This is my last year. Civil defense from next year on.
+예비군: 밥은 카레래. 어제도 카레였는데.	Reservist: It's curry again. It was curry yesterday, too.
+예비군: 마지막 해에 비 안 오는 게 어디예요.	Reservist: Last year and no rain. Count yourself lucky.
+예비군: 내일이 딸 유치원 발표회야. 토끼래, 토끼.	Reservist: My daughter's kindergarten show is tomorrow. She's a rabbit. A rabbit.
+예비군: 사진 볼래? …아, 휴대폰 두고 왔지.	Reservist: Want to see a picture? …Oh, I left my phone.
+초병: 밖이 조용해요. 저 길에 원래 차가 많거든요.	Sentry: It's quiet out there. That road's usually full of cars.
+초병: 아까부터 한 대도 안 지나갔어요.	Sentry: Not one's gone by in a while.
+예비군: 스무 바퀴만 뛰려고. 앉아 있으면 배 나와.	Reservist: Just twenty laps. Sitting around gives you a belly.
+실탄을 받는다	Get live ammo
+조교: 실제 상황이다! 훈련 아니다! 전원 실탄 받아라!	Instructor: This is real! Not a drill! Everyone, get live rounds!
+세진: 형, 이쪽이에요! 탄부터 받아요!	Sejin: Over here! Get your ammo first!
+노란 표시가 있는 상자에서 [E]	Press [E] at the crate with the yellow marker
+모래주머니 뒤에 붙는다	Get behind the sandbags
+조교: 모래주머니 뒤에 붙어! 정문만 본다!	Instructor: Behind the sandbags! Eyes on the gate!
+정문을 지킨다	Hold the main gate
+[C] 앉기   [오른쪽 버튼] 겨누기   [왼쪽 버튼] 쏘기	[C] Crouch   [Right button] Aim   [Left button] Fire
+세진: 형, 이거 진짜예요? 진짜 쏘는 거예요?	Sejin: Is this real? Are we really shooting?
+조교: 들어온다! 쏴!	Instructor: They're coming in! Fire!
+표적이 아니었다. 사람이었다.	It wasn't a target. It was a person.
+세진: 또 와요! 형, 탄창 갈아요!	Sejin: More of them! Change your magazine!
+탄이 모자라면 뒤의 상자에서 다시 채운다	Low on ammo? Refill at the crate behind you
+예비군: 맞았다! 한 명 맞았어!	Reservist: He's hit! Man down!
+조교: 너무 많다! 못 막는다!	Instructor: There's too many! We can't hold them!
+사격장으로 물러난다	Fall back to the range
+조교: 물러나! 막사 옆으로 빠져서 사격장으로 가! 뒷산에서 다시 모인다!	Instructor: Fall back! Past the barracks, to the range! We regroup on the back hill!
+[Shift] 달리기   노란 표시를 따라간다	[Shift] Sprint   Follow the yellow marker
+세진: 형! 거기 있으면 죽어요! 사격장으로 와요!	Sejin: You'll die out there! Come to the range!
+형 저 먼저 뒷산으로 가요. 사람들한테 밀려서 못 멈췄어요. 꼭 와요.	Heading for the back hill first. The crowd swept me along, I couldn't stop. You have to come.
+길 안내	Waypoints
+‹  켬  ›	‹  On  ›

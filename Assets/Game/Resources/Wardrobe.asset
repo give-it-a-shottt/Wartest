@@ -1,0 +1,430 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba55173e28493ed42ac9e1a4cdbc259a, type: 3}
+  m_Name: Wardrobe
+  m_EditorClassIdentifier: WayHome::WayHome.Wardrobe
+  looks:
+  - name: ManAlly
+    shapes:
+    - {fileID: 4138317557668236976, guid: fa277acf4f2026f4391b4334559ff337, type: 3}
+    - {fileID: -435684004766158053, guid: fa277acf4f2026f4391b4334559ff337, type: 3}
+    - {fileID: -2394265989147720670, guid: fa277acf4f2026f4391b4334559ff337, type: 3}
+    skins:
+    - {fileID: 2100000, guid: 67f098e98780dad438a6e2aed069c427, type: 2}
+    - {fileID: 2100000, guid: a83741cc2f3540740a9878873a6df278, type: 2}
+    bones:
+    - Hips
+    - Spine
+    - Chest
+    - Neck
+    - Head
+    - UpperArmR
+    - ForearmR
+    - HandR
+    - UpperArmL
+    - ForearmL
+    - HandL
+    - ThighR
+    - ShinR
+    - FootR
+    - ThighL
+    - ShinL
+    - FootL
+  - name: ManAllyF
+    shapes:
+    - {fileID: -1751207378461409925, guid: 133619eb97eaeae438270f0767eeb6d7, type: 3}
+    - {fileID: -6578008386101398594, guid: 133619eb97eaeae438270f0767eeb6d7, type: 3}
+    - {fileID: -7323030808912214367, guid: 133619eb97eaeae438270f0767eeb6d7, type: 3}
+    skins:
+    - {fileID: 2100000, guid: 644b115477edef645a7997b48cf25873, type: 2}
+    - {fileID: 2100000, guid: a83741cc2f3540740a9878873a6df278, type: 2}
+    bones:
+    - Hips
+    - Spine
+    - Chest
+    - Neck
+    - Head
+    - UpperArmR
+    - ForearmR
+    - HandR
+    - UpperArmL
+    - ForearmL
+    - HandL
+    - ThighR
+    - ShinR
+    - FootR
+    - ThighL
+    - ShinL
+    - FootL
+  - name: ManAllyC
+    shapes:
+    - {fileID: 2059676480821127984, guid: fd180ce3ea8212e4cb225df24e8cb202, type: 3}
+    - {fileID: -4158657361624616489, guid: fd180ce3ea8212e4cb225df24e8cb202, type: 3}
+    - {fileID: -6999450325727682973, guid: fd180ce3ea8212e4cb225df24e8cb202, type: 3}
+    skins:
+    - {fileID: 2100000, guid: d75ed188a601fbb4a8d866b77967e56c, type: 2}
+    - {fileID: 2100000, guid: a83741cc2f3540740a9878873a6df278, type: 2}
+    bones:
+    - Hips
+    - Spine
+    - Chest
+    - Neck
+    - Head
+    - UpperArmR
+    - ForearmR
+    - HandR
+    - UpperArmL
+    - ForearmL
+    - HandL
+    - ThighR
+    - ShinR
+    - FootR
+    - ThighL
+    - ShinL
+    - FootL
+  - name: ManAllyB
+    shapes:
+    - {fileID: 2105577380350508056, guid: a0e85a9ea27e9264b893c1a538fc9e7b, type: 3}
+    - {fileID: 3232742874875411698, guid: a0e85a9ea27e9264b893c1a538fc9e7b, type: 3}
+    - {fileID: 7302075225003983447, guid: a0e85a9ea27e9264b893c1a538fc9e7b, type: 3}
+    skins:
+    - {fileID: 2100000, guid: bca780f95c4579e43ba62c5011a15c47, type: 2}
+    - {fileID: 2100000, guid: a83741cc2f3540740a9878873a6df278, type: 2}
+    bones:
+    - Hips
+    - Spine
+    - Chest
+    - Neck
+    - Head
+    - UpperArmR
+    - ForearmR
+    - HandR
+    - UpperArmL
+    - ForearmL
+    - HandL
+    - ThighR
+    - ShinR
+    - FootR
+    - ThighL
+    - ShinL
+    - FootL
+  - name: ManAllyD
+    shapes:
+    - {fileID: 6923907400395143768, guid: db759b89830b58047b71caf5c5fa03a2, type: 3}
+    - {fileID: -4870783995789522076, guid: db759b89830b58047b71caf5c5fa03a2, type: 3}
+    - {fileID: 833265730675208084, guid: db759b89830b58047b71caf5c5fa03a2, type: 3}
+    skins:
+    - {fileID: 2100000, guid: 23706ce50fd13d74aa264c137350fd53, type: 2}
+    - {fileID: 2100000, guid: a83741cc2f3540740a9878873a6df278, type: 2}
+    bones:
+    - Hips
+    - Spine
+    - Chest
+    - Neck
+    - Head
+    - UpperArmR
+    - ForearmR
+    - HandR
+    - UpperArmL
+    - ForearmL
+    - HandL
+    - ThighR
+    - ShinR
+    - FootR
+    - ThighL
+    - ShinL
+    - FootL
+  - name: ManAllyE
+    shapes:
+    - {fileID: -9033936970023297794, guid: 36290d1fef2018b409c8e9183adad284, type: 3}
+    - {fileID: 3548877845496296311, guid: 36290d1fef2018b409c8e9183adad284, type: 3}
+    - {fileID: 2074570475969888908, guid: 36290d1fef2018b409c8e9183adad284, type: 3}
+    skins:
+    - {fileID: 2100000, guid: 357c3ef78c4bb41478fdc8cbce4feec7, type: 2}
+    - {fileID: 2100000, guid: a83741cc2f3540740a9878873a6df278, type: 2}
+    bones:
+    - Hips
+    - Spine
+    - Chest
+    - Neck
+    - Head
+    - UpperArmR
+    - ForearmR
+    - HandR
+    - UpperArmL
+    - ForearmL
+    - HandL
+    - ThighR
+    - ShinR
+    - FootR
+    - ThighL
+    - ShinL
+    - FootL
+  - name: ManFoeA
+    shapes:
+    - {fileID: -5990260717661708239, guid: 1a02aba36b6db164681a907de75ea375, type: 3}
+    - {fileID: -1127635389281365066, guid: 1a02aba36b6db164681a907de75ea375, type: 3}
+    - {fileID: -7991097330702685305, guid: 1a02aba36b6db164681a907de75ea375, type: 3}
+    skins:
+    - {fileID: 2100000, guid: 3ada7667d3fe55149be6e7d99c4804e0, type: 2}
+    - {fileID: 2100000, guid: a83741cc2f3540740a9878873a6df278, type: 2}
+    bones:
+    - Hips
+    - Spine
+    - Chest
+    - Neck
+    - Head
+    - UpperArmR
+    - ForearmR
+    - HandR
+    - UpperArmL
+    - ForearmL
+    - HandL
+    - ThighR
+    - ShinR
+    - FootR
+    - ThighL
+    - ShinL
+    - FootL
+  - name: ManFoeF
+    shapes:
+    - {fileID: 8334622106284387520, guid: 33a0fa406214f46418f59db799e8e925, type: 3}
+    - {fileID: -6821477164461568075, guid: 33a0fa406214f46418f59db799e8e925, type: 3}
+    - {fileID: -3141682596425142926, guid: 33a0fa406214f46418f59db799e8e925, type: 3}
+    skins:
+    - {fileID: 2100000, guid: a22d6d92b48ae9749b1667b2b699eabb, type: 2}
+    - {fileID: 2100000, guid: a83741cc2f3540740a9878873a6df278, type: 2}
+    bones:
+    - Hips
+    - Spine
+    - Chest
+    - Neck
+    - Head
+    - UpperArmR
+    - ForearmR
+    - HandR
+    - UpperArmL
+    - ForearmL
+    - HandL
+    - ThighR
+    - ShinR
+    - FootR
+    - ThighL
+    - ShinL
+    - FootL
+  - name: ManFoeC
+    shapes:
+    - {fileID: -7640621490880069429, guid: 5e8d847935d80b34abf4555346626d99, type: 3}
+    - {fileID: 4126481440803834379, guid: 5e8d847935d80b34abf4555346626d99, type: 3}
+    - {fileID: -5197344752002176529, guid: 5e8d847935d80b34abf4555346626d99, type: 3}
+    skins:
+    - {fileID: 2100000, guid: 9e5e6bd28d3b2b24ebbab1f1d58fa8b1, type: 2}
+    - {fileID: 2100000, guid: a83741cc2f3540740a9878873a6df278, type: 2}
+    bones:
+    - Hips
+    - Spine
+    - Chest
+    - Neck
+    - Head
+    - UpperArmR
+    - ForearmR
+    - HandR
+    - UpperArmL
+    - ForearmL
+    - HandL
+    - ThighR
+    - ShinR
+    - FootR
+    - ThighL
+    - ShinL
+    - FootL
+  - name: ManFoeH
+    shapes:
+    - {fileID: 677831356023164861, guid: b227a475bdd3e6c4dae02c98fc76ac4d, type: 3}
+    - {fileID: 6033505522449122264, guid: b227a475bdd3e6c4dae02c98fc76ac4d, type: 3}
+    - {fileID: 4146411267879756252, guid: b227a475bdd3e6c4dae02c98fc76ac4d, type: 3}
+    skins:
+    - {fileID: 2100000, guid: 49db87dcb8fe17b4597f1731289802f7, type: 2}
+    - {fileID: 2100000, guid: a83741cc2f3540740a9878873a6df278, type: 2}
+    bones:
+    - Hips
+    - Spine
+    - Chest
+    - Neck
+    - Head
+    - UpperArmR
+    - ForearmR
+    - HandR
+    - UpperArmL
+    - ForearmL
+    - HandL
+    - ThighR
+    - ShinR
+    - FootR
+    - ThighL
+    - ShinL
+    - FootL
+  - name: ManFoeG
+    shapes:
+    - {fileID: -5535070163980627492, guid: b2940970a3ea6934b825f408463301dc, type: 3}
+    - {fileID: -4665208404572680675, guid: b2940970a3ea6934b825f408463301dc, type: 3}
+    - {fileID: 5929465751391645556, guid: b2940970a3ea6934b825f408463301dc, type: 3}
+    skins:
+    - {fileID: 2100000, guid: 3532e0e189db7794295df93adbc34c51, type: 2}
+    - {fileID: 2100000, guid: a83741cc2f3540740a9878873a6df278, type: 2}
+    bones:
+    - Hips
+    - Spine
+    - Chest
+    - Neck
+    - Head
+    - UpperArmR
+    - ForearmR
+    - HandR
+    - UpperArmL
+    - ForearmL
+    - HandL
+    - ThighR
+    - ShinR
+    - FootR
+    - ThighL
+    - ShinL
+    - FootL
+  - name: ManFoeB
+    shapes:
+    - {fileID: -66249282282686303, guid: faec390b1bf5530468adc125201cb932, type: 3}
+    - {fileID: -7458536140515747644, guid: faec390b1bf5530468adc125201cb932, type: 3}
+    - {fileID: -560328292990202365, guid: faec390b1bf5530468adc125201cb932, type: 3}
+    skins:
+    - {fileID: 2100000, guid: 7ba7ead1dd957fe4fb46766f6d7687a3, type: 2}
+    - {fileID: 2100000, guid: a83741cc2f3540740a9878873a6df278, type: 2}
+    bones:
+    - Hips
+    - Spine
+    - Chest
+    - Neck
+    - Head
+    - UpperArmR
+    - ForearmR
+    - HandR
+    - UpperArmL
+    - ForearmL
+    - HandL
+    - ThighR
+    - ShinR
+    - FootR
+    - ThighL
+    - ShinL
+    - FootL
+  - name: ManFoeI
+    shapes:
+    - {fileID: -1866898836574732302, guid: b471fc4617684ed45ab7356ffab42969, type: 3}
+    - {fileID: -3851218268986877173, guid: b471fc4617684ed45ab7356ffab42969, type: 3}
+    - {fileID: 8014561106362705292, guid: b471fc4617684ed45ab7356ffab42969, type: 3}
+    skins:
+    - {fileID: 2100000, guid: 0ba204a4fab48924dac7ff4a6b175eec, type: 2}
+    - {fileID: 2100000, guid: a83741cc2f3540740a9878873a6df278, type: 2}
+    bones:
+    - Hips
+    - Spine
+    - Chest
+    - Neck
+    - Head
+    - UpperArmR
+    - ForearmR
+    - HandR
+    - UpperArmL
+    - ForearmL
+    - HandL
+    - ThighR
+    - ShinR
+    - FootR
+    - ThighL
+    - ShinL
+    - FootL
+  - name: ManFoeJ
+    shapes:
+    - {fileID: 5950418383638348411, guid: c0a05f0d0b04d5d4faf216adb49c0edd, type: 3}
+    - {fileID: -2572713112938543033, guid: c0a05f0d0b04d5d4faf216adb49c0edd, type: 3}
+    - {fileID: -3217760430949557163, guid: c0a05f0d0b04d5d4faf216adb49c0edd, type: 3}
+    skins:
+    - {fileID: 2100000, guid: 5215120a4bfaef046bd38a0ac611122a, type: 2}
+    - {fileID: 2100000, guid: a83741cc2f3540740a9878873a6df278, type: 2}
+    bones:
+    - Hips
+    - Spine
+    - Chest
+    - Neck
+    - Head
+    - UpperArmR
+    - ForearmR
+    - HandR
+    - UpperArmL
+    - ForearmL
+    - HandL
+    - ThighR
+    - ShinR
+    - FootR
+    - ThighL
+    - ShinL
+    - FootL
+  - name: Soldier
+    shapes:
+    - {fileID: 5846339125185340115, guid: 28a9fac1329e684498bc51b1e6416487, type: 3}
+    - {fileID: 5813114738201002715, guid: 28a9fac1329e684498bc51b1e6416487, type: 3}
+    - {fileID: -8311691649917218482, guid: 28a9fac1329e684498bc51b1e6416487, type: 3}
+    skins:
+    - {fileID: 2100000, guid: d4995bcaeded35346b0064bcf18c99ad, type: 2}
+    bones:
+    - Hips
+    - Spine
+    - Chest
+    - Neck
+    - Head
+    - UpperArmR
+    - ForearmR
+    - HandR
+    - UpperArmL
+    - ForearmL
+    - HandL
+    - ThighR
+    - ShinR
+    - FootR
+    - ThighL
+    - ShinL
+    - FootL
+  - name: ManOhHome
+    shapes:
+    - {fileID: 4857070127355224545, guid: 76400184bd07baa4aac3ae32f86d8459, type: 3}
+    - {fileID: -3989493983761847396, guid: 76400184bd07baa4aac3ae32f86d8459, type: 3}
+    - {fileID: 2806184972283501485, guid: 76400184bd07baa4aac3ae32f86d8459, type: 3}
+    skins:
+    - {fileID: 2100000, guid: d1c479d1f0d55654b964d75540b839d6, type: 2}
+    - {fileID: 2100000, guid: a83741cc2f3540740a9878873a6df278, type: 2}
+    bones:
+    - Hips
+    - Spine
+    - Chest
+    - Neck
+    - Head
+    - UpperArmR
+    - ForearmR
+    - HandR
+    - UpperArmL
+    - ForearmL
+    - HandL
+    - ThighR
+    - ShinR
+    - FootR
+    - ThighL
+    - ShinL
+    - FootL

@@ -42,6 +42,16 @@ namespace WayHome
         PlayerRig Player => PlayerRig.Instance;
         bool blind;
 
+        // 동료가 쓰러진 것을 본 뒤로는 조심한다. 모퉁이 앞에서 멈추고, 살짝 내다보고, 물러났다가 나아간다
+        enum Creep { None, Walk, Listen, Out, Look, Back }
+        Creep creep; Vector3[] legs; int leg; float creepUntil, wary, pause; Vector3 stand, edge, ahead;
+        /// <summary>모퉁이에서 내다보는 중인가. 시험이 본다.</summary>
+        public bool Peeking => creep is Creep.Listen or Creep.Out or Creep.Look or Creep.Back;
+        // 정문으로 쳐들어오는 적: 플레이어만이 아니라 함께 지키는 사람들과도 싸운다
+        System.Func<EnemyAI, Transform> storm; Transform mark; bool atMark, turn;
+        /// <summary>자리를 지키지 않고 밀고 들어온다. target은 플레이어 말고 노릴 사람을 고른다.</summary>
+        public void Storm(System.Func<EnemyAI, Transform> target) { storm = target; mark = target(this); EnterCombat(mark != null ? mark.position : Player.transform.position, false); }
+
         /// <summary>플레이어를 놓치고 순찰로 돌아간다. 그 뒤로는 찾지 않는다.</summary>
         public void LoseTrack()
         {
@@ -85,7 +95,7 @@ namespace WayHome
                 case EnemyState.Search: Search(); break;
             }
             figure.speed = agent.velocity.magnitude;
-            figure.aiming = State == EnemyState.Combat && step != Step.Move || State == EnemyState.Investigate && seesPlayer;
+            figure.aiming = State == EnemyState.Combat && step != Step.Move || State != EnemyState.Combat && (seesPlayer || creep != Creep.None && Time.time < wary || Peeking);
             figure.lookAround = State == EnemyState.Search ? 1f : State == EnemyState.Patrol ? .6f : .25f;
             UpdateAimPitch();
         }
@@ -99,7 +109,7 @@ namespace WayHome
                 lastSeen = Time.time;
                 lastKnown = Player.transform.position;
                 if (State == EnemyState.Combat) return;
-                float seconds = Mathf.Lerp(.25f, 1.7f, distance / viewDistance) * dull;
+                float seconds = Mathf.Lerp(.25f, 1.7f, distance / viewDistance) * dull; if (distance < 9f || Peeking) seconds *= .6f;      // 코앞에서 마주치거나 내다보다가 보면 바로 안다
                 if (Player.controller.IsCrouching) seconds *= 1.6f;
                 if (Player.phone.LightOn) seconds *= .5f;
                 if (State != EnemyState.Patrol) seconds *= .6f;
@@ -115,7 +125,7 @@ namespace WayHome
             Vector3 target = Player.EyePosition;
             Vector3 to = target - eyes.position;
             distance = to.magnitude;
-            if (blind || Player.health.IsDead || distance > viewDistance * (Player.phone.LightOn ? 1.3f : 1f)) return false;
+            if (blind || Player.health.IsDead || distance > (storm != null ? Mathf.Max(viewDistance, 60f) : viewDistance) * (Player.phone.LightOn ? 1.3f : 1f)) return false;
             float angle = State == EnemyState.Combat ? 170f : viewAngle;
             if (distance > 1.6f && Vector3.Angle(Flat(transform.forward), Flat(to)) > angle * .5f) return false;
             return !Physics.Linecast(eyes.position, target, Layers.WorldMask, QueryTriggerInteraction.Ignore)
@@ -143,6 +153,8 @@ namespace WayHome
         {
             agent.speed = 1.4f;
             figure.crouch = 0;
+            if (seesPlayer) { Freeze(); waitUntil = Time.time + 1.2f; return; }      // 누가 보이면 걸음을 멈추고 총을 겨눈 채 확인한다
+            if (Time.time < pause) { Freeze(false); return; }
             if (patrolPoints == null || patrolPoints.Length == 0 || Time.time < waitUntil || !Arrived()) return;
             agent.SetDestination(patrolPoints[patrolIndex]);
             patrolIndex = (patrolIndex + 1) % patrolPoints.Length;
@@ -153,13 +165,14 @@ namespace WayHome
         {
             State = EnemyState.Investigate;
             lastKnown = position;
-            GoTo(position, 2.4f);
-            searchUntil = Time.time + 14f;
+            Sneak(position);
+            searchUntil = Time.time + 24f;
         }
 
         void Investigate()
         {
-            if (seesPlayer) Face(lastKnown);
+            if (seesPlayer) { Freeze(); creep = Creep.None; Sneaked(lastKnown); return; }
+            if (Creeping()) { if (Time.time > searchUntil) Calm(); return; }
             if (Arrived()) { BeginSearch(6f); return; }
             if (Time.time > searchUntil) Calm();
         }
@@ -170,19 +183,59 @@ namespace WayHome
             figure.crouch = 0;
             ShooterLimit.Release(this);
             searchUntil = Time.time + seconds;
-            GoTo(lastKnown, 2.6f);
+            Sneak(lastKnown);
         }
 
         void Search()
         {
+            if (seesPlayer) { Freeze(); Sneaked(lastKnown); return; }
             if (Time.time > searchUntil) { Calm(); return; }
+            if (Creeping()) return;
             if (!Arrived() || Time.time < waitUntil) return;
             Vector2 r = Random.insideUnitCircle * 7f;
-            GoTo(lastKnown + new Vector3(r.x, 0, r.y), 2.2f);
+            Sneak(lastKnown + new Vector3(r.x, 0, r.y));
             waitUntil = Time.time + Random.Range(1f, 2f);
         }
 
-        void Calm() { State = EnemyState.Patrol; Suspicion = 0f; waitUntil = Time.time + 1f; }
+        /// 그 자리에 서서 보이는 쪽을 겨눈다
+        void Freeze(bool face = true) { if (agent.isOnNavMesh) { agent.ResetPath(); agent.velocity = Vector3.MoveTowards(agent.velocity, Vector3.zero, 12f * Time.deltaTime); } if (face) Face(lastKnown); }
+        /// 보이던 사람이 사라지면 그 자리로 다시 살피며 간다
+        void Sneaked(Vector3 to) { creep = Creep.None; legs = null; again = to; }
+        Vector3? again;
+
+        /// 길을 모퉁이마다 끊어서 간다
+        void Sneak(Vector3 to)
+        {
+            again = null; creep = Creep.None; legs = null; if (agent == null || !agent.isOnNavMesh) return; if (!NavMesh.SamplePosition(to, out var nav, 4f, NavMesh.AllAreas)) return; var way = new NavMeshPath(); if (!agent.CalculatePath(nav.position, way) || way.corners.Length < 2) { GoTo(to, 2.2f); return; } legs = way.corners; leg = 1; Next();
+        }
+        void Next()
+        {
+            if (legs == null || leg >= legs.Length) { creep = Creep.None; agent.updateRotation = true; return; }
+            Vector3 way = Flat(legs[leg] - legs[leg - 1]); bool last = leg == legs.Length - 1; stand = legs[leg]; if (!last) { ahead = Flat(legs[leg + 1] - legs[leg]).normalized; stand -= way.normalized * Mathf.Min(.75f, way.magnitude * .6f); edge = legs[leg] + ahead * .35f; } creep = Creep.Walk; agent.updateRotation = true; GoTo(stand, Time.time < wary ? 1.9f : 2.5f); creepUntil = Time.time + 12f;
+        }
+        /// <returns>아직 살피며 가는 중인가</returns>
+        bool Creeping()
+        {
+            if (again is Vector3 to) Sneak(to); if (creep == Creep.None) return false; figure.crouch = 0f;
+            switch (creep)
+            {
+                case Creep.Walk:
+                    if (!Arrived() && Time.time < creepUntil) return true; if (leg >= legs.Length - 1) { creep = Creep.None; legs = null; return false; }
+                    // 꺾인 뒤가 이미 보이면 그냥 지나간다
+                    if (Vector3.Angle(Flat(legs[leg] - legs[leg - 1]), ahead) < 24f || !Physics.Linecast(eyes.position, legs[leg] + ahead * 5f + Vector3.up * 1.4f, Layers.WorldMask, QueryTriggerInteraction.Ignore)) { leg++; Next(); return true; }
+                    creep = Creep.Listen; creepUntil = Time.time + Random.Range(.35f, .9f) + (Time.time < wary ? .5f : 0f); agent.updateRotation = false; return true;
+                case Creep.Listen: Face(transform.position + ahead * 4f); figure.crouch = Time.time < wary ? .5f : 0f; if (Time.time > creepUntil) { creep = Creep.Out; GoTo(edge, 1.5f); creepUntil = Time.time + 1.1f; } return true;
+                case Creep.Out: Face(transform.position + ahead * 4f); if (Arrived() || Time.time > creepUntil) { creep = Creep.Look; creepUntil = Time.time + Random.Range(.45f, .8f); } return true;
+                case Creep.Look: Face(transform.position + ahead * 4f); if (Time.time < creepUntil) return true; if (Time.time < wary) { creep = Creep.Back; GoTo(stand, 1.7f); creepUntil = Time.time + Random.Range(.8f, 1.3f); } else { leg++; Next(); } return true;
+                case Creep.Back: Face(transform.position + ahead * 4f); if (Time.time > creepUntil) { leg++; Next(); } return true;
+            }
+            return false;
+        }
+
+        /// 가까이에서 동료가 쓰러졌다: 멈칫하고, 그 자리를 조심스럽게 살핀다
+        void Mourn(Vector3 where) { if (blind || State == EnemyState.Dead) return; wary = Time.time + 45f; if (State == EnemyState.Combat) return; pause = Time.time + Random.Range(.5f, 1.3f); Suspicion = Mathf.Max(Suspicion, .55f); StartInvestigate(where); }
+
+        void Calm() { creep = Creep.None; legs = null; again = null; if (agent != null) agent.updateRotation = true; State = EnemyState.Patrol; Suspicion = 0f; waitUntil = Time.time + 1f; }
 
         // ---------- 교전 ----------
         void EnterCombat(Vector3 position, bool sighted)
@@ -190,7 +243,7 @@ namespace WayHome
             lastKnown = position;
             Suspicion = 1f;
             if (State == EnemyState.Combat) return;
-            State = EnemyState.Combat;
+            State = EnemyState.Combat; creep = Creep.None; legs = null; again = null; if (agent != null) agent.updateRotation = true;
             spottedAt = lastSeen = Time.time;
             firstShotFired = false;
             bursts = 0;
@@ -213,8 +266,9 @@ namespace WayHome
 
         void Combat()
         {
-            if (Time.time - lastSeen > 9f) { BeginSearch(14f); return; }
-            Face(lastKnown);
+            if (storm != null) { lastSeen = Time.time; if (mark == null || Random.value < Time.deltaTime * .15f) mark = storm(this); if (!seesPlayer && mark != null) lastKnown = mark.position; }
+            if (Time.time - lastSeen > (step == Step.Move && !hasCover ? 3f : 5.5f)) { BeginSearch(20f); return; }      // 놓쳤으면 있던 자리로 걸어 나가지 않고 살피며 다가간다
+            Face(atMark && mark != null ? mark.position : lastKnown);
             switch (step)
             {
                 case Step.Move:
@@ -226,9 +280,9 @@ namespace WayHome
                     if (Time.time > stepUntil) BeginPeek();
                     break;
                 case Step.Peek:
-                    figure.crouch = 0;
-                    bool ready = seesPlayer && Time.time >= spottedAt + balance.reactionSeconds && Time.time >= nextBurst;
-                    if (ready && Time.time > stepUntil - 2.1f && ShooterLimit.TryAcquire(this, balance.maxSimultaneousShooters))
+                    figure.crouch = 0; Pick();
+                    bool ready = (atMark ? MarkSeen() : seesPlayer) && Time.time >= spottedAt + balance.reactionSeconds && Time.time >= nextBurst;
+                    if (ready && Time.time > stepUntil - 2.1f && (atMark || ShooterLimit.TryAcquire(this, balance.maxSimultaneousShooters)))
                     {
                         step = Step.Burst;
                         roundsLeft = spec.burst;
@@ -265,7 +319,10 @@ namespace WayHome
         }
 
         void BeginHide() { step = Step.Hide; stepUntil = Time.time + Random.Range(.7f, 1.6f); }
-        void BeginPeek() { step = Step.Peek; stepUntil = Time.time + 2.4f; }
+        void BeginPeek() { step = Step.Peek; stepUntil = Time.time + 2.4f; turn = Random.value < .45f; Pick(); }
+        /// 숨어 있을 때는 플레이어가 안 보인다. 그래서 누구를 쏠지는 일어선 뒤에 정한다
+        void Pick() => atMark = storm != null && mark != null && (!seesPlayer || turn);
+        bool MarkSeen() => mark != null && !Physics.Linecast(eyes.position, mark.position + Vector3.up * .25f, Layers.WorldMask, QueryTriggerInteraction.Ignore);
 
         /// 앉으면 가려지고 서면 플레이어가 보이는 자리를 찾는다.
         bool FindCover(out Vector3 best)
@@ -293,9 +350,16 @@ namespace WayHome
         void FireRound()
         {
             LastFired = Time.time;
+            if (atMark && mark != null)      // 함께 지키는 사람을 쏜다. 맞고 쓰러지는 것은 이야기가 정한다
+            {
+                Vector3 mouth = muzzle.position, dir = (mark.position + Vector3.down * Random.Range(-.45f, .5f) + Random.insideUnitSphere * .5f - mouth).normalized, stop = mouth + dir * 120f; if (Physics.Raycast(mouth, dir, out var struck, 120f, Layers.WorldMask, QueryTriggerInteraction.Ignore)) { stop = struck.point; Fx.Impact(struck.point, struck.normal); SoundBank.PlayAt(SoundId.Impact, struck.point, .5f); }
+                figure.Recoil(); Fx.MuzzleFlash(mouth, dir); Fx.Tracer(mouth, stop); SoundBank.PlayAt(SoundId.EnemyShot, mouth, 1f); return;
+            }
             Vector3 origin = muzzle.position, chest = Player.ChestPosition;
+            // 가슴이 모래주머니에 가려 있으면 그 위로 드러난 어깨와 머리를 노린다. 작은 과녁이라 덜 맞는다
+            bool low = Physics.Linecast(origin, chest, Layers.WorldMask, QueryTriggerInteraction.Ignore) && !Physics.Linecast(origin, Player.EyePosition, Layers.WorldMask, QueryTriggerInteraction.Ignore); if (low) chest = Player.EyePosition + Vector3.down * .06f;
             Vector3 aim = (chest - origin).normalized;
-            bool hit = Random.value < spec.accuracy;
+            bool hit = Random.value < spec.accuracy * (low ? .75f : 1f) * (Player.controller.PlanarSpeed > 3.2f ? Vector3.Distance(origin, chest) > 14f ? .4f : .65f : 1f);      // 멀리서 뛰는 사람은 맞히기 어렵다
             // 화면 밖의 적이 쏘는 첫 발은 반드시 빗나간다
             if (!firstShotFired)
             {
@@ -336,6 +400,7 @@ namespace WayHome
         {
             State = EnemyState.Dead;
             ShooterLimit.Release(this);
+            foreach (var other in All) if (other != this && (other.transform.position - transform.position).sqrMagnitude < 26f * 26f) other.Mourn(transform.position);
             if (agent != null) agent.enabled = false;
             foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false;
             figure.Die(info.direction);

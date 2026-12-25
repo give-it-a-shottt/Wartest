@@ -15,18 +15,18 @@ namespace WayHome.War
     [BurstCompile]
     struct Gather : IJob
     {
-        public const int Kinds = Cast.Count, Speck = Kinds * 3, Shadow = Speck + 2, Blob = Shadow + Kinds, Buckets = Blob + 1;
+        public const int Kinds = Cast.Looks, Speck = Kinds * 3, Shadow = Speck + 2, Blob = Shadow + Kinds, Buckets = Blob + 1;
         [ReadOnly] public NativeArray<Man> men; [ReadOnly] public NativeArray<Death> bodies; [ReadOnly] public NativeArray<float> h; [ReadOnly] public NativeArray<int4> clips; [ReadOnly] public NativeArray<float4> planes;
         public NativeArray<ManGpu> gpu, temp; public NativeArray<int> key, first, count; public float3 eye; public float zoom, time, casting, reach, bodyLife, blind; public float4 steps; int used;
 
         public void Execute()
         {
             used = 0; for (int i = 0; i < Buckets; i++) count[i] = 0;
-            for (int i = 0; i < men.Length; i++) { var m = men[i]; if (m.alive == 0 || m.size <= 0f) continue; var c = clips[m.clip]; float f = m.phase * c.y; int a = min((int)f, c.y - 1); Add(m.pos, 0, m.yaw, m.team, float4(c.x + a, c.x + (a + 1) % c.y, f - a, 0), float4(m.last, smoothstep(0, 1, m.fade), 0, 0), m.tint, m.kind, m.size, m.lift); }
+            for (int i = 0; i < men.Length; i++) { var m = men[i]; if (m.alive == 0 || m.size <= 0f) continue; var c = clips[m.clip]; float f = m.phase * c.y; int a = min((int)f, c.y - 1); Add(m.pos, 0, m.yaw, m.team, float4(c.x + a, c.x + (a + 1) % c.y, f - a, 0), float4(m.last, smoothstep(0, 1, m.fade), 0, 0), m.tint, Cast.Look(m.kind, m.tint), m.size, m.lift); }
             for (int i = 0; i < bodies.Length; i++)
             {
                 var d = bodies[i]; float age = time - d.time; if (d.team > 1 || age > bodyLife) continue; var c = clips[d.clip]; float f = min(age * 30f, c.y - 1); int a = (int)f; var was = clips[d.was];
-                Add(d.pos, -max(0, age - bodyLife + 5f) * .10f, d.yaw, d.team, float4(c.x + a, c.x + min(a + 1, c.y - 1), f - a, 0), float4(was.x + min((int)(d.phase * was.y), was.y - 1), smoothstep(0, 1, 1f - age * 7f), 0, 0), d.tint, d.kind, d.size, d.lift);
+                Add(d.pos, -max(0, age - bodyLife + 5f) * .10f, d.yaw, d.team, float4(c.x + a, c.x + min(a + 1, c.y - 1), f - a, 0), float4(was.x + min((int)(d.phase * was.y), was.y - 1), smoothstep(0, 1, 1f - age * 7f), 0, 0), d.tint, Cast.Look(d.kind, d.tint), d.size, d.lift);
             }
             int at = 0; for (int i = 0; i < Buckets; i++) { first[i] = at; at += count[i]; count[i] = 0; }
             for (int i = 0; i < used; i++) { int k = key[i], b = k & 255; if (b < 255) Put(b, i); if ((k & 256) != 0) Put(Shadow + (k >> 10), i); if ((k & 512) != 0) Put(Blob, i); }
@@ -57,7 +57,7 @@ namespace WayHome.War
         public Crowd(CrowdBody ally, CrowdBody foe, Material shade, int people, Texture height)
         {
             teams = new[] { ally, foe }; this.shade = shade; men = new GraphicsBuffer(GraphicsBuffer.Target.Structured, Room, 64);
-            for (int t = 0; t < 2; t++) { bones[t] = new GraphicsBuffer(GraphicsBuffer.Target.Structured, teams[t].table.Length, 16); bones[t].SetData(teams[t].table); } kinds = new CrowdBody.Kind[Gather.Kinds]; for (int k = 0; k < kinds.Length; k++) kinds[k] = k < Cast.Allies ? ally.kinds[k] : foe.kinds[k - Cast.Allies];
+            for (int t = 0; t < 2; t++) { bones[t] = new GraphicsBuffer(GraphicsBuffer.Target.Structured, teams[t].table.Length, 16); bones[t].SetData(teams[t].table); } kinds = new CrowdBody.Kind[Gather.Kinds]; for (int k = 0; k < kinds.Length; k++) kinds[k] = k < Cast.AllyLooks ? ally.kinds[k] : foe.kinds[k - Cast.AllyLooks];
             clips = Table(ally);
             gpu = new NativeArray<ManGpu>(Room, Allocator.Persistent); temp = new NativeArray<ManGpu>(people, Allocator.Persistent); key = new NativeArray<int>(people, Allocator.Persistent); first = new NativeArray<int>(Gather.Buckets, Allocator.Persistent); count = new NativeArray<int>(Gather.Buckets, Allocator.Persistent); planes = new NativeArray<float4>(6, Allocator.Persistent);
             for (int i = 0; i < blocks.Length; i++) blocks[i] = new MaterialPropertyBlock(); shade.SetTexture("_Height", height); shade.SetVector("_HeightArea", new Vector4(-Field.Size / 2, -Field.Size / 2, 1f / Field.Side, Field.Side));
@@ -74,7 +74,7 @@ namespace WayHome.War
             var bounds = new Bounds(new Vector3(0, 20, 0), new Vector3(800, 200, 800)); int b = 0; Drawn = 0; Triangles = 0;
             for (int k = 0; k < kinds.Length; k++)
             {
-                var q = kinds[k]; int t = k < Cast.Allies ? 0 : 1;
+                var q = kinds[k]; int t = k < Cast.AllyLooks ? 0 : 1;
                 for (int lod = 0; lod < 3; lod++) { int at = k * 3 + lod; if (count[at] == 0) continue; Drawn += count[at]; var mesh = lod == 0 ? q.near : lod == 1 ? q.mid : q.far; for (int s = 0; s < mesh.subMeshCount; s++) One(ref b, t, mesh, s, at, lod, s == 0 ? q.body : s == 1 ? q.gear : q.gun, ShadowCastingMode.Off, bounds); }
                 One(ref b, t, q.cast, 0, Gather.Shadow + k, 1, q.body, ShadowCastingMode.ShadowsOnly, bounds);
             }

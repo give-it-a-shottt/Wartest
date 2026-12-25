@@ -82,6 +82,7 @@ namespace WayHome
                 new Item("마우스 감도", () => $"‹  {Options.Sensitivity * 100f:0.0}  ›", d => { Options.Sensitivity *= d > 0 ? 1.12f : 1f / 1.12f; if (inputs != null) inputs.mouseSensitivity = Options.Sensitivity; }),
                 new Item("마우스 위아래", () => Options.Flip ? "‹  반대로  ›" : "‹  그대로  ›", _ => Options.Flip = !Options.Flip),
                 new Item("내다보기", () => Options.Peek ? "‹  겨누면 저절로  ›" : "‹  끔  ›", _ => Options.Peek = !Options.Peek),
+                new Item("길 안내", () => Options.Guide ? "‹  켬  ›" : "‹  끔  ›", _ => Options.Guide = !Options.Guide),
                 new Item("시야각", () => $"‹  {Options.Fov:0}°  ›", d => { Options.Fov += d * 3f; if (inputs != null) inputs.GetComponent<PlayerController>().baseFov = Options.Fov; }),
                 new Item("화면 흔들림", () => $"‹  {Mathf.RoundToInt(Options.Shake * 100f)}%  ›", d => Options.Shake += d * .25f),
                 new Item("자막 크기", () => Options.Subtitle > 1.3f ? "‹  아주 크게  ›" : Options.Subtitle > 1.1f ? "‹  크게  ›" : "‹  보통  ›", d => Options.Subtitle += d * .2f),
@@ -131,6 +132,8 @@ namespace WayHome
         public static bool Flip { get => PlayerPrefs.GetInt("wayhome.flip", 0) == 1; set => PlayerPrefs.SetInt("wayhome.flip", value ? 1 : 0); }
         /// <summary>엄폐물 옆에서 겨누면 몸을 저절로 기울인다</summary>
         public static bool Peek { get => PlayerPrefs.GetInt("wayhome.peek", 1) == 1; set => PlayerPrefs.SetInt("wayhome.peek", value ? 1 : 0); }
+        /// <summary>목적지와 가까운 물건을 화면에 표시한다</summary>
+        public static bool Guide { get => PlayerPrefs.GetInt("wayhome.guide", 1) == 1; set => PlayerPrefs.SetInt("wayhome.guide", value ? 1 : 0); }
         public static string QualityName => Quality == 0 ? "가볍게" : Quality == 1 ? "보통" : "선명하게";
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] static float native = -1f;
         static void ApplyQuality() { var a = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset; if (a == null) return; if (native < 0f) native = a.renderScale; if (Application.isEditor) return; a.renderScale = native * (Quality == 0 ? .70f : Quality == 1 ? .85f : 1f); }

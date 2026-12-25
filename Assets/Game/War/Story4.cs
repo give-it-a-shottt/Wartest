@@ -43,7 +43,7 @@ namespace WayHome.War
             // 빈 도시에 불이 들어온다
             c.Cut(R(9f, 10f, -44f), V(6f, 3f, 150f), 50f); c.Glide(R(15f, 6.5f, -30f), V(2f, 4f, 170f), 13f); yield return c.Fade(0f, 2.4f); c.Stamp("18:40", "중계기 옥상", "집까지 12 km", 3.2f); yield return 3.6f; yield return c.Say("빈집마다 불이 들어왔다.", null, .4f); yield return c.Say("누가 곧 돌아올 것처럼.", null, 1.2f);
             // 현우와 휴대폰
-            hero.Put(R(5.3f, 0, -2.4f), 262f); var h = hero.figure; h.gun.gameObject.SetActive(false); h.seat = 1f; h.seatHeight = .12f; h.bow = 21f; h.stretch = .35f; Rest(hero); h.left = new FigureAnimator.Hand { at = new Vector3(-.05f, .60f, .36f), elbow = new Vector3(-.8f, -.9f, -.2f), roll = -50f, weight = 1f }; h.Settle(); if (phone != null) phone.SetActive(true); hero.Look(h.armL.end.position);
+            hero.Put(R(5.3f, 0, -2.4f), 262f); var h = hero.figure; h.gun.gameObject.SetActive(false); h.seat = 1f; h.seatHeight = .12f; h.bow = 21f; h.stretch = .35f; Rest(hero); PhoneGrip.Hold(hero, phone, new Vector3(-.10f, .66f, .34f));
             Close(hero, 30f, 1.75f, .74f, 1.06f, 33f); yield return 1f; Inbox.Add("지은", "둘째 날 15:32", "나 버스 탔어. 엄마가 안 탄대. 오빠가 말 좀 해 봐"); yield return 3.4f; Inbox.Add("엄마", "둘째 날 21:05", "지은이는 보냈다. 엄마는 집에 있을게. 다 가 버리면 네가 어디로 오니"); yield return 4.6f; Inbox.Add("엄마", "셋째 날 18:02", "저녁 해 놨다. 식어도 되니까 천천히 와"); yield return 4.2f; Inbox.Clear();
             sejin.Put(R(2.0f, 0, -4.6f), 40f); sejin.Walk(R(3.7f, 0, -3.2f), 1.1f); sejin.Look(hero); Side(hero, sejin, 2.7f); yield return 1f; yield return c.Say("세진: 형. …뭐래요?", sejin, .3f); hero.Look(sejin); Close(hero, 30f, 1.4f, .88f, 1.0f, 28f); yield return c.Say("현우: 동생은 버스 탔대.", hero, .5f); yield return c.Say("현우: 엄마는 남았대. 나 오면 집에 아무도 없을까 봐.", hero, 1f);
             // 하사가 무전을 듣고 온다

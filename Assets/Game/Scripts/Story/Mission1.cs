@@ -10,7 +10,7 @@ namespace WayHome
     public enum MissionStep { Barracks, Range, Attack, Yard, Hill }
 
     /// <summary>
-    /// 미션 1 "동원훈련장"의 진행: 생활관 → 울리는 휴대폰 → 정전 → 사격장 → 포격 → 연병장 → 뒷산.
+    /// 미션 1 "동원훈련장"의 진행: 생활관 → 연병장에서 쉬는 시간 → 사이렌과 정전 → 실탄 배급, 정문 지키기 → 사격장으로 물러남, 포격 → 연병장 → 뒷산.
     /// 장면에는 전쟁 전과 후의 물건이 모두 있고, 단계에 따라 켜고 끈다.
     /// </summary>
     [DefaultExecutionOrder(-120)]   // 길 계산(-200)이 끝난 뒤, 다른 물건이 깨어나기 전
@@ -68,6 +68,8 @@ namespace WayHome
         /// <summary>지금 이야기를 진행하고 있는가. 시험에서 멈출 수 있다.</summary>
         public bool Running => story != null;
 
+        /// <summary>연병장의 사람들과 정문을 지키는 전투. 포격이 떨어지기 전에만 있다.</summary>
+        public global::WayHome.Yard Grounds { get; private set; }
         Coroutine story;
         AudioSource siren, wind;
         Phone phone;
@@ -84,7 +86,7 @@ namespace WayHome
             Step = Checkpoint.Last != null ? Checkpoint.Last.step : StartAt ?? MissionStep.Barracks;
             bool attacked = Step >= MissionStep.Attack;
             Apply(secondBarracks, attacked, false); Apply(rangeWall, attacked, false);
-            enemies.SetActive(false);
+            enemies.SetActive(false); int face = 0; foreach (var e in enemies.GetComponentsInChildren<EnemyAI>(true)) Wardrobe.Dress(e, Wardrobe.Foes[face++ % Wardrobe.Foes.Length]);
         }
 
         void OnDestroy() { if (Instance == this) Instance = null; }
@@ -97,6 +99,7 @@ namespace WayHome
             rifle.SetActive(peace && !weapon.Armed);
             if (sejin != null) sejin.gameObject.SetActive(peace);
             power.Set(peace);
+            if (Step < MissionStep.Attack) Grounds = global::WayHome.Yard.Open(this);
             war.enabled = !peace;
             wind = SoundBank.Loop(SoundId.Wind, transform, .10f, 1f, 0f);
             if (Step == MissionStep.Range) StartSiren(.20f);
@@ -110,7 +113,7 @@ namespace WayHome
         {
             MissionClock.Seconds = Step switch { MissionStep.Barracks => 0f, MissionStep.Range => 210f, MissionStep.Attack => 380f, MissionStep.Yard => 640f, _ => 900f };
             if (Step == MissionStep.Barracks) { weapon.TakeAway(); return; }
-            if (Step == MissionStep.Range) { weapon.Give(0, 0); rig.controller.Teleport(new Vector3(10.5f, .05f, 20.5f), 250f); }
+            if (Step == MissionStep.Range) { weapon.Give(0, 0); rig.controller.Teleport(new Vector3(12f, .05f, 51f), 300f); }
             if (Step == MissionStep.Attack) { weapon.Give(30, 0); rig.controller.Teleport(new Vector3(0, .05f, -2), 0f); }
             if (Step == MissionStep.Yard) { weapon.Give(24, 10); rig.controller.Teleport(new Vector3(10, .05f, 50.5f), 330f); }
             if (Step == MissionStep.Hill) { weapon.Give(24, 10); rig.controller.Teleport(new Vector3(0, .05f, 99), 0f); }
@@ -186,7 +189,7 @@ namespace WayHome
         IEnumerator Story()
         {
             if (Step == MissionStep.Barracks) { yield return Barracks(); Enter(MissionStep.Range); }
-            if (Step == MissionStep.Range) { yield return Range(); yield return Shelling(); }
+            if (Step == MissionStep.Range) { yield return Defend(); yield return Shelling(); }
             if (Step == MissionStep.Attack) { yield return Attack(); Enter(MissionStep.Yard); }
             if (Step == MissionStep.Yard) yield return Yard();
             yield return Hill();
@@ -204,58 +207,57 @@ namespace WayHome
                 yield return Wait(4.2f);
                 Hud.Title(null); rig.Held = false;
             }
-            yield return Wait(1.2f);
+            yield return Wait(.6f);
 
-            Hud.Hint("[W A S D] 움직이기   [마우스] 둘러보기", 12f);
+            // 할 일을 처음부터 보여 준다. 세진의 말은 움직이면서 듣는다
+            Guide.Straight = false; Hud.Objective("침대 위의 총을 챙긴다"); Aim(rifle.transform); Coroutine learn = StartCoroutine(Learn());
             if (sejin != null)
             {
                 sejin.LookAt(rig);
-                yield return Say("세진: 형, 저 먼저 내려가 있을게요.", .2f);
-                yield return Say("세진: 총 챙겨서 오세요. 늦으면 또 한 소리 들어요.", .1f);
+                yield return Say("세진: 형, 사격은 일곱 시래요. 저 연병장에 나가 있을게요.", -.3f);
                 sejin.Leave();
-                yield return Wait(1.4f);
+                yield return Say("세진: 총 챙겨서 나와요. 안에만 있으면 답답하잖아요.", -.2f);
             }
-            yield return Say("다들 사격장으로 내려갔다. 당번은 문단속하고 마지막에 간다.", .8f);
-
             phone.Receive("엄마", "훈련 잘 받고 있니. 밥은 먹었고?");
-            yield return Wait(.6f);
-            bool answered = false;
+            while (!weapon.Armed) yield return null;
+            StopCoroutine(learn); Hud.Hint(null);
+            Hud.Say("나보다 나이가 많은 총이다. 탄약은 사격할 때 준다.");
+
+            // 쉬는 시간: 연병장을 마음대로 돌아다닌다. 두 사람과 이야기하거나 시간이 지나면 사이렌이 울린다
+            Hud.Objective("연병장으로 나간다"); float armed = Time.time, outside = 0f; bool ran = false;
             while (true)
             {
-                bool read = phone.Unread == 0 && !phone.IsOpen;
-                if (!read)
-                {
-                    Hud.Objective("휴대폰을 확인한다"); phoneView.destination = null;
-                    Hud.Hint(phone.IsOpen ? "[Tab] 휴대폰 넣기" : "[Tab] 휴대폰 보기");
-                }
-                else if (!answered) { answered = true; Hud.Hint(null); Hud.Say("답장은 사격 끝나고 하자. 휴대폰은 두고 가라지만, 그냥 챙긴다."); yield return Wait(3.2f); }
-                else if (!weapon.Armed) { Hud.Objective("침대 위의 총을 챙긴다"); Aim(rifle.transform); }
-                else break;
+                Vector3 me = rig.transform.position; bool there = me.z > 47.5f; Aim(Grounds.Sejin);
+                if (there && outside == 0f) { outside = Time.time; Hud.Hint(phone.Unread > 0 ? "[Tab] 휴대폰 보기" : "[E] 말 걸기", 9f); }
+                if (!there && !ran && Time.time - armed > 4f) { ran = true; Hud.Hint("[Shift] 달리기", 7f); }
+                if (there) { Hud.Objective(Grounds.Talked == 0 ? "세진에게 말을 건다" : "사격 시간까지 쉬어 간다"); if (Grounds.Talked > 0) phoneView.destination = null; }
+                float free = outside > 0f ? Time.time - outside : 0f;
+                if (Grounds.Talked >= 2 && free > 9f || free > 38f || Time.time - armed > 75f) break;
                 yield return null;
             }
-
-            yield return Say("나보다 나이가 많은 총이다. 탄약은 사격장에서 준다.");
-            Hud.Objective("사격장으로 간다"); Aim(crate.transform);
-            yield return Wait(.6f);
+            Hud.Hint(null); yield return Wait(1.6f); Hud.Objective(null); phoneView.destination = null;
             yield return Outbreak();
+        }
 
-            Hud.Objective("사격장에서 탄약을 챙긴다"); Aim(crate.transform);
-            while (!InRange()) yield return null;
+        /// 처음 한 번: 둘러보고 걸을 때까지, 그리고 총 앞에서 무엇을 누르는지 알려 준다
+        IEnumerator Learn()
+        {
+            Vector3 from = rig.transform.position; float turned = 0f, yaw = rig.transform.eulerAngles.y; Hud.Hint("[마우스] 둘러보기   [W A S D] 움직이기");
+            while (turned < 50f || (rig.transform.position - from).magnitude < 1.2f) { float now = rig.transform.eulerAngles.y; turned += Mathf.Abs(Mathf.DeltaAngle(yaw, now)); yaw = now; yield return null; }
+            Hud.Hint("노란 표시가 있는 곳으로 간다   가까이에서 [E]");
         }
 
         /// 휴대폰이 한꺼번에 울리고, 하늘이 번쩍이고, 몇 초 뒤 소리가 온다
         IEnumerator Outbreak()
         {
             for (int i = 0; i < phones.Length; i++) phones[i].Ring(6, i * .13f + UnityEngine.Random.value * .2f);
-            yield return Wait(.9f);
+            yield return Wait(.7f);
             phone.Receive("긴급재난문자", "[공습경보] 실제 상황입니다. 가까운 지하나 건물 안으로 즉시 대피하십시오.", SoundId.Alert);
-            yield return Wait(1.9f);
-            yield return Say("전부 한꺼번에 울린다.", 1.6f);
+            Hud.Say("전부 한꺼번에 울린다."); yield return Wait(2.6f);
 
             yield return SkyFlash();
-            yield return Wait(.7f);
             Hud.Say("천둥인가. 하늘은 맑은데.");
-            yield return Wait(3.3f);
+            yield return Wait(2.4f);
 
             // 빛보다 늦게 도착한 소리
             SoundBank.Play2D(SoundId.Boom, .95f);
@@ -264,15 +266,8 @@ namespace WayHome
             Fx.CeilingDust(power.transform.position + Vector3.up * 2.65f, new Vector2(10f, 18f), 36);
             power.Fail();
             phone.Signal = "신호 약함";
-            yield return Wait(2.4f);
-            SoundBank.Play2D(SoundId.FarBlast, 1f); rig.controller.Shake(.3f);
-            war.enabled = true;
-            yield return Wait(.8f);
-            yield return Say("천둥이 아니다.", .4f);
-            StartSiren(.20f);
-            yield return Wait(2.2f);
-            phone.Receive("세진", "형 어디예요? 다들 뒷산 집결지로 뛰고 있어요. 탄약은 사격장에 그대로 있어요. 빨리요.");
-            yield return Wait(1.2f);
+            war.enabled = true; StartSiren(.20f); Grounds.Muster();
+            yield return Wait(1.6f);
         }
 
         IEnumerator SkyFlash()
@@ -288,36 +283,35 @@ namespace WayHome
 
         /// 사격장 담장 안쪽인가
         bool InRange() { Vector3 p = rig.transform.position; return p.x < 7.6f && p.x > -12f && p.z < 32f && p.z > -10f; }
-        bool LeavingRange() { Vector3 p = rig.transform.position; return p.x > 8.4f && p.z > 12f; }
 
-        IEnumerator Range()
+        /// 실탄을 받고, 모래주머니 뒤에서 정문을 지키다가, 밀려나 사격장으로 물러난다
+        IEnumerator Defend()
         {
-            Hud.Objective("사격장에서 탄약을 챙긴다"); Aim(crate.transform);
-            yield return Wait(.8f);
-            Hud.Say("총소리가 나야 할 시간인데 조용하다.");
-            while (weapon.TotalRounds == 0) yield return null;
-
-            Hud.Objective("총을 장전한다"); phoneView.destination = null;
-            Hud.Hint("[R] 짧게 눌러 재장전");
-            while (weapon.RoundsInMagazine == 0) yield return null;
-            Hud.Hint(null);
-            yield return Wait(.5f);
-            Hud.Say("영점도 모르는 총이다. 세 발만 맞혀 보자.");
-
-            int hits = 0; void Count() => hits++;
-            foreach (var t in targets) t.Knocked += Count;
-            Aim(new Vector3(-2f, 1f, 6f));
-            float began = Time.time;
-            while (hits < 3 && !LeavingRange() && Time.time - began < 240f)
+            var y = Grounds; if (!y.Alarm) { y.Muster(true); war.enabled = true; } Guide.Straight = false; float began = Time.time;
+            if (weapon.TotalRounds < 40)
             {
-                Hud.Objective($"표적을 맞힌다   {hits} / 3");
-                Hud.Hint(weapon.TotalRounds == 0 ? "탄약 상자에서 다시 채울 수 있다" : hits < 2 ? "[오른쪽 버튼] 겨누기   [왼쪽 버튼] 쏘기" : null);
-                yield return null;
+                Hud.Objective("실탄을 받는다"); Aim(y.Crate.transform); y.Voice(1, "조교: 실제 상황이다! 훈련 아니다! 전원 실탄 받아라!"); float nag = Time.time + 9f;
+                while (weapon.TotalRounds == 0) { if (Time.time > nag) { nag = Time.time + 12f; y.Voice(0, "세진: 형, 이쪽이에요! 탄부터 받아요!"); Hud.Hint("노란 표시가 있는 상자에서 [E]", 9f); } yield return null; }
             }
-            foreach (var t in targets) t.Knocked -= Count;
-            Hud.Hint(null);
-            if (hits >= 3) { Hud.Objective("표적을 맞힌다   3 / 3"); yield return Say("맞는다. 됐다.", .2f); }
+            if (weapon.RoundsInMagazine == 0) { Hud.Objective("총을 장전한다"); Hud.Hint("[R] 짧게 눌러 재장전"); phoneView.destination = null; while (weapon.RoundsInMagazine == 0) yield return null; Hud.Hint(null); }
+
+            Hud.Objective("모래주머니 뒤에 붙는다"); Aim(global::WayHome.Yard.Line); y.Voice(1, "조교: 모래주머니 뒤에 붙어! 정문만 본다!");
+            for (float until = Time.time + 14f; Time.time < until && Vector3.Distance(rig.transform.position, new Vector3(4f, rig.transform.position.y, 55.6f)) > 3.4f;) yield return null;
+            phoneView.destination = null; Hud.Objective("정문을 지킨다"); Hud.Hint("[C] 앉기   [오른쪽 버튼] 겨누기   [왼쪽 버튼] 쏘기", 14f); y.Voice(0, "세진: 형, 이거 진짜예요? 진짜 쏘는 거예요?"); yield return Wait(2.6f);
+
+            // 정문이 터진다
+            SoundBank.Play2D(SoundId.Whistle, .8f); yield return Wait(1.3f); Blast(global::WayHome.Yard.Gate + Vector3.up * .6f, 1.1f, 1.4f); y.Breach(); yield return Wait(1.2f); y.Wave(4); y.Voice(1, "조교: 들어온다! 쏴!");
+            yield return Hold(y, 1, 40f); if (Telemetry.Current.kills > 0) { yield return Say("표적이 아니었다. 사람이었다.", .2f); } else yield return Wait(1f);
+            y.Voice(0, "세진: 또 와요! 형, 탄창 갈아요!"); Hud.Hint("탄이 모자라면 뒤의 상자에서 다시 채운다", 9f); y.Wave(5); yield return Wait(5f); y.Lose(3, new Vector3(.2f, 0, -1f)); Hud.Say("예비군: 맞았다! 한 명 맞았어!");
+            yield return Hold(y, 2, 42f); y.Wave(6); yield return Wait(2f); y.Voice(1, "조교: 너무 많다! 못 막는다!"); yield return Wait(4f); y.Lose(4, new Vector3(-.3f, 0, -1f)); yield return Hold(y, 5, 14f);
+
+            // 물러난다
+            Hud.Objective("사격장으로 물러난다"); Aim(crate.transform); y.Voice(1, "조교: 물러나! 막사 옆으로 빠져서 사격장으로 가! 뒷산에서 다시 모인다!"); y.Retreat(); Hud.Hint("[Shift] 달리기   노란 표시를 따라간다", 10f); float left = Time.time + 24f;
+            while (!InRange()) { if (Time.time > left) { left = Time.time + 16f; Hud.Say("세진: 형! 거기 있으면 죽어요! 사격장으로 와요!"); } yield return null; }
+            Hud.Hint(null); phone.Receive("세진", "형 저 먼저 뒷산으로 가요. 사람들한테 밀려서 못 멈췄어요. 꼭 와요."); Debug.Log($"[이야기] 정문을 지킨 시간 {Time.time - began:0}초, 쓰러진 적 {y.Down}/{y.Sent}"); yield return Wait(1f);
         }
+        /// 남은 적이 few명 이하가 되거나 시간이 다 될 때까지
+        IEnumerator Hold(global::WayHome.Yard y, int few, float most) { for (float until = Time.time + most; Time.time < until && y.Alive > few;) yield return null; }
 
         /// 무전 한 토막, 그리고 포탄 두 발
         IEnumerator Shelling()
@@ -340,7 +334,7 @@ namespace WayHome
             yield return Wait(1.7f);
             Blast(secondShell.position, 1f); Apply(rangeWall, true, true);
             Fx.Explosion(secondShell.position + Vector3.up * .8f, .6f);
-            enemies.SetActive(true);
+            if (Grounds != null) Grounds.Close(); enemies.SetActive(true);
             phoneView.DrawMap(); Hud.Resurvey();
             yield return Wait(2.6f);
             Hud.Say("서쪽 벽이 무너졌다.");
@@ -350,7 +344,7 @@ namespace WayHome
 
         IEnumerator Attack()
         {
-            Hud.Objective("뒷산 집결지로 간다"); Aim(hill);
+            Guide.Straight = true; Hud.Objective("뒷산 집결지로 간다"); Aim(hill);
             yield return Wait(1.6f);
             if (rig.transform.position.z < 33f)
             {
@@ -363,7 +357,7 @@ namespace WayHome
 
         IEnumerator Yard()
         {
-            Hud.Objective("뒷산 집결지로 간다"); Aim(hill);
+            Guide.Straight = true; Hud.Objective("뒷산 집결지로 간다"); Aim(hill);
             yield return Wait(.8f);
             bool told = false; foreach (var m in phone.Messages) told |= m.sender == "지은";
             if (!told) phone.Receive("지은", "오빠 뉴스 봤어?? 전화가 안 돼. 이거 보면 답장해.");

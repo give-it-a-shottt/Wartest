@@ -15,10 +15,12 @@ namespace WayHome
         Vector3 goal; float pace, now, facing, turnSpeed = 200f; bool going; float talkUntil, talkSince, blinkAt; Transform eyes; int jaw = -1, lids = -1; float open, wide, shut;
         public bool Arrived => !going;
         Transform look;
+        /// <summary>얼굴 모델의 점을 기본 자세로 옮기는 행렬. 움직이기 전에 적어 둔다.</summary>
+        internal Matrix4x4 Rest { get; private set; }
 
         void Awake()
         {
-            facing = transform.eulerAngles.y; blinkAt = Time.time + UnityEngine.Random.Range(.5f, 3f); if (face != null) FaceShapes.Add(face, out jaw, out lids);
+            facing = transform.eulerAngles.y; blinkAt = Time.time + UnityEngine.Random.Range(.5f, 3f); if (face != null) { Rest = FaceShapes.Rest(face); FaceShapes.Add(face, out jaw, out lids); }
             look = new GameObject("눈길").transform; look.SetParent(transform.parent, false);
         }
         void OnDestroy() { if (look != null) Destroy(look.gameObject); }
@@ -62,7 +64,7 @@ namespace WayHome
         public static void Add(SkinnedMeshRenderer skin, out int jaw, out int lids)
         {
             jaw = lids = -1; var mesh = skin.sharedMesh; if (mesh == null || !mesh.isReadable) { Debug.LogWarning($"표정을 넣지 못했다: {skin.name}"); return; }
-            bool soldier = skin.name.Contains("Foe") || skin.name.Contains("Soldier"); float eye = soldier ? 1642f : 1648f, mouth = soldier ? 1573f : 1575f;
+            const float eye = 1654.7f, mouth = 1576.3f;      // Art/blender/men.py가 놓은 자리(mm)
             // 기본 자세에서의 점의 자리(m). 모델 좌표가 cm이거나 축이 다르면 뼈의 기본 자세로 되돌린다
             var bind = Rest(skin); var v = mesh.vertices; var n = v.Length; var a = new Vector3[n]; var b = new Vector3[n]; var back = bind.inverse; int moved = 0, blinked = 0; float middle = 0f, front = -1f; int c = 0; for (int i = 0; i < n; i++) { Vector3 p = bind.MultiplyPoint3x4(v[i]); if (p.y > 1.60f && p.y < 1.66f) { front = Mathf.Max(front, p.z); if (p.z > 0.02f) { middle += p.x; c++; } } } middle = c > 0 ? middle / c : 0f;
             for (int i = 0; i < n; i++)
@@ -71,14 +73,14 @@ namespace WayHome
                 // 턱: 입술 틈 아래가 귀 앞의 턱관절을 축으로 돈다. 목과 뺨으로 갈수록 덜 움직인다
                 float under = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(mouth + .5f, mouth - 3f, y)), ahead = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(f - 95f, f - 50f, z)), neck = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(1512f, 1538f, y)), cheek = 1f - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(24f, 58f, x)) * Mathf.InverseLerp(mouth - 30f, mouth + 4f, y);
                 float k = under * ahead * neck * cheek; if (k > .001f) { Vector3 hinge = new Vector3(p.x, 1.612f, front - .095f); Vector3 q = hinge + Quaternion.Euler(5.2f * k, 0, 0) * (p - hinge); a[i] = back.MultiplyVector(q - p); moved++; }
-                // 눈꺼풀: 윗눈꺼풀이 아래로 내려와 덮는다
-                float ex = (x - 31f) / 17f; if (Mathf.Abs(ex) < 1f && z > f - 62f) { float edge = Mathf.Sqrt(1f - ex * ex), hi = eye + 4.6f * edge, lo = eye - 4.2f * edge, crease = eye + 12f; if (y > lo && y < crease) { float to = y > hi ? Mathf.Lerp(lo, crease, (y - hi) / (crease - hi)) : lo; b[i] = back.MultiplyVector(new Vector3(0, (to - y) * .001f, .0007f * edge)); blinked++; } }
+                // 눈꺼풀: 눈 위의 얇은 조각이 눈 아래까지 내려오고, 눈은 그 뒤로 납작해진다
+                if (x > 14f && x < 52f && z > f - 62f && y > eye + 1f && y < eye + 12.4f) { b[i] = back.MultiplyVector(new Vector3(0, (eye - 7f + Mathf.Max(0f, y - eye - 6.6f) * .9f - y) * .001f, 0)); blinked++; }
             }
             var own = UnityEngine.Object.Instantiate(mesh); own.name = mesh.name + " 표정"; if (moved > 0) { jaw = own.blendShapeCount; own.AddBlendShapeFrame("입", 100f, a, null, null); } if (blinked > 0) { lids = own.blendShapeCount; own.AddBlendShapeFrame("눈", 100f, b, null, null); } skin.sharedMesh = own;
         }
 
         /// 메시의 점을 사람의 기본 자세(발밑이 원점, 앞이 +z, m)로 옮기는 행렬
-        static Matrix4x4 Rest(SkinnedMeshRenderer skin)
+        internal static Matrix4x4 Rest(SkinnedMeshRenderer skin)
         {
             var poses = skin.sharedMesh.bindposes; int k = 0; for (int i = 0; i < skin.bones.Length; i++) if (skin.bones[i] != null && skin.bones[i].name == "Head") k = i; var root = skin.GetComponentInParent<FigureAnimator>(true).transform; return root.worldToLocalMatrix * skin.bones[k].localToWorldMatrix * poses[k];
         }

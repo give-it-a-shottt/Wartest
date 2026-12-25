@@ -10,9 +10,9 @@ namespace WayHome
         public Mission1 mission; public Performer hero, sejin, first, second; [Tooltip("손에 든 휴대폰")] public GameObject phone; [Tooltip("전쟁이 나기 전의 하늘")] public Material calm;
         static Cinema C => Cinema.I; static readonly Vector3 Bed = new Vector3(24.05f, .0f, 34.35f);
         /// <summary>전장이 아닌 곳에서는 발밑의 물건이 땅이다.</summary>
-        static float Floor(Vector3 p) => Physics.Raycast(new Vector3(p.x, p.y + 2.2f, p.z), Vector3.down, out var h, 12f, Layers.WorldMask, QueryTriggerInteraction.Ignore) ? h.point.y : p.y;
+        static float Floor(Vector3 p) => Physics.Raycast(new Vector3(p.x, p.y + 1.2f, p.z), Vector3.down, out var h, 12f, Layers.WorldMask, QueryTriggerInteraction.Ignore) ? h.point.y : p.y;
 
-        void Awake() { Performer.Ground = Floor; }
+        void Awake() { Performer.Ground = Floor; Wardrobe.Dress(first, "ManAllyB"); Wardrobe.Dress(second, "ManAllyC"); }
         void OnDestroy() { Performer.Ground = p => p.y; }
         void Clear() { foreach (var p in new[] { hero, sejin, first, second }) if (p != null) p.Hide(); }
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
@@ -28,7 +28,7 @@ namespace WayHome
             yield return c.Say("예비군: 저녁 또 카레래.", first); first.Look(second); yield return c.Say("예비군: 이틀만 참아. 이틀.", second, .3f); first.Hide(); second.Hide();
 
             // 생활관. 침대에 앉아 동생의 문자를 본다
-            hero.Put(Bed, 270f); var h = hero.figure; h.gun.gameObject.SetActive(false); h.seat = 1f; h.seatHeight = .47f; h.bow = 13f; Rest(hero); h.left = new FigureAnimator.Hand { at = V(-.05f, .92f, .33f), elbow = V(-.8f, -.9f, -.2f), roll = -50f, weight = 1f }; h.Settle(); phone.SetActive(true); c.Fill(1f); hero.Look(hero.transform.TransformPoint(V(0f, .99f, .43f)));
+            hero.Put(Bed, 270f); var h = hero.figure; h.gun.gameObject.SetActive(false); h.seat = 1f; h.seatHeight = .47f; h.bow = 13f; Rest(hero); PhoneGrip.Hold(hero, phone, V(-.10f, .96f, .36f)); c.Fill(1f);
             Vector3 b = hero.transform.position; c.Cut(b + V(.62f, 1.62f, .62f), b + V(-.44f, .96f, .0f), 34f); c.Glide(b + V(.52f, 1.56f, .52f), b + V(-.44f, .97f, .0f), 7f); yield return .8f; yield return c.Say("지은(문자): 오빠 언제 와? 치킨 사 오기로 한 거 안 잊었지?", null, .2f);
             Close(hero, 30f, 1.7f, 1.08f, 1.02f, 32f); yield return c.Say("현우(문자): 모레 저녁. 한 마리면 되지?", null, .1f); yield return c.Say("지은(문자): 두 마리.", null, .5f);
 

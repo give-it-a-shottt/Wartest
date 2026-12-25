@@ -23,6 +23,8 @@ namespace WayHome
         [HideInInspector] public float lookAround;
         /// <summary>눈길을 주는 곳. 비우면 앞을 본다.</summary>
         [HideInInspector] public Transform gaze;
+        /// <summary>턱이 옷깃에 닿기 전까지 고개를 숙일 수 있는 각도</summary>
+        internal static float ChinRoom = 8f;
         /// <summary>얼굴이 향한 쪽.</summary>
         public Vector3 Facing => head.rotation * Quaternion.Inverse(jHead.rest) * Vector3.forward;
 
@@ -159,6 +161,10 @@ namespace WayHome
                 look = Quaternion.Slerp(look, Quaternion.Euler(eyes.y + Mathf.Sin(time * 1.3f) * .9f, eyes.x + Mathf.Sin(time * .83f) * 1.3f, Mathf.Sin(time * .47f) * 1.6f), Mathf.SmoothStep(0, 1, attention) * (1f - aim));
             if (talk > 0f) look *= Quaternion.Euler(Mathf.Sin(time * 4.7f) * 1.9f * talk + Mathf.Max(0f, Mathf.Sin(time * 1.9f)) * 2.4f * talk, Mathf.Sin(time * 2.9f) * 2.2f * talk, Mathf.Sin(time * 3.3f) * 1.5f * talk);
             if (bowNow > 0f) look *= Quaternion.Euler(bowNow, 0f, 0f);
+            if (attention > 0f || bowNow > 0f)      // 고개는 가슴보다 어느 만큼까지만 숙여진다. 그보다 더 숙이면 턱이 옷깃 속으로 파묻힌다
+            {
+                Vector3 face = look * Vector3.forward; float over = -Mathf.Asin(Mathf.Clamp(face.y, -1f, 1f)) * Mathf.Rad2Deg - (lean + share * .55f + ChinRoom); if (over > 0f) look = Quaternion.AngleAxis(-over, Vector3.Cross(Vector3.up, new Vector3(face.x, 0f, face.z)).normalized) * look;
+            }
             Turn(jNeck, Quaternion.Slerp(chest, look, .5f)); Turn(jHead, look);
 
             if (unarmed)

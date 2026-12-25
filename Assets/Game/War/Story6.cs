@@ -10,7 +10,7 @@ namespace WayHome.War
         public Mission6 mission; public Performer hero, sejin, guest, doyun, haram, jiho, taesik, boy, mom; static Cinema C => Cinema.I;
         static Vector3 V(float x, float up, float z) => Hometown.On(x, z, up); static Vector3 R(float x, float up, float z) => Hometown.Room + new Vector3(x, up, z);
         Performer[] All => new[] { hero, sejin, guest, doyun, haram, jiho, taesik, boy, mom };
-        void Awake() => Performer.Ground = p => p.x > 100f ? Hometown.Room.y : Hometown.Height(p.x, p.z); void OnDestroy() => Performer.Ground = p => p.y;
+        void Awake() { Performer.Ground = p => p.x > 100f ? Hometown.Room.y : Hometown.Height(p.x, p.z); Wardrobe.Dress(guest, "ManOhHome"); } void OnDestroy() => Performer.Ground = p => p.y;
         static void Plain(Performer p) { var f = p.figure; f.seat = f.crouch = f.bow = f.recline = f.stretch = 0f; f.left.weight = f.right.weight = 0f; f.aiming = false; f.aimPitch = 0f; p.LookAhead(); }
         void Clear() { foreach (var p in All) if (p != null) { p.Hide(); Plain(p); } }
         void Bare(Performer p) => p.figure.gun.gameObject.SetActive(false);

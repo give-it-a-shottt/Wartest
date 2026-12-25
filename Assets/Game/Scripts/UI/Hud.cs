@@ -133,8 +133,9 @@ namespace WayHome
             help = UiKit.Shadowed(UiKit.Label(t, "도움말", new Vector2(0, 1), new Vector2(54, -186), new Vector2(1200, 260), 23, TextAnchor.UpperLeft, Paper));
             help.text = Controls;
 
-            plates = new[] { new Plate(objective, .62f, 30f), new Plate(saved, .5f), new Plate(speech), new Plate(notice), new Plate(hint), new Plate(help, .72f), new Plate(prompt, .5f) };
+            plates = new[] { new Plate(objective, .78f, 30f), new Plate(saved, .5f), new Plate(speech), new Plate(notice), new Plate(hint), new Plate(help, .72f), new Plate(prompt, .5f) };
 
+            Guide.Create(t, rig);
             Status = StatusHud.Create(t, rig);
             black = UiKit.Fill(t, "암전", new Color(.02f, .02f, .025f, 1f));      // 장면이 열릴 때마다 어둠에서 밝아진다
             title = UiKit.Label(t, "제목", Mid, Vector2.zero, new Vector2(1400, 300), 40, TextAnchor.MiddleCenter, Paper);
@@ -189,7 +190,7 @@ namespace WayHome
 
             // 목표는 바뀐 직후에 밝고, 읽을 시간이 지나면 흐려진다. 화면 정보를 끄면(F2) 아예 사라진다
             float since = Time.time - objectiveAt;
-            float calm = Status.Shown ? .8f : 0f;
+            float calm = Status.Shown ? .94f : 0f;
             objectiveGroup.alpha = !playing || objective.text == "" ? 0f : Mathf.Clamp01(since * 3f) * Mathf.Lerp(1f, calm, (since - 7f) / 2f);
             saved.enabled = Time.time < savedUntil;
             foreach (var plate in plates) plate.Follow();
