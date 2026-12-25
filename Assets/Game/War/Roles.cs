@@ -28,11 +28,12 @@ namespace WayHome.War
         public float Zoom => 60f / roles[Sniper].fov; public float Breath { get; private set; } = 1f; public bool Holding { get; private set; }
         public event Action Changed;
         /// <summary>남은 수류탄. 보급 상자에서 다시 채운다.</summary>
-        public int Grenades { get; private set; } = 3; [NonSerialized] public int pouch = 3; float tossed = -9f; bool flying, shown; float look;
+        public int Grenades { get; private set; } = 3; [NonSerialized] public int pouch = 3; float tossed = -9f, heldAt, force = 1f; bool winding, aimed, shown; int taught; Arc arc; float look; /// <summary>수류탄을 겨누는 중</summary>
+        public bool Winding => winding;
 
         /// <summary>물음에 답하는 동안에는 숫자 키로 무기를 바꾸지 않는다</summary>
         public static bool Locked;
-        WeaponSpec spec; WeaponView view; Renderer[] parts; float walk, sprint, gasp, drift; bool hidden; static readonly float[] zooms = { 20f, 11f, 6.5f }; int zoom = 1;
+        WeaponSpec spec; WeaponView view; Renderer[] parts; float walk, sprint, gasp, drift; bool hidden; static readonly float[] zooms = { 20f, 11f, 6.5f }; int zoom = 1; int Level => rig.inputs.Closer ? zooms.Length - 1 : zoom; bool told;
 
         void Awake() { I = this; rig.weapon.balance = Instantiate(rig.weapon.balance); spec = rig.weapon.balance.oldRifle; foreach (var r in roles) { r.now = r.magazine; r.left = r.reserve; } }
         void OnDestroy() { if (I == this) I = null; }
@@ -54,8 +55,8 @@ namespace WayHome.War
         {
             if (k == Current || !atOnce && rig.weapon.Current == Weapon.State.Checking) return; if (Current >= 0) { roles[Current].now = rig.weapon.RoundsInMagazine; roles[Current].left = rig.weapon.Reserve; } Current = k; if (k != Bazooka) Main = last = k; var r = roles[k];
             spec.displayName = r.name; spec.bodyDamage = r.damage; spec.roundsPerMinute = r.rpm; spec.hipSpread = r.hip; spec.aimSpread = r.aim; spec.recoilPitch = r.up; spec.recoilYaw = r.side; spec.range = r.range; spec.reloadSeconds = r.reload; spec.magazineSize = r.magazine;
-            rig.weapon.semi = r.semi; rig.weapon.shotSound = r.sound; rig.weapon.launch = k == Bazooka ? Launch : null; rig.controller.scope = k == Sniper; rig.controller.recoilReturn = r.back;
-            rig.controller.aimFov = r.fov; rig.controller.walkSpeed = walk * r.pace; rig.controller.sprintSpeed = sprint * r.pace; rig.weapon.Give(r.now, r.left); view.Use(k, atOnce); if (!atOnce) SoundBank.Play2D(SoundId.MagazineIn, .6f); Changed?.Invoke();
+            rig.weapon.semi = r.semi; rig.weapon.shotSound = r.sound; rig.weapon.launch = k == Bazooka ? Launch : null; rig.controller.scope = k == Sniper; Optic.On(rig).Fit(k == Rifle ? Optic.Kind.Rifle : k == Bazooka ? Optic.Kind.Rocket : Optic.Kind.None, view.models[k].root.transform); rig.controller.recoilReturn = r.back;
+            rig.controller.aimFov = r.fov; rig.controller.walkSpeed = walk * r.pace; rig.controller.sprintSpeed = sprint * r.pace; rig.weapon.Give(r.now, r.left); view.Use(k, atOnce); if (!atOnce) SoundBank.Play2D(SoundId.MagazineIn, .6f); if (k == Sniper && !atOnce && !told) { told = true; Hud.Hint("[오른쪽 버튼] 조준경   한 번 더 누르면 더 크게   또 누르면 해제", 8f); } Changed?.Invoke();
         }
         /// <summary>모든 무기의 성질을 고친다 (버티기에서 강해질 때). 손에 든 무기에도 바로 먹는다</summary>
         public void Tune(Action<Role> how)
@@ -73,7 +74,7 @@ namespace WayHome.War
 
         void Update()
         {
-            var key = Keyboard.current; rig.weapon.switching = view.Switching || Time.time - tossed < .62f; Toss();
+            var key = Keyboard.current; Toss(); rig.weapon.switching = view.Switching || winding || Time.time - tossed < .5f;
             if (key != null && rig.CanAct && !rig.inputs.simulated && !Locked && !Fixed)
             {
                 for (int i = 0; i < 3; i++) if (key[(Key)((int)Key.Digit1 + i)].wasPressedThisFrame && i != Current) Pick(i);
@@ -83,24 +84,34 @@ namespace WayHome.War
             Scoped = Current == Sniper && rig.weapon.Aim01 > PlayerController.ScopeAt && rig.CanAct; Steady(Time.deltaTime);
         }
 
-        /// 수류탄: 총을 잠깐 내리고 보는 쪽으로 던진다. 위를 볼수록 멀리 간다
+        /// 수류탄: 누르고 있는 동안 마우스로 방향과 높이를, 휠로 세기를 정하고, 떼면 던진다. 오른쪽 버튼을 누르면 그만둔다
         void Toss()
         {
             if ((rig.inputs.grenadeDown || !rig.inputs.simulated && Keyboard.current != null && Keyboard.current.digit5Key.wasPressedThisFrame) && rig.CanAct && !Locked && !Fixed && !Ride.On && Battle.I != null && !rig.weapon.switching && rig.weapon.Current == Weapon.State.Ready && !rig.phone.IsOpen && Time.time - tossed > 1f)
             {
-                if (Grenades <= 0) Hud.Say("수류탄이 없다. 초록 표시가 있는 보급 상자에서 채운다."); else { Grenades--; tossed = Time.time; flying = shown = true; SoundBank.Play2D(SoundId.MagazineOut, .55f); }
+                if (Grenades <= 0) Hud.Say("수류탄이 없다. 초록 표시가 있는 보급 상자에서 채운다."); else { winding = shown = true; aimed = rig.inputs.aim; heldAt = Time.time; force = 1f; SoundBank.Play2D(SoundId.MagazineOut, .55f); if (taught++ < 3) Hud.Hint("마우스로 방향과 높이   [휠] 세기   [G]를 떼면 던진다   [오른쪽 버튼] 그만두기", 7f); }
             }
-            if (flying && Time.time - tossed > .30f) { flying = false; var eye = rig.controller.cam.transform; Vector3 way = Quaternion.AngleAxis(-13f, eye.right) * eye.forward; Grenade.Toss(eye.position + eye.right * .16f + eye.forward * .25f, way * 15.5f, Battle.I.grenade); }
+            if (winding)
+            {
+                bool drop = rig.inputs.aim && !aimed || !rig.CanAct || Locked || Fixed || Ride.On || Battle.I == null || rig.phone.IsOpen; aimed = rig.inputs.aim; if (drop) { winding = false; arc?.Hide(); Hud.Hint(null); }
+                else
+                {
+                    if (!rig.inputs.simulated && Mouse.current != null) { float w = Mouse.current.scroll.ReadValue().y; if (Mathf.Abs(w) > .01f) force = Mathf.Clamp(force + (w > 0f ? .08f : -.08f), .45f, 1.24f); }
+                    var eye = rig.controller.cam.transform; Vector3 way = Quaternion.AngleAxis(-13f, eye.right) * eye.forward * (15.5f * force), from = eye.position + eye.right * .16f + eye.forward * .25f; float t = Time.time - heldAt; bool held = rig.inputs.grenadeHeld || !rig.inputs.simulated && Keyboard.current != null && Keyboard.current.digit5Key.isPressed;
+                    if (t > .16f) { arc ??= Arc.Make(rig); arc.Show(from, way); }
+                    if (!held && t > .18f) { winding = false; arc.Hide(); Hud.Hint(null); Grenades--; tossed = Time.time; Grenade.Toss(from, way, Battle.I.grenade); SoundBank.Play2D(SoundId.PhoneTap, .3f); Changed?.Invoke(); }
+                }
+            }
             // 처음으로 적이 던질 만한 거리에 들어오면 한 번 알려 준다
-            if (shown || Time.time < look || Battle.I == null || !rig.CanAct || Ride.On) return; look = Time.time + 1f; Vector3 me = rig.transform.position; foreach (var m in Battle.I.Men) { if (m.alive == 0 || m.team == 0) continue; float x = m.pos.x - me.x, z = m.pos.y - me.z, d = x * x + z * z; if (d > 100f && d < 576f) { shown = true; Hud.Hint("[G] 또는 [5]  수류탄 던지기", 9f); break; } }
+            if (shown || Time.time < look || Battle.I == null || !rig.CanAct || Ride.On) return; look = Time.time + 1f; Vector3 me = rig.transform.position; foreach (var m in Battle.I.Men) { if (m.alive == 0 || m.team == 0) continue; float x = m.pos.x - me.x, z = m.pos.y - me.z, d = x * x + z * z; if (d > 100f && d < 576f) { shown = true; Hud.Hint("[G]를 누른 채 겨누고, 떼면 수류탄을 던진다", 9f); break; } }
         }
 
         /// 조준경: 휠로 배율을 바꾸고, 숨 때문에 조금씩 흔들린다. Shift를 누르면 숨을 참는다
         void Steady(float dt)
         {
             var c = rig.controller; if (dt <= 0f) return; bool hold = Scoped && gasp <= 0f && rig.inputs.sprint; if (hold && !Holding) SoundBank.Play2D(SoundId.Heart, .35f); Holding = hold;
-            if (Scoped && rig.inputs.zoomDown && !rig.inputs.simulated) { zoom = (zoom + 1) % zooms.Length; SoundBank.Play2D(SoundId.PhoneTap, .25f); }
-            if (Scoped && Mouse.current != null && !rig.inputs.simulated) { float w = Mouse.current.scroll.ReadValue().y; if (Mathf.Abs(w) > .01f) { zoom = Mathf.Clamp(zoom + (w > 0 ? 1 : -1), 0, zooms.Length - 1); SoundBank.Play2D(SoundId.PhoneTap, .25f); } } if (Current == Sniper) c.aimFov = roles[Sniper].fov = zooms[zoom];
+            if (Scoped && rig.inputs.zoomDown && !rig.inputs.simulated) { zoom = (Level + 1) % zooms.Length; rig.inputs.Steady(); SoundBank.Play2D(SoundId.PhoneTap, .25f); }
+            if (Scoped && Mouse.current != null && !rig.inputs.simulated) { float w = Mouse.current.scroll.ReadValue().y; if (Mathf.Abs(w) > .01f) { zoom = Mathf.Clamp(Level + (w > 0 ? 1 : -1), 0, zooms.Length - 1); rig.inputs.Steady(); SoundBank.Play2D(SoundId.PhoneTap, .25f); } } if (Current == Sniper) c.aimFov = roles[Sniper].fov = zooms[Level];
             Breath = Mathf.Clamp01(Breath + (hold ? -dt / 5f : dt / 4f)); if (hold && Breath <= 0f) gasp = 2.2f; gasp -= dt; drift += dt;
             float wide = !Scoped ? 0f : (c.IsProne ? .035f : c.IsCrouching ? .10f : .19f) * (c.IsMoving ? 3f : 1f) * (hold ? .06f : gasp > 0f ? 1.7f : 1f); Vector2 want = new Vector2(Mathf.Sin(drift * .83f) + .45f * Mathf.Sin(drift * 2.1f + 1f), Mathf.Sin(drift * 1.27f + 2f) * .8f + .35f * Mathf.Sin(drift * 2.9f)) * wide;
             c.sway = Vector2.Lerp(c.sway, want, 1f - Mathf.Exp(-6f * dt));

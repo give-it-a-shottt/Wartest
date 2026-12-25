@@ -21,7 +21,7 @@ namespace WayHome
         }
         internal class Man
         {
-            public Yard yard; public Performer body; public Vector3 post; public string[] lines; public float watch, next, up, pace; public bool down, there, gone, busy; public Collider solid; public Vector3 a, b; public bool strolls; public EnemyAI foe; public int burst; public Queue<Vector3> way = new Queue<Vector3>();
+            public Yard yard; public Performer body; public Vector3 post; public string[] lines; public float watch, next, up, pace, low = 2.7f; public bool down, there, gone, busy; public Collider solid; public Vector3 a, b; public bool strolls; public EnemyAI foe; public int burst; public Queue<Vector4> way = new Queue<Vector4>();
         }
 
         readonly List<Man> men = new List<Man>(); readonly List<EnemyAI> foes = new List<EnemyAI>(); Mission1 mission; PlayerRig rig; Door[] doors = new Door[0]; bool rally; GameObject gateFence, westFence, stop; EnemyAI model; bool fight;
@@ -90,7 +90,12 @@ namespace WayHome
         static void Go(Man m, float pace, params Vector3[] stops)
         {
             m.pace = pace; m.way.Clear(); Vector3 from = m.body.transform.position; var path = new UnityEngine.AI.NavMeshPath(); foreach (var to in stops) { if (UnityEngine.AI.NavMesh.SamplePosition(from, out var a, 1.5f, -1) && UnityEngine.AI.NavMesh.SamplePosition(to, out var b, 1.5f, -1) && UnityEngine.AI.NavMesh.CalculatePath(a.position, b.position, -1, path) && path.status == UnityEngine.AI.NavMeshPathStatus.PathComplete) for (int i = 1; i < path.corners.Length - 1; i++) m.way.Enqueue(path.corners[i]); m.way.Enqueue(to); from = to; }
-            m.body.Walk(m.way.Dequeue(), pace);
+            Next(m);
+        }
+        /// 다음 자리로. w는 가는 모양: 0 달리기, 1 허리를 굽히고, 2 기어서, 3 숙이고 달리기
+        static void Next(Man m)
+        {
+            Vector4 to = m.way.Dequeue(); int how = Mathf.RoundToInt(to.w); var f = m.body.figure; f.duck = how == 1 ? 1f : 0f; f.prone = how == 2 ? 1f : 0f; f.stoop = how == 3 || how == 0 && m.gone ? 1f : 0f; f.crouch = 0f; f.aiming = false; m.body.Walk(to, how switch { 1 => m.low, 2 => m.low * .40f, _ => m.pace });
         }
         /// <summary>한 사람의 말. who는 사람의 번호</summary>
         public void Voice(int who, string text) { if (who < men.Count && !men[who].down) men[who].body.Talk(Mathf.Max(.8f, text.Length * .085f)); Hud.Say(text); }
@@ -115,15 +120,16 @@ namespace WayHome
         public static Vector3 Meeting => Up(new Vector4(-1.6f, 0, 126.6f, 0));
         static Vector3 Up(Vector4 at) => new Vector3(at.x, Physics.Raycast(new Vector3(at.x, 30f, at.z), Vector3.down, out var h, 40f, Layers.WorldMask, QueryTriggerInteraction.Ignore) ? h.point.y : 0f, at.z);
         /// <summary>함께 사격장으로 물러나 숨는다.</summary>
-        public void Retreat() { for (int i = 0; i < men.Count; i++) { var m = men[i]; if (m.down) continue; m.there = false; m.gone = true; m.body.figure.crouch = 0f; m.body.figure.aiming = false; Go(m, Random.Range(3.8f, 4.6f), V(i % 2 == 0 ? 10.4f : 11.4f, 30f), V(10.6f, 24.6f), V(10.4f, 19.6f), V(6.9f, 19.5f), V(Rest[i].x, Rest[i].z)); } }
+        public void Retreat() { for (int i = 0; i < men.Count; i++) { var m = men[i]; if (m.down) continue; m.there = false; m.gone = true; m.body.figure.crouch = 0f; m.body.figure.aiming = false; Go(m, Random.Range(3.8f, 4.6f), V(i % 2 == 0 ? 10.4f : 11.4f, 30f), V(10.6f, 24.6f), V(10.4f, 19.6f), V(6.9f, 19.5f), V(Rest[i].x, Rest[i].z)); m.body.figure.stoop = 1f; } }
         /// <summary>무너진 서쪽 벽으로 나가 부대 담을 따라 뒷산까지 달린다. 사라지지 않고 거기서 기다린다.</summary>
         public void Scatter()
         {
-            rally = true; int k = 0; for (int i = 0; i < men.Count; i++) { var m = men[i]; if (m.down) continue; float side = k++ % 2 * .9f; m.body.LookAhead(); m.pace = Random.Range(4.4f, 4.9f); m.way.Clear(); foreach (var p in new[] { V(-9.5f, 25.2f + side * .4f), V(-14.5f, 26.6f + side), V(-28.2f - side, 32f), V(-28.2f - side, 88f), V(-28.4f - side * .3f, 93f), V(-9f, 107f + side), V(Top[i].x, Top[i].z) }) m.way.Enqueue(p); StartCoroutine(Off(m, k * .7f)); }
+            rally = true; int k = 0; for (int i = 0; i < men.Count; i++) { var m = men[i]; if (m.down) continue; float side = k++ % 2 * .9f; m.body.LookAhead(); m.pace = Random.Range(4.4f, 4.9f); m.low = 2.7f + Shift(i, 5) * .12f; m.way.Clear(); /* 낮은 담(높이 1.36 m)을 따라 허리를 굽히고 가다가, 담이 끊긴 곳은 기어서 지난다 */ foreach (var p in new[] { Way(-9.5f, 25.2f + side * .4f, 3), Way(-14.5f, 26.6f + side, 3), Way(-27.4f - side, 33f, 3), Way(-27.0f - side, 47f, 1), Way(-27.0f - side, 66.6f, 1), Way(-27.0f - side, 74f, 2), Way(-27.4f - side, 88f, 1), Way(-28.4f - side * .3f, 93f, 1), Way(-20f, 101f + side, 3), Way(-9f, 107f + side, 1), Way(Top[i].x, Top[i].z, 1) }) m.way.Enqueue(p); StartCoroutine(Off(m, k * .7f)); }
         }
-        IEnumerator Off(Man m, float wait) { m.busy = true; yield return new WaitForSeconds(wait); m.busy = false; m.body.figure.crouch = 0f; m.body.Walk(m.way.Dequeue(), m.pace); }
+        static Vector4 Way(float x, float z, int how) => new Vector4(x, 0f, z, how);
+        IEnumerator Off(Man m, float wait) { m.busy = true; yield return new WaitForSeconds(wait); m.busy = false; Next(m); }
         /// <summary>플레이어가 집결지에 닿았다. 아직 멀리서 뛰고 있는 사람은 도착해 있게 한다.</summary>
-        public void Gather() { for (int i = 0; i < men.Count; i++) { var m = men[i]; Vector3 at = Up(Top[i]); if (!m.down && (m.body.transform.position - at).magnitude > 22f && (m.body.transform.position - rig.transform.position).magnitude > 22f) { m.way.Clear(); m.body.Put(at, Top[i].w); } } }
+        public void Gather() { for (int i = 0; i < men.Count; i++) { var m = men[i]; Vector3 at = Up(Top[i]); if (!m.down && (m.body.transform.position - at).magnitude > 22f && (m.body.transform.position - rig.transform.position).magnitude > 22f) { m.way.Clear(); m.body.figure.duck = m.body.figure.prone = m.body.figure.stoop = 0f; m.body.Put(at, Top[i].w); } } }
         /// <summary>끝 장면이 시작되면 배우에게 자리를 내준다.</summary>
         public void Leave() { foreach (var m in men) m.body.Hide(); enabled = false; }
         /// <summary>다음 장으로 넘어간다. 사람들은 남고, 연병장에 남은 적과 울타리는 치운다.</summary>
@@ -137,8 +143,8 @@ namespace WayHome
             {
                 if (m.down) continue; var p = m.body; var f = p.figure;
                 if (!Alarm) { if (m.strolls && p.Arrived) p.Walk((p.transform.position - m.b).sqrMagnitude < 4f ? m.a : m.b, 2.4f); else if (!m.strolls) { float d = (rig.transform.position - p.transform.position).magnitude; if (d < 4.5f) p.Look(rig.controller.cam.transform.position); else if (Time.time > m.watch) p.LookAhead(); } continue; }
-                if (m.gone) { if (m.busy || !p.Arrived) continue; if (m.way.Count > 0) { p.Walk(m.way.Dequeue(), m.pace); continue; } int i = men.IndexOf(m); f.crouch = Mathf.MoveTowards(f.crouch, !rally || i is 2 or 5 ? 1f : 0f, dt * 2.5f); f.aiming = rally && i == 5; bool close = (rig.transform.position - p.transform.position).sqrMagnitude < 90f; if (close && i != 5) p.Look(rig.controller.cam.transform.position); else p.LookAhead(); if (close && rally && i is 0 or 1) p.Face(rig.transform.position, 140f); else p.Turn(rally ? Top[i].w : Rest[i].w, 140f); continue; }
-                if (!m.there) { f.crouch = 0f; if (p.Arrived && m.way.Count > 0) p.Walk(m.way.Dequeue(), m.pace); else if (p.Arrived) { m.there = true; m.next = Time.time + Random.Range(.4f, 1.6f); p.Turn(0f); } continue; }
+                if (m.gone) { if (m.busy || !p.Arrived) continue; if (m.way.Count > 0) { Next(m); continue; } int i = men.IndexOf(m); f.duck = f.stoop = f.prone = 0f; f.crouch = Mathf.MoveTowards(f.crouch, !rally || i is 2 or 5 ? 1f : 0f, dt * 2.5f); f.aiming = rally && i == 5; bool close = (rig.transform.position - p.transform.position).sqrMagnitude < 90f; if (close && i != 5) p.Look(rig.controller.cam.transform.position); else p.LookAhead(); if (close && rally && i is 0 or 1) p.Face(rig.transform.position, 140f); else p.Turn(rally ? Top[i].w : Rest[i].w, 140f); continue; }
+                if (!m.there) { f.crouch = 0f; if (p.Arrived && m.way.Count > 0) Next(m); else if (p.Arrived) { m.there = true; m.next = Time.time + Random.Range(.4f, 1.6f); p.Turn(0f); } continue; }
                 Shoot(m, dt);
             }
         }

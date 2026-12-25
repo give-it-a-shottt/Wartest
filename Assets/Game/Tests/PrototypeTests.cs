@@ -587,6 +587,16 @@ namespace WayHome.Tests
                     moved |= n.move.y > .9f; turned |= n.look.x > 1f; held |= n.sprint && n.reload && n.aim;
                 }
                 Assert.IsTrue(moved, "W로 움직이지 않음"); Assert.IsTrue(turned, "마우스로 돌지 않음"); Assert.IsTrue(held, "Shift, R, 오른쪽 버튼이 인식되지 않음");
+
+                // 조준경: 짧게 누르면 켜지고, 한 번 더 누르면 더 크게, 또 누르면 풀린다. 길게 누르면 누르는 동안만
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                IEnumerator Button(bool on, float seconds) { InputSystem.QueueStateEvent(mouse, on ? new MouseState().WithButton(MouseButton.Right) : new MouseState()); for (float until = Time.unscaledTime + seconds; Time.unscaledTime < until;) yield return null; yield return null; }
+                IEnumerator Click() { yield return Button(true, .05f); yield return Button(false, .6f); }
+                yield return Button(false, .5f); rig.inputs.Unaim(); Assert.IsFalse(rig.inputs.aim); if (!rig.weapon.Armed || rig.weapon.TotalRounds == 0) rig.weapon.Give(30, 30); yield return new WaitForSecondsRealtime(.6f); Assert.IsNotNull(Optic.I, "조준경이 없음");
+                yield return Click(); Assert.IsTrue(Optic.I.Scoped, "한 번 눌러도 조준경이 켜지지 않음"); Assert.AreEqual(30f, rig.controller.aimFov, .01f);
+                yield return Click(); Assert.IsTrue(Optic.I.Scoped); Assert.AreEqual(15f, rig.controller.aimFov, .01f, "두 번째에 더 커지지 않음");
+                yield return Click(); Assert.IsFalse(rig.inputs.aim, "세 번째에 풀리지 않음"); Assert.IsFalse(Optic.I.Scoped); Assert.AreEqual(30f, rig.controller.aimFov, .01f);
+                yield return Button(true, .7f); Assert.IsTrue(Optic.I.Scoped, "누르고 있어도 겨누지 않음"); yield return Button(false, .5f); Assert.IsFalse(Optic.I.Scoped, "길게 눌렀다 떼도 풀리지 않음");
             }
             finally
             {

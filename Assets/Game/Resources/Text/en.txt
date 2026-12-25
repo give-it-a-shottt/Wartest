@@ -1373,3 +1373,11 @@ OpenGameArt.org의 CC0 녹음	CC0 recordings from OpenGameArt.org
 [G] 또는 [5]	[G] or [5]
 총은 어디서나 바꾼다. 탄은 초록 표시가 있는 보급 상자에서 채운다	Switch weapons anywhere. Refill ammo at supply crates, marked in green.
 [Ctrl] 숙이기   비탈의 덤불에서 숙이면 멀리서는 보이지 않는다	[Ctrl] Crouch   In the brush on the slope, crouching hides you from a distance
+마우스로 방향과 높이   [휠] 세기   [G]를 떼면 던진다   [오른쪽 버튼] 그만두기	Mouse: direction and height   [Wheel] Power   Release [G] to throw   [Right button] Cancel
+[G]를 누른 채 겨누고, 떼면 수류탄을 던진다	Hold [G] to aim a grenade, release to throw
+수류탄 겨누기, 떼면 던지기	Aim grenade, release to throw
+[C] 앉기   [오른쪽 버튼] 조준경 보기   [휠] 배율   [왼쪽 버튼] 쏘기	[C] Crouch   [Right button] Use scope   [Wheel] Zoom   [Left button] Fire
+조교: 조준경 끼웠으면 모래주머니 뒤에 붙어! 정문만 본다!	Instructor: Scopes on? Then get behind the sandbags! Eyes on the gate!
+[Ctrl] 숙이기   [Z] 엎드려 기기   낮출수록 발소리가 줄고 덜 들킨다	[Ctrl] Crouch   [Z] Crawl   The lower you are, the quieter and harder to see
+너무 가깝다	Too close
+[오른쪽 버튼] 조준경   한 번 더 누르면 더 크게   또 누르면 해제	[Right button] Scope   Again: zoom in   Once more: put it down

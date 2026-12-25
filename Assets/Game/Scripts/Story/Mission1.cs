@@ -119,7 +119,11 @@ namespace WayHome
             if (Step == MissionStep.Hill) { weapon.Give(24, 10); rig.controller.Teleport(new Vector3(0, .05f, 104f), 0f); }
         }
 
-        void Update() { if (rig.CanAct) MissionClock.Seconds += Time.deltaTime; }
+        void Update()
+        {
+            if (rig.CanAct) MissionClock.Seconds += Time.deltaTime; if (!sighted && weapon.Armed && weapon.TotalRounds > 0) { sighted = true; Optic.On(rig).Fit(Optic.Kind.Rifle, rig.GetComponentInChildren<WeaponView>(true).transform.Find("Rifle")); }
+        }
+        bool sighted;       // 실탄과 함께 받은 조준경을 소총에 끼웠다
 
         /// <summary>이야기를 멈춘다. 세상의 상태는 그대로 둔다. 시험에서 쓴다.</summary>
         public void StopStory()
@@ -295,9 +299,9 @@ namespace WayHome
             }
             if (weapon.RoundsInMagazine == 0) { Hud.Objective("총을 장전한다"); Hud.Hint("[R] 짧게 눌러 재장전"); phoneView.destination = null; while (weapon.RoundsInMagazine == 0) yield return null; Hud.Hint(null); }
 
-            Hud.Objective("모래주머니 뒤에 붙는다"); Aim(global::WayHome.Yard.Line); y.Voice(1, "조교: 모래주머니 뒤에 붙어! 정문만 본다!");
+            Hud.Objective("모래주머니 뒤에 붙는다"); Aim(global::WayHome.Yard.Line); y.Voice(1, "조교: 조준경 끼웠으면 모래주머니 뒤에 붙어! 정문만 본다!");
             for (float until = Time.time + 14f; Time.time < until && Vector3.Distance(rig.transform.position, new Vector3(4f, rig.transform.position.y, 55.6f)) > 3.4f;) yield return null;
-            phoneView.destination = null; Hud.Objective("정문을 지킨다"); Hud.Hint("[C] 앉기   [오른쪽 버튼] 겨누기   [왼쪽 버튼] 쏘기", 14f); y.Voice(0, "세진: 형, 이거 진짜예요? 진짜 쏘는 거예요?"); yield return Wait(2.6f);
+            phoneView.destination = null; Hud.Objective("정문을 지킨다"); Hud.Hint("[C] 앉기   [오른쪽 버튼] 조준경 보기   [휠] 배율   [왼쪽 버튼] 쏘기", 14f); y.Voice(0, "세진: 형, 이거 진짜예요? 진짜 쏘는 거예요?"); yield return Wait(2.6f);
 
             // 정문이 터진다
             SoundBank.Play2D(SoundId.Whistle, .8f); yield return Wait(1.3f); Blast(global::WayHome.Yard.Gate + Vector3.up * .6f, 1.1f, 1.4f); y.Breach(); yield return Wait(1.2f); y.Wave(4); y.Voice(1, "조교: 들어온다! 쏴!");
@@ -349,9 +353,9 @@ namespace WayHome
             if (rig.transform.position.z < 33f)
             {
                 yield return Say("오른쪽은 막사, 왼쪽은 무너진 담. 어느 쪽이든 조용히 가야 한다.", .2f);
-                Hud.Hint("[Ctrl] 숙이기   숙이면 발소리가 줄고 덜 들킨다", 12f);
+                Hud.Hint("[Ctrl] 숙이기   [Z] 엎드려 기기   낮출수록 발소리가 줄고 덜 들킨다", 12f);
             }
-            while (rig.transform.position.z < 50.5f) { if (rig.controller.IsCrouching) Hud.Hint(null); yield return null; }
+            while (rig.transform.position.z < 50.5f) { if (rig.controller.IsCrouching || rig.controller.IsProne) Hud.Hint(null); yield return null; }
             Hud.Hint(null);
         }
 

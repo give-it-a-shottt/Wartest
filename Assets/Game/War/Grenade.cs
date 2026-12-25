@@ -24,13 +24,18 @@ namespace WayHome.War
         {
             var g = GameObject.CreatePrimitive(PrimitiveType.Sphere); g.name = "던진 수류탄"; Destroy(g.GetComponent<Collider>()); g.transform.localScale = new Vector3(.085f, .11f, .085f); if (look != null) g.GetComponent<MeshRenderer>().sharedMaterial = look; var s = g.AddComponent<Grenade>(); s.mine = true; s.speed = speed; s.born = Time.time; s.fuse = 3.3f; g.transform.position = from;
         }
+        /// <summary>한 걸음 날아간다. 땅이나 벽에 닿으면 튀고 참을 돌려준다. 던질 길을 미리 보여 줄 때도 이 셈을 쓴다</summary>
+        internal static bool Move(ref Vector3 p, ref Vector3 speed, float dt, ref bool still, out float into)
+        {
+            speed += Physics.gravity * dt; Vector3 step = speed * dt; float l = step.magnitude; bool hit = Physics.Raycast(p, step / Mathf.Max(l, 1e-4f), out var at, l + .06f, Layers.WorldMask, QueryTriggerInteraction.Ignore); Vector3 n = at.normal, stop = at.point; Vector3 q = p + step; into = 0f;
+            if (!hit && Field.I != null) { float floor = Field.I.Height(q); if (q.y < floor + .05f && q.y > floor - 1.2f) { hit = true; n = Vector3.up; stop = new Vector3(q.x, floor, q.z); } }
+            if (hit) { into = -Vector3.Dot(speed, n); speed = Vector3.Reflect(speed, n) * .34f; q = stop + n * .06f; if (n.y > .6f && speed.magnitude < .7f) still = true; } p = q; return hit;
+        }
         void Roll(float dt)
         {
             if (!still && dt > 0f)
             {
-                speed += Physics.gravity * dt; Vector3 p = transform.position, step = speed * dt; float l = step.magnitude; bool hit = Physics.Raycast(p, step / Mathf.Max(l, 1e-4f), out var at, l + .06f, Layers.WorldMask, QueryTriggerInteraction.Ignore); Vector3 n = at.normal, stop = at.point; Vector3 q = p + step;
-                if (!hit && Field.I != null) { float floor = Field.I.Height(q); if (q.y < floor + .05f && q.y > floor - 1.2f) { hit = true; n = Vector3.up; stop = new Vector3(q.x, floor, q.z); } }
-                if (hit) { float into = -Vector3.Dot(speed, n); speed = Vector3.Reflect(speed, n) * .34f; q = stop + n * .06f; if (into > 1.4f && Time.time > knock) { knock = Time.time + .12f; SoundBank.PlayAt(SoundId.Footstep, q, Mathf.Clamp01(into * .1f), 1.6f); } if (n.y > .6f && speed.magnitude < .7f) still = true; }
+                Vector3 q = transform.position; if (Move(ref q, ref speed, dt, ref still, out float into) && into > 1.4f && Time.time > knock) { knock = Time.time + .12f; SoundBank.PlayAt(SoundId.Footstep, q, Mathf.Clamp01(into * .1f), 1.6f); }
                 transform.position = q; transform.Rotate(620f * dt * Mathf.Clamp01(speed.magnitude * .2f), 340f * dt * Mathf.Clamp01(speed.magnitude * .2f), 0);
             }
             if (Time.time - born < fuse) return; var b = Battle.I; Vector3 e = transform.position; if (b != null) { if (Splash.Wet(ref e)) { Splash.Up(e, .6f); b.Boom(e, .55f, SoundId.Boom); } else { Fx.Explosion(e, .55f, .62f); b.Boom(e, .6f, SoundId.Boom); } int had = b.Kills; b.Blast(e, Reach, War.Me, 0); if (b.Kills - had >= 4) Feats.Earn("grenade"); b.Harm(e, Radius, Damage, .75f); } Destroy(gameObject);

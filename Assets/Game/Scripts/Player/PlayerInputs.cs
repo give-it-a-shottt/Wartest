@@ -15,9 +15,25 @@ namespace WayHome
         [System.NonSerialized] public bool fire, fireDown, aim, sprint, crouch, reload;
         [System.NonSerialized] public bool crouchDown, proneDown, jumpDown, phoneDown, lightDown, interactDown, bandageDown, pauseDown, restartDown, helpDown, hudDown, reloadDown, swapDown, callDown, grenadeDown, droneDown, sendDown, strikeDown;
         /// <summary>게임패드로만: 다음 주무기, 조준경 배율. 물음에 고른 답 (0, 1, 없으면 -1)은 키보드와 함께 쓴다.</summary>
-        [System.NonSerialized] public bool nextDown, zoomDown; [System.NonSerialized] public int answer = -1, choice = -1;
+        [System.NonSerialized] public bool nextDown, zoomDown, grenadeHeld; [System.NonSerialized] public int answer = -1, choice = -1;
         /// <summary>이야기 장면 넘기기: 누르고 있는 동안, 짧게 눌렀다 뗀 순간. 아무 키나 누른 순간.</summary>
         [System.NonSerialized] public bool skip, skipTap, anyDown; float skipSince;
+
+        /// <summary>조준경이 달린 총을 들고 있다: 겨누기를 짧게 누르면 켜 두고, 한 번 더 누르면 더 크게, 또 누르면 푼다. 길게 누르면 누르는 동안만 겨눈다</summary>
+        [System.NonSerialized] public bool clicks; int stage; bool opened, spent; float pressed;
+        /// <summary>한 번 더 눌러서 가장 크게 보는 중</summary>
+        public bool Closer => stage == 2;
+        /// <summary>휠로 배율을 바꿨다: 고른 배율 그대로 본다</summary>
+        public void Steady() { if (stage == 2) stage = 1; }
+        /// <summary>켜 둔 조준을 푼다. 단추를 누르고 있으면 그대로 둔다</summary>
+        public void Unaim() { if (stage == 0 || aAim == null || aAim.IsPressed()) return; stage = 0; aim = false; }
+        void Aim()
+        {
+            bool held = aAim.IsPressed(); if (!clicks) { stage = 0; opened = spent = false; aim = held; return; }
+            if (aAim.WasPressedThisFrame()) { if (stage == 0) { stage = 1; opened = true; pressed = Time.unscaledTime; } else { stage = stage == 1 ? 2 : 0; opened = false; spent = stage == 0; SoundBank.Play2D(SoundId.PhoneTap, .25f); } }
+            else if (held && stage == 0 && !spent) { stage = 1; opened = true; pressed = -9f; }
+            if (!held) { if (opened && Time.unscaledTime - pressed > .28f) stage = 0; opened = spent = false; } aim = stage > 0;
+        }
 
         bool swallowFire;
         InputActionMap map;
@@ -77,12 +93,12 @@ namespace WayHome
             if (simulated) return; Keys.Watch();
             move = Vector2.ClampMagnitude(aMove.ReadValue<Vector2>(), 1f);
             look = aMouse.ReadValue<Vector2>() * mouseSensitivity + Curve(aStick.ReadValue<Vector2>()) * (stickDegreesPerSecond * Time.deltaTime);
-            if (Options.Flip) look.y = -look.y; swapDown = aSwap.WasPressedThisFrame(); callDown = aCall.WasPressedThisFrame(); droneDown = aDrone.WasPressedThisFrame(); if (callDown && Gamepad.current is { } grip && grip.leftShoulder.isPressed) { droneDown = true; callDown = false; } grenadeDown = aGrenade.WasPressedThisFrame(); nextDown = aNext.WasPressedThisFrame(); zoomDown = aZoom.WasPressedThisFrame(); sendDown = aSend.WasPressedThisFrame(); strikeDown = aStrike.WasPressedThisFrame() || Gamepad.current is { } lb && lb.leftShoulder.isPressed && lb.buttonWest.wasPressedThisFrame; if (nextDown && Gamepad.current is { } hold && hold.leftShoulder.isPressed) { sendDown = true; nextDown = zoomDown = false; }
+            if (Options.Flip) look.y = -look.y; swapDown = aSwap.WasPressedThisFrame(); callDown = aCall.WasPressedThisFrame(); droneDown = aDrone.WasPressedThisFrame(); if (callDown && Gamepad.current is { } grip && grip.leftShoulder.isPressed) { droneDown = true; callDown = false; } grenadeDown = aGrenade.WasPressedThisFrame(); grenadeHeld = aGrenade.IsPressed(); nextDown = aNext.WasPressedThisFrame(); zoomDown = aZoom.WasPressedThisFrame(); sendDown = aSend.WasPressedThisFrame(); strikeDown = aStrike.WasPressedThisFrame() || Gamepad.current is { } lb && lb.leftShoulder.isPressed && lb.buttonWest.wasPressedThisFrame; if (nextDown && Gamepad.current is { } hold && hold.leftShoulder.isPressed) { sendDown = true; nextDown = zoomDown = false; }
             var board = Keyboard.current; var pad = Gamepad.current; answer = board != null && (board.digit1Key.wasPressedThisFrame || board.numpad1Key.wasPressedThisFrame) || pad != null && pad.dpad.left.wasPressedThisFrame ? 0 : board != null && (board.digit2Key.wasPressedThisFrame || board.numpad2Key.wasPressedThisFrame) || pad != null && pad.dpad.right.wasPressedThisFrame ? 1 : -1;
             bool Hit(Key a, Key b) => board != null && (board[a].wasPressedThisFrame || board[b].wasPressedThisFrame); choice = Hit(Key.Digit1, Key.Numpad1) || pad != null && pad.dpad.left.wasPressedThisFrame ? 0 : Hit(Key.Digit2, Key.Numpad2) || pad != null && pad.dpad.up.wasPressedThisFrame ? 1 : Hit(Key.Digit3, Key.Numpad3) || pad != null && pad.dpad.right.wasPressedThisFrame ? 2 : -1;
             fire = aFire.IsPressed(); fireDown = aFire.WasPressedThisFrame();
             if (swallowFire) { swallowFire = fire; fire = fireDown = false; }
-            aim = aAim.IsPressed(); sprint = aSprint.IsPressed(); crouch = aCrouch.IsPressed(); reload = aReload.IsPressed();
+            Aim(); sprint = aSprint.IsPressed(); crouch = aCrouch.IsPressed(); reload = aReload.IsPressed();
             crouchDown = aLow.WasPressedThisFrame(); proneDown = aProne.WasPressedThisFrame(); jumpDown = aJump.WasPressedThisFrame();
             phoneDown = aPhone.WasPressedThisFrame(); lightDown = aLight.WasPressedThisFrame();
             interactDown = aInteract.WasPressedThisFrame(); bandageDown = aBandage.WasPressedThisFrame();

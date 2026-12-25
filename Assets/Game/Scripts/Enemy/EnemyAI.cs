@@ -110,7 +110,7 @@ namespace WayHome
                 lastKnown = Player.transform.position;
                 if (State == EnemyState.Combat) return;
                 float seconds = Mathf.Lerp(.25f, 1.7f, distance / viewDistance) * dull; if (distance < 9f || Peeking) seconds *= .6f;      // 코앞에서 마주치거나 내다보다가 보면 바로 안다
-                if (Player.controller.IsCrouching) seconds *= 1.6f;
+                if (Player.controller.IsProne) seconds *= 2.8f; else if (Player.controller.IsCrouching) seconds *= 1.6f;
                 if (Player.phone.LightOn) seconds *= .5f;
                 if (State != EnemyState.Patrol) seconds *= .6f;
                 Suspicion += interval / seconds;
