@@ -50,7 +50,7 @@ namespace WayHome
             }
             if (key != null) { if (key.downArrowKey.wasPressedThisFrame || key.sKey.wasPressedThisFrame) Step(1); if (key.upArrowKey.wasPressedThisFrame || key.wKey.wasPressedThisFrame) Step(-1); if (key.leftArrowKey.wasPressedThisFrame || key.aKey.wasPressedThisFrame) side = -1; if (key.rightArrowKey.wasPressedThisFrame || key.dKey.wasPressedThisFrame) side = 1; pick |= key.enterKey.wasPressedThisFrame || key.numpadEnterKey.wasPressedThisFrame; }
             if (pad != null) { if (pad.dpad.down.wasPressedThisFrame || pad.leftStick.down.wasPressedThisFrame) Step(1); if (pad.dpad.up.wasPressedThisFrame || pad.leftStick.up.wasPressedThisFrame) Step(-1); if (pad.dpad.left.wasPressedThisFrame || pad.leftStick.left.wasPressedThisFrame) side = -1; if (pad.dpad.right.wasPressedThisFrame || pad.leftStick.right.wasPressedThisFrame) side = 1; pick |= pad.buttonSouth.wasPressedThisFrame; if (pad.buttonEast.wasPressedThisFrame) Back(); }
-            var it = items[at]; if (Time.unscaledTime - born > .15f) { if ((click || pick) && it.change != null) side = 1; if (side != 0 && it.change != null) { SoundBank.Play2D(SoundId.PhoneTap, .3f); it.change(side); } else if ((click || pick) && it.pick != null && !it.dim) { SoundBank.Play2D(SoundId.PhoneTap, .4f); it.pick(); if (this == null || items.Count == 0) return; } }
+            var it = items[at]; if (Time.unscaledTime - born > .15f) { if (click && it.change != null) side = Side(at, lastMouse); else if (pick && it.change != null) side = 1; if (side != 0 && it.change != null) { SoundBank.Play2D(SoundId.PhoneTap, .3f); it.change(side); } else if ((click || pick) && it.pick != null && !it.dim) { SoundBank.Play2D(SoundId.PhoneTap, .4f); it.pick(); if (this == null || items.Count == 0) return; } }
             Draw();
         }
         void Draw()
@@ -60,6 +60,11 @@ namespace WayHome
         }
         /// 글자가 있는 쪽 가까이에 있을 때만 고른다
         bool Reach(Text t, Text v, Vector2 p) { RectTransformUtility.ScreenPointToLocalPointInRectangle(t.rectTransform, p, null, out var l); float w = Mathf.Max(260f, v != null ? column + v.preferredWidth + 60f : t.preferredWidth + 60f); var r = t.rectTransform.rect; return align == TextAnchor.MiddleLeft ? l.x < r.xMin + w : align == TextAnchor.MiddleCenter ? Mathf.Abs(l.x - r.center.x) < w * .5f : l.x > r.xMax - w; }
+        /// <summary>값의 왼쪽(‹)을 누르면 줄고, 오른쪽(›)이나 이름을 누르면 는다.</summary>
+        public int Side(int i, Vector2 p)
+        {
+            var v = values[i]; if (v == null || !RectTransformUtility.ScreenPointToLocalPointInRectangle(v.rectTransform, p, null, out var l)) return 1; var r = v.rectTransform.rect; float w = v.preferredWidth, left = align == TextAnchor.MiddleLeft ? r.xMin : align == TextAnchor.MiddleCenter ? r.center.x - w * .5f : r.xMax - w; return l.x > left - 30f && l.x < left + w * .5f ? -1 : 1;
+        }
         void Select(int i) { if (i == at) return; at = i; SoundBank.Play2D(SoundId.PhoneTap, .08f); }
         void Step(int d) { for (int k = 0; k < items.Count; k++) { at = (at + d + items.Count) % items.Count; if (!items[at].dim) break; } SoundBank.Play2D(SoundId.PhoneTap, .08f); }
 

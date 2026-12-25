@@ -9,7 +9,7 @@ namespace WayHome
         PlayerShot, EnemyShot, DryFire, MagazineOut, MagazineIn, HitBody, HitHead, Impact, Whizz,
         Footstep, Hurt, Bandage, Pickup, PhoneBuzz, PhoneTap, FarBlast,
         Alert, Hum, PowerDown, Boom, Rattle, RadioStatic, Siren, Whistle, Wind, Ringing,
-        SniperShot, HeavyShot, Rocket, Cannon, FarGun, ShellOver, Bolt, Engine, Heart, FootHard
+        SniperShot, HeavyShot, Rocket, Cannon, FarGun, ShellOver, Bolt, Engine, Heart, FootHard, Drone
     }
 
     /// <summary>게임의 모든 효과음. Resources/Sounds/<이름>에 녹음한 소리가 있으면 그것을, 없으면 코드로 합성한 소리를 쓴다.</summary>
@@ -79,6 +79,7 @@ namespace WayHome
             Add(SoundId.Bolt, 1, .62f, t => Click(t, .0f, 760f) * .7f + Click(t, .17f, 1100f) + Click(t, .43f, 640f) * .9f + Noise(t, 9f) * .05f, .8f);
             Add(SoundId.Heart, 1, .5f, t => Thump(t, 62f, 38f, 17f) + (t > .19f ? Thump(t - .19f, 54f, 34f, 19f) * .7f : 0f), .25f);
             AddLoop(SoundId.Engine, 2f, t => { float r = 0f; for (int k = 1; k < 8; k++) r += Mathf.Sin(2f * Mathf.PI * 27f * k * t + k * k) / k * (k % 2 == 0 ? .7f : 1f); return r * (.75f + .25f * Mathf.Sin(2f * Mathf.PI * 13.5f * t)) + (Mathf.Sin(2f * Mathf.PI * 9f * t) > .55f ? .25f : 0f) * Mathf.Sin(2f * Mathf.PI * 410f * t); }, .5f, .10f);
+            AddLoop(SoundId.Drone, 2f, t => { float r = 0f; for (int j = 0; j < 4; j++) { float f = 168f + j * 5.5f + (j == 2 ? 2f : 0f); for (int k = 1; k < 9; k++) r += Mathf.Sin(2f * Mathf.PI * f * k * t + j * 1.7f + k * k * .6f) / Mathf.Pow(k, .75f); } return r * (.86f + .14f * Mathf.Sin(2f * Mathf.PI * 3f * t)); }, .5f, .55f);
             // 이어서 도는 소리: 끝과 시작이 맞물리게 주기를 정수로 둔다
             AddLoop(SoundId.Hum, 2f, t => Mathf.Sin(2f * Mathf.PI * 120f * t) * .6f + Mathf.Sin(2f * Mathf.PI * 240f * t) * .3f + Mathf.Sin(2f * Mathf.PI * 360f * t) * .16f, .012f, .5f);
             AddLoop(SoundId.Siren, 8f, t => { float w = .5f - .5f * Mathf.Cos(2f * Mathf.PI * t / 8f); return Mathf.Sin(SirenPhase(t)) * .6f + Mathf.Sin(2f * SirenPhase(t)) * .22f * w; }, .02f, .16f);

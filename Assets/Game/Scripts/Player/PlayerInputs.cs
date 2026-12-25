@@ -13,7 +13,7 @@ namespace WayHome
 
         [System.NonSerialized] public Vector2 move, look;
         [System.NonSerialized] public bool fire, fireDown, aim, sprint, crouch, reload;
-        [System.NonSerialized] public bool crouchDown, proneDown, jumpDown, phoneDown, lightDown, interactDown, bandageDown, pauseDown, restartDown, helpDown, hudDown, reloadDown, swapDown, callDown, grenadeDown;
+        [System.NonSerialized] public bool crouchDown, proneDown, jumpDown, phoneDown, lightDown, interactDown, bandageDown, pauseDown, restartDown, helpDown, hudDown, reloadDown, swapDown, callDown, grenadeDown, droneDown;
         /// <summary>게임패드로만: 다음 주무기, 조준경 배율. 물음에 고른 답 (0, 1, 없으면 -1)은 키보드와 함께 쓴다.</summary>
         [System.NonSerialized] public bool nextDown, zoomDown; [System.NonSerialized] public int answer = -1;
         /// <summary>이야기 장면 넘기기: 누르고 있는 동안, 짧게 눌렀다 뗀 순간. 아무 키나 누른 순간.</summary>
@@ -21,7 +21,7 @@ namespace WayHome
 
         bool swallowFire;
         InputActionMap map;
-        InputAction aMove, aMouse, aStick, aFire, aAim, aSprint, aCrouch, aReload, aPhone, aLight, aInteract, aBandage, aPause, aRestart, aHelp, aHud, aLow, aProne, aJump, aSkip, aSwap, aCall, aNext, aZoom, aGrenade;
+        InputAction aMove, aMouse, aStick, aFire, aAim, aSprint, aCrouch, aReload, aPhone, aLight, aInteract, aBandage, aPause, aRestart, aHelp, aHud, aLow, aProne, aJump, aSkip, aSwap, aCall, aNext, aZoom, aGrenade, aDrone;
 
         void Awake()
         {
@@ -49,7 +49,7 @@ namespace WayHome
             aRestart = Button("Restart", "<Keyboard>/backspace", null);
             aHelp = Button("Help", "<Keyboard>/f1", null);
             aHud = Button("Status", "<Keyboard>/f2", null);
-            aSwap = Button("Swap", "<Keyboard>/q", "<Gamepad>/buttonNorth"); aGrenade = Button("Grenade", "<Keyboard>/g", "<Gamepad>/rightShoulder"); aCall = Button("Call", "<Keyboard>/t", "<Gamepad>/dpad/left"); aNext = Button("Next", "<Gamepad>/dpad/right", null); aZoom = Button("Zoom", "<Gamepad>/dpad/right", null); Rebind(); Keys.Changed += Rebind;
+            aSwap = Button("Swap", "<Keyboard>/q", "<Gamepad>/buttonNorth"); aGrenade = Button("Grenade", "<Keyboard>/g", "<Gamepad>/rightShoulder"); aDrone = Button("Drone", "<Keyboard>/v", null); aCall = Button("Call", "<Keyboard>/t", "<Gamepad>/dpad/left"); aNext = Button("Next", "<Gamepad>/dpad/right", null); aZoom = Button("Zoom", "<Gamepad>/dpad/right", null); Rebind(); Keys.Changed += Rebind;
         }
 
         /// 스틱은 조금 밀면 천천히, 끝까지 밀면 빠르게 돈다
@@ -77,7 +77,7 @@ namespace WayHome
             if (simulated) return; Keys.Watch();
             move = Vector2.ClampMagnitude(aMove.ReadValue<Vector2>(), 1f);
             look = aMouse.ReadValue<Vector2>() * mouseSensitivity + Curve(aStick.ReadValue<Vector2>()) * (stickDegreesPerSecond * Time.deltaTime);
-            if (Options.Flip) look.y = -look.y; swapDown = aSwap.WasPressedThisFrame(); callDown = aCall.WasPressedThisFrame(); grenadeDown = aGrenade.WasPressedThisFrame(); nextDown = aNext.WasPressedThisFrame(); zoomDown = aZoom.WasPressedThisFrame();
+            if (Options.Flip) look.y = -look.y; swapDown = aSwap.WasPressedThisFrame(); callDown = aCall.WasPressedThisFrame(); droneDown = aDrone.WasPressedThisFrame(); if (callDown && Gamepad.current is { } grip && grip.leftShoulder.isPressed) { droneDown = true; callDown = false; } grenadeDown = aGrenade.WasPressedThisFrame(); nextDown = aNext.WasPressedThisFrame(); zoomDown = aZoom.WasPressedThisFrame();
             var board = Keyboard.current; var pad = Gamepad.current; answer = board != null && (board.digit1Key.wasPressedThisFrame || board.numpad1Key.wasPressedThisFrame) || pad != null && pad.dpad.left.wasPressedThisFrame ? 0 : board != null && (board.digit2Key.wasPressedThisFrame || board.numpad2Key.wasPressedThisFrame) || pad != null && pad.dpad.right.wasPressedThisFrame ? 1 : -1;
             fire = aFire.IsPressed(); fireDown = aFire.WasPressedThisFrame();
             if (swallowFire) { swallowFire = fire; fire = fireDown = false; }

@@ -939,3 +939,41 @@ OpenGameArt.org의 CC0 녹음	CC0 recordings from OpenGameArt.org
 자유 전투에서 한 번도 쓰러지지 않고 이겼다	Won a Free Battle without falling once
 아직 알 수 없다	Not yet known
 남은 적 {0}명	Enemies left: {0}
+하늘을 보며	Eyes on the Sky
+한 전투에서 드론 다섯을 떨어뜨렸다	Shot down five drones in one battle
+드론 띄우기	Launch drone
+[V] 드론 띄우기	[V] Launch drone
+자폭 드론이 온다	Attack drone incoming
+쏘거나 숨기	Shoot it or hide
+정찰 드론이 보고 있다	A recon drone is watching you
+숨거나 떨어뜨리기	Hide or shoot it down
+자폭 드론	Attack drone
+정찰 드론	Recon drone
+드론	Drone
+배터리 가는 중 {0}	Changing battery {0}
+드론 {0}대	Drones: {0}
+자폭 드론을 떨어뜨렸다	Attack drone shot down
+정찰 드론을 떨어뜨렸다	Recon drone shot down
+드론으로 적 {0}명을 쓰러뜨렸다	Your drone took down {0}
+드론이 빗나갔다	The drone missed
+머리 위에 정찰 드론이다! 저게 오래 보면 포탄이 온다. 떨어뜨리거나 지붕 밑으로!	Recon drone overhead! If it watches us too long, shells follow. Shoot it down or get under a roof!
+들켰어요! 포탄이 와요, 자리 옮겨요!	They've spotted us! Shells coming, move!
+저 소리 들려? 자폭 드론이다! 쏴서 떨어뜨려!	Hear that? Attack drone! Shoot it down!
+드론 온다! 하늘 봐!	Drone! Watch the sky!
+드론의 배터리가 다 됐다.	The drone's battery is dead.
+신호가 끊겼다.	Signal lost.
+남은 드론이 없다. 고비를 넘으면 하나를 받는다.	No drones left. You get one each time you take an objective.
+드론의 배터리를 갈고 있다.	Changing the drone's battery.
+자폭 드론이 오고 있다. 지금은 띄울 수 없다.	An attack drone is coming. You can't launch now.
+적이 너무 가깝다. 뒤로 물러나서 띄워야 한다.	The enemy is too close. Fall back before launching.
+지붕 밑에서는 드론을 띄울 수 없다.	You can't launch a drone under a roof.
+배터리 {0}%	Battery {0}%
+[왼쪽] 터뜨리기	[LMB] Detonate
+[Shift] 빠르게	[Shift] Faster
+[T] 보는 곳에 포격	[T] Artillery where you look
+[V] 돌려보내기	[V] Send it back
+적 예비대 60명이 흩어졌다	60 enemy reserves scattered
+우리 예비대 45명이 흩어졌다	45 of our reserves scattered
+사백 명쯤 된다. 우리도 그쯤이다. 하늘의 드론도 조심해라.	Four hundred or so. About the same as us. Watch the sky for drones, too.
+몰고 가서 적에게 부딪힌다	Fly it into the enemy
+예비대 15명을 잃었다	Lost 15 reserves

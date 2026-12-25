@@ -56,7 +56,7 @@ namespace WayHome.War
         {
             // 하사가 골짜기를 가리킨다
             var c = C; haram.Hide(); jiho.Hide(); geonu.Hide(); taesik.Hide(); seats[0].gameObject.SetActive(false); doyun.Put(V(-9.4f, 0, -144.4f), 10f); hero.Put(V(-11f, 0, -145.6f), 18f); sejin.Put(V(-12.6f, 0, -145.2f), 14f); doyun.LookAhead(); hero.LookAhead(); sejin.LookAhead(); doyun.figure.right = new FigureAnimator.Hand { at = new Vector3(.16f, 1.52f, .66f), elbow = new Vector3(.7f, -1f, 0f), weight = 1f };
-            c.Cut(V(-11.6f, 1.95f, -150.4f), V(-4f, 0f, -90f), 44f); c.Glide(V(-11.2f, 2.7f, -149.6f), V(2f, -4f, -40f), 9f); yield return .6f; yield return c.Say("박도윤 하사: 저 들판을 건너야 남쪽 길이 열린다. 길을 막고 있는 게 저놈들이고.", doyun, .3f); yield return c.Say("박도윤 하사: 천 명쯤 된다. 우리도 천 명이다.", doyun, .3f); doyun.figure.right.weight = 0f;
+            c.Cut(V(-11.6f, 1.95f, -150.4f), V(-4f, 0f, -90f), 44f); c.Glide(V(-11.2f, 2.7f, -149.6f), V(2f, -4f, -40f), 9f); yield return .6f; yield return c.Say("박도윤 하사: 저 들판을 건너야 남쪽 길이 열린다. 길을 막고 있는 게 저놈들이고.", doyun, .3f); yield return c.Say("박도윤 하사: 사백 명쯤 된다. 우리도 그쯤이다. 하늘의 드론도 조심해라.", doyun, .3f); doyun.figure.right.weight = 0f;
             hero.Put(V(-8f, 0, -146f), 2f); doyun.Put(V(-7.3f, 0, -144.4f), 200f); doyun.Look(hero); sejin.Hide(); Two(hero, doyun, 27f); yield return c.Say("박도윤 하사: 이름.", doyun); yield return c.Say("현우: 정현우입니다.", hero); yield return c.Say("박도윤 하사: 현우. 뛰라면 뛰고, 엎드리라면 엎드려. 그러면 집에 간다.", doyun, .2f);
             var cam = c.rig.controller; c.Glide(cam.transform.position + Vector3.up * 1.56f, cam.transform.position + new Vector3(.3f, 1.2f, 9f), 1.5f, cam.baseFov); yield return .5f; hero.Hide(); yield return 1f;
         }

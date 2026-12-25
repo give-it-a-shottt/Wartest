@@ -13,7 +13,7 @@ using B = WayHome.EditorTools.PrototypeSceneBuilder;
 
 namespace WayHome.War.EditorTools
 {
-    /// <summary>1000 대 1000 시험 장면. 있는 모델만 써서 골짜기의 전장을 꾸민다.</summary>
+    /// <summary>들판의 싸움 장면. 있는 모델만 써서 골짜기의 전장을 꾸민다.</summary>
     static class BattleSceneBuilder
     {
         public const string Path = "Assets/Game/War/War.unity"; internal const string Baked = "Assets/Game/War/Baked";
@@ -59,7 +59,7 @@ namespace WayHome.War.EditorTools
         public static void Build()
         {
             var (scene, systems, balance) = Begin(Field.Map.Valley, null, null, 41);
-            try { Light(); Spots(); Village(); Posts(); Lines(); Straw(); Nature(); var mission = Stage<Mission2>(systems, balance, "미션 2", On(-8, -146, .1f), "TankB", 5, 1.65f, 3.35f); mission.story = Story(mission.rig, mission); Finish(scene, Path); }
+            try { Light(); Spots(); Village(); Posts(); Farm.Build(OnWay); Lines(); Straw(); Nature(); var mission = Stage<Mission2>(systems, balance, "미션 2", On(-8, -146, .1f), "TankB", 5, 1.65f, 3.35f); mission.story = Story(mission.rig, mission); Finish(scene, Path); }
             finally { Close(); }
         }
 

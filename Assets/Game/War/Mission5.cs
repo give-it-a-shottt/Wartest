@@ -167,7 +167,7 @@ namespace WayHome.War
         IEnumerator Silence() { for (int n = 0; n < 60; n++) { var men = battle.Men; int left = 0; for (int i = men.Length / 2; i < men.Length; i++) if (men[i].alive == 1) { left++; if (Random.value < .16f) battle.Fall(i, Vector3.back, -1, 1e9f); } if (left == 0) yield break; yield return new WaitForSeconds(.12f); } }
 
         /// 벌판의 줄: 길 둘레에 조금 더 모인다
-        public override float Home(int k, int columns, int row) { float t = (k + (row % 2) * .5f + .25f) / columns * 2f - 1f; return 215f * (t * .74f + t * t * t * .26f); }
+        public override float Home(int k, int columns, int row) { float t = (k + (row % 2) * .5f + .25f) / columns * 2f - 1f; return 128f * (t * .74f + t * t * t * .26f); }
         protected override float2 Asleep => new(-120f, -60f);
         public override (string, string) Words => ("강을 건넜다", $"\n미션 5   한강 다리   끝\n\n함께 나아간 거리  {Walked:0} m\n집까지  3 km\n{Tally}");
     }

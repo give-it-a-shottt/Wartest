@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace WayHome.War
 {
-    /// <summary>제목 화면. 미션 2의 전장을 밤으로 바꾸고, 능선에 선 현우의 등 너머로 천 명과 천 명의 전투가 이어진다. 그 앞에 메뉴를 띄운다.</summary>
+    /// <summary>제목 화면. 미션 2의 전장을 밤으로 바꾸고, 능선에 선 현우의 등 너머로 수백 명의 전투가 이어진다. 그 앞에 메뉴를 띄운다.</summary>
     public class TitleScreen : MonoBehaviour
     {
         static readonly Color Paper = new(.93f, .91f, .85f), Amber = new(.93f, .72f, .38f); static readonly Vector2 Stand = new(-26.5f, -161f);

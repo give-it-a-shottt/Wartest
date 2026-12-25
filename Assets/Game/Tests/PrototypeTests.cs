@@ -643,6 +643,20 @@ namespace WayHome.Tests
             }
             yield return null;
         }
+
+        /// 설정에서 값의 왼쪽 화살표를 마우스로 누르면 줄고, 오른쪽 화살표를 누르면 는다
+        [UnityTest]
+        public IEnumerator 설정의_화살표는_누른_쪽으로_바뀐다()
+        {
+            foreach (var align in new[] { TextAnchor.MiddleLeft, TextAnchor.MiddleCenter })
+            {
+                var panel = Panel.Open("시험", .5f, new Vector2(align == TextAnchor.MiddleLeft ? 0f : .5f, .5f), Vector2.zero, align); int value = 5;
+                panel.menu.Set("", new System.Collections.Generic.List<Menu.Item> { new Menu.Item("마우스 감도", () => $"‹  {value}  ›", d => value += d) }); yield return null; yield return null;
+                var all = (System.Collections.Generic.List<UnityEngine.UI.Text>)typeof(Menu).GetField("values", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(panel.menu); var t = all[0]; var r = t.rectTransform; float w = t.preferredWidth, left = align == TextAnchor.MiddleLeft ? r.rect.xMin : r.rect.center.x - w * .5f;
+                Vector2 At(float x) => RectTransformUtility.WorldToScreenPoint(null, r.TransformPoint(new Vector3(x, r.rect.center.y, 0)));
+                Assert.Greater(w, 20f); Assert.AreEqual(-1, panel.menu.Side(0, At(left + 4f)), "왼쪽 화살표"); Assert.AreEqual(1, panel.menu.Side(0, At(left + w - 4f)), "오른쪽 화살표"); Assert.AreEqual(1, panel.menu.Side(0, At(left - 200f)), "이름"); panel.Close(); yield return null;
+            }
+        }
     }
 }
 #endif

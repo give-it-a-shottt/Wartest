@@ -24,6 +24,8 @@ namespace WayHome.War
         public float calm = -99f;
         void Start() { nextOurs = Time.time + 3f; nextTheirs = Time.time + 9f; nextSalvo = Time.time + Random.Range(14f, 22f); }
         public void Grant(int n) => Calls = Mathf.Min(3, Calls + n);
+        /// <summary>정찰 드론이 알려 준 자리에 적의 박격포가 떨어진다. 첫 발은 조금 빗나가 피할 틈을 준다.</summary>
+        public void Rain(Vector3 at, int n, float wait) { for (int i = 0; i < n; i++) { Vector2 s = Random.insideUnitCircle.normalized * (i == 0 ? 9f : Random.Range(1f, 8f)); Send(1, at + new Vector3(s.x, 0, s.y), Random.Range(.75f, 1f), -1, wait + i * .7f); } }
 
         void Update()
         {
@@ -40,7 +42,7 @@ namespace WayHome.War
             }
             if (now > nextSalvo && now > Mathf.Max(opening, calm) + 10f && rig.CanAct && rig.controller.burden >= 1f)
             {
-                nextSalvo = now + Random.Range(24f, 38f); if (front) { Vector2 off = Random.insideUnitCircle.normalized * Random.Range(5f, 10f); Vector3 mid = me + new Vector3(off.x, 0, off.y); int n = Random.Range(3, 6); for (int i = 0; i < n; i++) { Vector2 s = Random.insideUnitCircle * 15f; Vector3 p = mid + (i == 0 ? Vector3.zero : new Vector3(s.x, 0, s.y)); if (Vector3.Distance(p, me) < 4f) p = me + (p - me + Vector3.forward * .1f).normalized * 4.5f; Send(1, p, Random.Range(.8f, 1.1f), -1, i * Random.Range(.35f, .6f)); } }
+                nextSalvo = now + Random.Range(46f, 74f); if (front) { Vector2 off = Random.insideUnitCircle.normalized * Random.Range(5f, 10f); Vector3 mid = me + new Vector3(off.x, 0, off.y); int n = Random.Range(3, 6); for (int i = 0; i < n; i++) { Vector2 s = Random.insideUnitCircle * 15f; Vector3 p = mid + (i == 0 ? Vector3.zero : new Vector3(s.x, 0, s.y)); if (Vector3.Distance(p, me) < 4f) p = me + (p - me + Vector3.forward * .1f).normalized * 4.5f; Send(1, p, Random.Range(.8f, 1.1f), -1, i * Random.Range(.35f, .6f)); } }
             }
             if (Marked.HasValue && now > markUntil) Marked = null;
             if (!rig.inputs.simulated && rig.CanAct && rig.inputs.callDown) Call();
@@ -50,7 +52,7 @@ namespace WayHome.War
         public bool Call()
         {
             var cam = rig.controller.cam.transform; if (Calls <= 0) { Hud.Say("더 부를 포격이 없다. 고비를 넘거나 전차를 잡으면 하나씩 늘어난다."); return false; } if (Wait > 0f) { Hud.Say("포병이 다시 겨누는 중이다."); return false; }
-            Vector3 d = cam.forward; float hit = -1f; for (float t = 8f; t < 380f; t += 1.5f) { Vector3 p = cam.position + d * t; if (Field.I.Height(p) > p.y) { hit = t; break; } } if (Physics.Raycast(cam.position, d, out var wall, 380f, Layers.WorldMask, QueryTriggerInteraction.Ignore) && (hit < 0 || wall.distance < hit)) hit = wall.distance; if (hit < 0f) { Hud.Say("땅을 겨누고 불러야 한다."); return false; } if (hit < 38f) { Hud.Say("너무 가깝다. 더 먼 곳을 겨눠야 한다."); return false; }
+            Vector3 d = cam.forward; float hit = -1f; for (float t = 8f; t < 380f; t += 1.5f) { Vector3 p = cam.position + d * t; if (Field.I.Height(p) > p.y) { hit = t; break; } } if (Physics.Raycast(cam.position, d, out var wall, 380f, Layers.WorldMask, QueryTriggerInteraction.Ignore) && (hit < 0 || wall.distance < hit)) hit = wall.distance; if (hit < 0f) { Hud.Say("땅을 겨누고 불러야 한다."); return false; } if (Vector3.Distance(rig.transform.position, cam.position + d * hit) < 34f) { Hud.Say("너무 가깝다. 더 먼 곳을 겨눠야 한다."); return false; }
             Vector3 at = cam.position + d * hit; Calls--; ready = Time.time + 30f; Marked = at; markUntil = Time.time + 11f; SoundBank.Play2D(SoundId.RadioStatic, .6f); battle.mission.Radio("현우: 포병, 여기 표적! 쏘는 곳에 쏴 줘요!", "포병: 확인. 여섯 발 간다. 머리 숙여."); for (int i = 0; i < 6; i++) { Vector2 s = Random.insideUnitCircle * (i == 0 ? 1.5f : 9f); Send(0, at + new Vector3(s.x, 0, s.y), Random.Range(1.2f, 1.6f), War.Me, 3.2f + i * .55f); } return true;
         }
 

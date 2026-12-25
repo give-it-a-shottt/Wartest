@@ -65,7 +65,7 @@ namespace WayHome.War
         /// <summary>지키는 자리의 높이. 다리나 옥상은 한 높이라서 땅의 기복을 뺀다</summary>
         protected virtual float Lift(Vector3 w) => w.y;
         /// <summary>분대가 맡는 세로 줄 (x)</summary>
-        public virtual float Home(int k, int columns, int row) => -205f + 410f * (k + (row % 2) * .5f + .25f) / columns;
+        public virtual float Home(int k, int columns, int row) => -132f + 264f * (k + (row % 2) * .5f + .25f) / columns;
         /// <summary>아직 넘길 수 없다 (누군가를 기다리는 중)</summary>
         protected virtual bool Waits => false;
         /// <summary>안에 들어왔는가. 보통은 갈 곳에서 radius 안이다</summary>
@@ -193,7 +193,9 @@ namespace WayHome.War
         /// 양편의 선을 옮긴다
         protected virtual void Lines(Phase p, float dt)
         {
-                battle.line.x = Mathf.MoveTowards(battle.line.x, p.hold + p.gain * Push + (Inside ? p.join : 0f) - 8f * Mathf.Min(FoeTanks, 2) - (Time.time < ChargeAt ? 22f : 0f), dt * (battle.charge ? 3.3f : Inside ? 2.6f : 1.2f)); battle.line.y = Mathf.MoveTowards(battle.line.y, p.foe, dt * 4.4f);
+                float to = p.hold + p.gain * Push + (Inside ? p.join : 0f) - 8f * Mathf.Min(FoeTanks, 2) - (Time.time < ChargeAt ? 22f : 0f), me = rig.transform.position.z; bool led = Time.time > ChargeAt && !rig.health.IsDead && me > battle.line.x + 6f;
+                if (led) to = Mathf.Max(to, Mathf.Min(me - 5f, p.hold + p.gain + p.join * .5f));      // 플레이어가 앞장서면 아군도 따라붙는다. 혼자 두지 않는다
+                battle.line.x = Mathf.MoveTowards(battle.line.x, to, dt * (battle.charge ? 3.3f : Inside || led ? 2.8f : 1.2f)); battle.line.y = Mathf.MoveTowards(battle.line.y, p.foe, dt * 4.4f);
         }
 
         /// 이 고비를 지키던 사람 가운데 가까이 살아 있는 수
@@ -214,7 +216,7 @@ namespace WayHome.War
             switch (p.task)
             {
                 case Task.Hold:
-                    Inside = Entered(me, p); First(p); Contested = Inside && Near(Step, me, 15f) > 0; Progress = Mathf.Clamp01(Progress + dt * (Inside && !Contested ? .2f : Inside ? 0f : -.05f)); if (Waits) Progress = 0f; else if (Progress >= 1f || !p.reach && Near(Step, spot, 40f) == 0) Win(); break;
+                    Inside = Entered(me, p); First(p); int close = Inside ? Near(Step, me, 15f) : 0; Contested = close > 0; Point(p, me, close, true); Progress = Mathf.Clamp01(Progress + dt * (!Inside ? -.05f : close == 0 ? .2f : close <= 2 ? .07f : close <= 4 ? .03f : 0f)); if (Waits) Progress = 0f; else if (Progress >= 1f || !p.reach && Near(Step, spot, 40f) == 0) Win(); break;
                 case Task.Nest:
                     Progress = Nest.Press; if (Nest.AtPlayer && seen < 1) { seen = 1; Tell("한지호: 기관총이 이쪽으로 돈다! 숙여!"); } if (Nest.Down && !cheered) { cheered = true; Tell("박도윤 하사: 사수가 고개를 숙였다! 계속 쏴, 우리가 붙는다!"); } if (Nest.Crew == 0) Win(); break;
                 case Task.Take:
@@ -234,9 +236,9 @@ namespace WayHome.War
 
         /// <summary>옥상처럼 좁은 곳에 몇 명만 남았을 때 가장 가까운 적의 자리와 남은 수. 표시가 이 적을 가리킨다</summary>
         public Vector3? Last { get; private set; } public int LastFew { get; private set; }
-        void Point(Phase p, Vector3 me, int left)
+        void Point(Phase p, Vector3 me, int left, bool open = false)
         {
-            Last = null; LastFew = left; if (!Inside || left == 0 || left > 5 || p.floor < 8f) return; var men = battle.Men; float near = 1e9f; for (int i = men.Length / 2; i < men.Length; i++) { var m = men[i]; if (m.alive == 0 || Mathf.Abs(m.lift - p.floor) > 3f || distance(m.pos, float2(p.target.x, p.target.y)) > p.radius * .8f) continue; Vector3 at = Field.I.On(m.pos.x, m.pos.y, m.lift + 2.5f); float d = Vector3.Distance(at, me); if (d < near) { near = d; Last = at; } }
+            Last = null; LastFew = left; if (!Inside || left == 0 || left > 5 || p.floor < 8f && !open) return; var men = battle.Men; float near = 1e9f; for (int i = men.Length / 2; i < men.Length; i++) { var m = men[i]; if (m.alive == 0 || Mathf.Abs(m.lift - p.floor) > 3f || distance(m.pos, float2(p.target.x, p.target.y)) > p.radius * .8f + (open ? 8f : 0f)) continue; Vector3 at = Field.I.On(m.pos.x, m.pos.y, m.lift + 2.5f); float d = Vector3.Distance(at, me); if (d < near) { near = d; Last = at; } }
         }
         /// <summary>높은 곳에 남은 적의 자리. 자동 시험이 적는다</summary>
         public string Left { get { if (Here.floor < 8f) return ""; string s = ""; var men = battle.Men; for (int i = men.Length / 2; i < men.Length; i++) if (men[i].alive == 1 && Mathf.Abs(men[i].lift - Here.floor) < 3f && distance(men[i].pos, float2(Here.target.x, Here.target.y)) < 13f) s += $"({men[i].pos.x:0.0},{men[i].pos.y:0.0})"; return s; } }
@@ -258,7 +260,7 @@ namespace WayHome.War
         {
             int s = Step; bool end = s == Fights - 1; if (end) foreach (var p in Phases) foreach (int k in p.squads) for (int j = 0; j < War.PerSquad; j++) { int i = k * War.PerSquad + j; var m = battle.Men[i]; m.guard = 0; if (m.lift > 0f) { m.alive = 0; m.until = 1e9f; } var men = battle.Men; men[i] = m; }
             took[s] = spent; total += spent; Write(s); spent = 0; Step = s + 1; Ease(); if (Flow.Scaled) rig.health.hurt = Flow.Hurt; saved = end ? 0 : Step; Progress = 0; Push = .35f; seen = 0; warned = cheered = last = false; nextRaid = 0; lastKill = Time.time + 15f;
-            Music.Sting("won", .42f); Charge(26f); battle.tankTruce = Time.time + 8f; if (guns != null) guns.Grant(1); Armor(Step, false); Hush(); foreach (string t in Phases[s].won) Tell(t, .6f); Leaves(s); if (!end) { Enters(Step, false); Hud.Objective(Here.goal); Hud.Saved(); Flow.Mark(Step); } else Hud.Objective(""); banked = Kills;
+            Music.Sting("won", .42f); Charge(26f); battle.tankTruce = Time.time + 8f; if (guns != null) guns.Grant(1); Drones.I?.Grant(); Armor(Step, false); Hush(); foreach (string t in Phases[s].won) Tell(t, .6f); Leaves(s); if (!end) { Enters(Step, false); Hud.Objective(Here.goal); Hud.Saved(); Flow.Mark(Step); } else Hud.Objective(""); banked = Kills;
             if (!end) return; battle.over = true; quietAt = Time.time; for (int q = battle.Squads.Length / 2; q < battle.Squads.Length; q++) { var u = battle.Squads[q]; u.raid = u.post = 0; var all = battle.Squads; all[q] = u; } Over();
         }
 

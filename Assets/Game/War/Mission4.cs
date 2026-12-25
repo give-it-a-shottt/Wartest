@@ -7,7 +7,7 @@ namespace WayHome.War
 {
     /// <summary>
     /// 미션 4 "신도시". 육교의 기관총을 잠재운다 → 상가를 지나 뒷마당을 친다 → 교차로의 장갑차를 멈춘다 → 중계기가 있는 옥상을 차지한다.
-    /// 옥상에 전기가 들어오면 밀린 메시지가 쏟아지고, 천 명이 싸우던 거리가 조용해진다.
+    /// 옥상에 전기가 들어오면 밀린 메시지가 쏟아지고, 싸우던 거리가 조용해진다.
     /// </summary>
     public class Mission4 : Operation
     {
@@ -56,9 +56,9 @@ namespace WayHome.War
         /// 비상계단은 층마다 두 번 꺾인다: 바깥 줄로 올라갔다가 안쪽 줄로 돌아온다
         static Vector2[] Climb() { var p = new List<Vector2> { new(-14, 60), new(-17.4f, 72), new(-18.2f, 75.6f) }; for (int e = 0; e < 4; e++) p.AddRange(new Vector2[] { new(-25.9f, 75.6f), new(-25.9f, 77.2f), new(-19.7f, 77.2f), new(-19.7f, e < 3 ? 75.6f : 79.6f) }); p.Add(new(-22.4f, 83)); p.Add(new(-24, 90)); return p.ToArray(); }
 
-        /// 거리의 줄: 대로에 여섯, 옆길마다 둘, 안마당에 하나
-        static readonly float[] lanes = { -200, -196, -135, -129, -69, -63, -39, -12.5f, -7.6f, -2.6f, 2.8f, 7.6f, 12.5f, 40, 63, 69, 129, 135, 196, 200 };
-        public override float Home(int k, int columns, int row) => lanes[Mathf.Clamp(k * lanes.Length / columns, 0, lanes.Length - 1)] + (row % 2 == 0 ? .8f : -.8f);
+        /// 거리의 줄: 대로에 둘, 옆길에 하나씩. 다음 줄은 그 사이와 안마당
+        static readonly float[] lanes = { -66, -10, 5, 66 }, between = { -39, -4, 11, 40 };
+        public override float Home(int k, int columns, int row) => (row % 2 == 0 ? lanes : between)[Mathf.Clamp(k * lanes.Length / columns, 0, lanes.Length - 1)];
         /// 옥상은 한 높이다. 땅의 기복을 빼서 발이 바닥에 닿게 한다
         protected override float Lift(Vector3 w) => w.y == Roof ? Field.I.Height(new Vector3(Hall.x, 0, Hall.y)) + Roof - Field.I.Height(w) : w.y == Deck ? Field.I.Height(new Vector3(Bridge.x, 0, Bridge.y)) + Deck - Field.I.Height(w) : w.y;
 

@@ -86,7 +86,7 @@ namespace WayHome.War
         protected override void Over() { want = 2.6f; stars.gap = 999f; if (boy != null) captive = Captive.Begin(this); }
 
         /// 능선의 줄: 가운데에 조금 더 모인다
-        public override float Home(int k, int columns, int row) { float t = (k + (row % 2) * .5f + .25f) / columns * 2f - 1f; return 205f * (t * .72f + t * t * t * .28f); }
+        public override float Home(int k, int columns, int row) { float t = (k + (row % 2) * .5f + .25f) / columns * 2f - 1f; return 118f * (t * .72f + t * t * t * .28f); }
         public override (string on, Vector3 at, string goal) Sign => captive != null && captive.Unmet ? ("벙커 안", captive.Mark, "벙커 안을 확인한다") : default;
         public override (string, string) Words => ("해가 떴다", $"\n미션 3   고갯마루   끝\n\n함께 나아간 거리  {Walked:0} m\n집까지  21 km\n{Tally}");
     }
