@@ -102,7 +102,7 @@ namespace WayHome.War
         {
             if (Flow.Free != null && this is not Skirmish && Skirmish.Replace(this)) { enabled = false; return; }
             I = this; Phases = Plan(); friends = new Tank[Friends]; Dormant = Flow.AtTitle; if (Dormant) StartAt = 1; if (run != Telemetry.Current || Flow.Running && Loading.Busy) { run = Telemetry.Current; saved = Flow.Running ? Mathf.Clamp(Flow.Resume, 0, Fights - 1) : 0; Flow.Resume = 0; banked = tries = steel = 0; spent = total = 0; Array.Clear(took, 0, 8); Array.Clear(fell, 0, 8); }
-            string[] a = Environment.GetCommandLineArgs(); int k = Array.IndexOf(a, "-stage"); if (k >= 0 && tries == 0 && saved == 0) saved = Mathf.Clamp(int.Parse(a[k + 1]), 0, Fights - 1); Step = StartAt ?? saved; StartAt = null; tries++; before = banked;
+            string[] a = Environment.GetCommandLineArgs(); int k = Array.IndexOf(a, "-stage"); if (k >= 0 && tries == 0 && saved == 0) saved = Mathf.Clamp(int.Parse(a[k + 1]), 0, Fights - 1); Step = StartAt ?? saved; StartAt = null; tries++; before = banked; Ease();
         }
         protected virtual void OnDestroy() { if (I == this) I = null; }
 
@@ -209,7 +209,7 @@ namespace WayHome.War
 
         protected virtual void Judge(float dt)
         {
-            Vector3 me = rig.transform.position; if (Contested || Inside && Progress > .5f) Music.Heat(5f); Inside = Contested = false; if (!Fighting) { if (!Ended && !Busy && Time.time - quietAt > QuietTime) { Ended = true; StartCoroutine(Finish()); } return; }
+            Vector3 me = rig.transform.position; if (Contested || Inside && Progress > .5f) Music.Heat(5f); Inside = Contested = false; Last = null; if (!Fighting) { if (!Ended && !Busy && Time.time - quietAt > QuietTime) { Ended = true; StartCoroutine(Finish()); } return; }
             var p = Here; Vector3 spot = new(p.target.x, 0, p.target.y);
             switch (p.task)
             {
@@ -218,7 +218,7 @@ namespace WayHome.War
                 case Task.Nest:
                     Progress = Nest.Press; if (Nest.AtPlayer && seen < 1) { seen = 1; Tell("한지호: 기관총이 이쪽으로 돈다! 숙여!"); } if (Nest.Down && !cheered) { cheered = true; Tell("박도윤 하사: 사수가 고개를 숙였다! 계속 쏴, 우리가 붙는다!"); } if (Nest.Crew == 0) Win(); break;
                 case Task.Take:
-                    Inside = Entered(me, p); int left = Inside ? Mathf.Max(0, Foes(spot, p.radius * .8f, p.floor) - p.crowd) : 0; bool longer = p.seconds > 40f; Contested = left > (longer ? 5 : 2); bool armor = false; foreach (var t in Tank.All) armor |= t.team == 1 && !t.Dead && Vector3.Distance(t.transform.position, spot) < 62f;
+                    Inside = Entered(me, p); int left = Inside ? Mathf.Max(0, Foes(spot, p.radius * .8f, p.floor) - p.crowd) : 0; bool longer = p.seconds > 40f; Contested = left > (longer ? 5 : 2); Point(p, me, left); bool armor = false; foreach (var t in Tank.All) armor |= t.team == 1 && !t.Dead && Vector3.Distance(t.transform.position, spot) < 62f;
                     Progress = Mathf.Clamp01(Progress + dt * (!Inside ? -.012f : left == 0 ? 1f / p.seconds : left <= 2 ? (longer ? .85f : .44f) / p.seconds : longer ? (left <= 5 ? .5f : .25f) / p.seconds : 0f) * (armor ? .45f : 1f)); if (!last && p.late >= 0 && Progress > .4f && tanks != null && tanks.Length > 1) { last = true; Roll(1, Ways[p.late]); }
                     if (Inside && p.floor <= 0f && Time.time > nextRaid && Raiders() < (longer ? 10 : 5)) { if (seen < 1) Push = Mathf.Max(Push, .8f); nextRaid = Time.time + (longer ? 9f : 14f); Raid(spot); } First(p); if (Progress >= 1f) Win(); break;
                 case Task.Hunt:
@@ -232,6 +232,14 @@ namespace WayHome.War
         internal (IEnumerator scene, System.Action then) Tale(bool end) => end ? (ClosingScene, Closed) : (OpeningScene, Opened);
         IEnumerator Finish() { var s = ClosingScene; if (s != null && Cinema.I != null) yield return Cinema.I.Show(s, Closed); GameSession.Instance.Complete(); }
 
+        /// <summary>옥상처럼 좁은 곳에 몇 명만 남았을 때 가장 가까운 적의 자리와 남은 수. 표시가 이 적을 가리킨다</summary>
+        public Vector3? Last { get; private set; } public int LastFew { get; private set; }
+        void Point(Phase p, Vector3 me, int left)
+        {
+            Last = null; LastFew = left; if (!Inside || left == 0 || left > 5 || p.floor < 8f) return; var men = battle.Men; float near = 1e9f; for (int i = men.Length / 2; i < men.Length; i++) { var m = men[i]; if (m.alive == 0 || Mathf.Abs(m.lift - p.floor) > 3f || distance(m.pos, float2(p.target.x, p.target.y)) > p.radius * .8f) continue; Vector3 at = Field.I.On(m.pos.x, m.pos.y, m.lift + 2.5f); float d = Vector3.Distance(at, me); if (d < near) { near = d; Last = at; } }
+        }
+        /// <summary>높은 곳에 남은 적의 자리. 자동 시험이 적는다</summary>
+        public string Left { get { if (Here.floor < 8f) return ""; string s = ""; var men = battle.Men; for (int i = men.Length / 2; i < men.Length; i++) if (men[i].alive == 1 && Mathf.Abs(men[i].lift - Here.floor) < 3f && distance(men[i].pos, float2(Here.target.x, Here.target.y)) < 13f) s += $"({men[i].pos.x:0.0},{men[i].pos.y:0.0})"; return s; } }
         /// <summary>갈 곳에 있는 적의 수와 그 가운데 처음부터 지키던 수. 자동 시험이 적는다.</summary>
         public string Close { get { Vector3 y = new(Here.target.x, 0, Here.target.y); return $"{Foes(y, 13f, Here.floor)}({Near(Mathf.Min(Step, Fights - 1), y, 13f)})"; } }
 
@@ -243,11 +251,13 @@ namespace WayHome.War
             battle.prize = float2(yard.x, yard.z); var q = battle.Squads; int best = -1; float near = 1e9f; for (int k = q.Length / 2; k < first; k++) { if (q[k].raid == 1 || q[k].alive < 5 || q[k].mean.y < yard.z + 6f) continue; float d = distance(q[k].mean, battle.prize); if (d < near) { near = d; best = k; } } if (best < 0) return; var u = q[best]; u.raid = 1; u.until = Time.time; q[best] = u;
         }
 
+        /// 이 고비에서 쓰러진 만큼 덜 아프게 한다. 자유 전투는 되살아나는 싸움이라 그대로 둔다
+        void Ease() => Flow.Mercy = this is Skirmish ? 1f : Flow.Ease(fell[Mathf.Min(Step, 7)]);
         /// 고비를 넘었다. 마지막이면 적 전체가 물러난다
         void Win()
         {
             int s = Step; bool end = s == Fights - 1; if (end) foreach (var p in Phases) foreach (int k in p.squads) for (int j = 0; j < War.PerSquad; j++) { int i = k * War.PerSquad + j; var m = battle.Men[i]; m.guard = 0; if (m.lift > 0f) { m.alive = 0; m.until = 1e9f; } var men = battle.Men; men[i] = m; }
-            took[s] = spent; total += spent; Write(s); spent = 0; Step = s + 1; saved = end ? 0 : Step; Progress = 0; Push = .35f; seen = 0; warned = cheered = last = false; nextRaid = 0; lastKill = Time.time + 15f;
+            took[s] = spent; total += spent; Write(s); spent = 0; Step = s + 1; Ease(); if (Flow.Scaled) rig.health.hurt = Flow.Hurt; saved = end ? 0 : Step; Progress = 0; Push = .35f; seen = 0; warned = cheered = last = false; nextRaid = 0; lastKill = Time.time + 15f;
             Music.Sting("won", .42f); Charge(26f); battle.tankTruce = Time.time + 8f; if (guns != null) guns.Grant(1); Armor(Step, false); Hush(); foreach (string t in Phases[s].won) Tell(t, .6f); Leaves(s); if (!end) { Enters(Step, false); Hud.Objective(Here.goal); Hud.Saved(); Flow.Mark(Step); } else Hud.Objective(""); banked = Kills;
             if (!end) return; battle.over = true; quietAt = Time.time; for (int q = battle.Squads.Length / 2; q < battle.Squads.Length; q++) { var u = battle.Squads[q]; u.raid = u.post = 0; var all = battle.Squads; all[q] = u; } Over();
         }

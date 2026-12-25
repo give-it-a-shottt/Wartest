@@ -31,7 +31,7 @@ namespace WayHome
         public static Save Data { get { if (data == null) { data = new Save(); try { if (!NoDisk && File.Exists(FilePath)) data = JsonUtility.FromJson<Save>(File.ReadAllText(FilePath)) ?? new Save(); } catch (Exception e) { Debug.LogWarning($"저장 파일을 읽지 못했다: {e.Message}"); } } return data; } }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { data = null; now = -1; NoDisk = AtTitle = false; Free = null; }
+        static void ResetStatics() { data = null; now = -1; NoDisk = AtTitle = Robot = false; Free = null; Mercy = 1f; }
 
         /// <summary>제목 화면을 보여 주는 중이다. 전장 장면이 이것을 보고 전투를 배경으로만 튼다.</summary>
         [NoAutoStaticsCleanup] public static bool AtTitle;
@@ -59,7 +59,11 @@ namespace WayHome
         [NoAutoStaticsCleanup] static bool opening; public static bool Opening { get { bool o = opening; opening = false; return o; } }
         public static bool CanContinue => Data.chapter >= 0 && Data.chapter < Chapters.Length && Chapters[Data.chapter].ready;
         /// <summary>받는 피해의 배율: 쉬움, 보통, 어려움</summary>
-        public static float Hurt => Data.level == 0 ? .45f : Data.level == 2 ? 1.45f : 1f;
+        public static float Hurt => (Data.level == 0 ? .45f : Data.level == 2 ? 1.45f : 1f) * Mercy;
+        /// <summary>같은 고비에서 거듭 쓰러지면 받는 피해를 줄인다. 두 번째부터 .85, .7, .55, 그 뒤로 .5</summary>
+        [NoAutoStaticsCleanup] public static float Mercy = 1f; public static float Ease(int falls) => Mathf.Max(.5f, 1f - .15f * Mathf.Max(0, falls - 1));
+        /// <summary>자동 조종으로 도는 중이다. 난이도를 실제 게임처럼 건다</summary>
+        [NoAutoStaticsCleanup] public static bool Robot; public static bool Scaled => Running || Free != null || Robot;
 
         public static void Write() { if (NoDisk) return; try { File.WriteAllText(FilePath, JsonUtility.ToJson(Data, true)); } catch (Exception e) { Debug.LogWarning($"저장하지 못했다: {e.Message}"); } }
         public static void Choose(string key, int value) { int k = Data.keys.IndexOf(key); if (k < 0) { Data.keys.Add(key); Data.values.Add(value); } else Data.values[k] = value; if (Running) Write(); }
@@ -101,7 +105,7 @@ namespace WayHome
 
         public static void Go(string scene, Flow.Chapter chapter)
         {
-            if (live != null) return; Time.timeScale = 1f; var g = new GameObject("불러오는 중"); DontDestroyOnLoad(g); live = g.AddComponent<Loading>(); live.StartCoroutine(live.Run(scene, chapter));
+            if (live != null) return; Time.timeScale = 1f; Flow.Mercy = 1f; var g = new GameObject("불러오는 중"); DontDestroyOnLoad(g); live = g.AddComponent<Loading>(); live.StartCoroutine(live.Run(scene, chapter));
         }
 
         IEnumerator Run(string scene, Flow.Chapter chapter)

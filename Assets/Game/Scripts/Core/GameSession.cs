@@ -38,7 +38,7 @@ namespace WayHome
         {
             rig.health.Damaged += d => { Telemetry.Current.damageTaken += d.amount; SoundBank.Play2D(SoundId.Hurt, .8f); };
             rig.health.Died += _ => OnDeath();
-            if (Flow.AtTitle) return; if (Flow.Running || Flow.Free != null) rig.health.hurt = Flow.Hurt;
+            if (Flow.AtTitle) return; if (Flow.Scaled) rig.health.hurt = Flow.Hurt;
             LockCursor(true);
         }
 

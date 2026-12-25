@@ -155,6 +155,19 @@ namespace WayHome.Tests
         }
 
         [Test]
+        public void 같은_고비에서_거듭_쓰러지면_덜_아프다()
+        {
+            int level = Flow.Data.level;
+            try
+            {
+                Flow.Data.level = 2; Flow.Mercy = Flow.Ease(1); Assert.AreEqual(1.45f, Flow.Hurt, .001f, "한 번 쓰러진 것으로는 그대로다"); float last = 1f;
+                for (int falls = 2; falls <= 4; falls++) { float now = Flow.Ease(falls); Assert.Less(now, last); last = now; }
+                Assert.AreEqual(.5f, Flow.Ease(50), .001f, "반보다 더 줄지는 않는다"); Assert.IsFalse(Flow.Scaled, "차례대로 하는 중이 아니면 난이도를 걸지 않는다");
+            }
+            finally { Flow.Mercy = 1f; Flow.Data.level = level; }
+        }
+
+        [Test]
         public void 해낸_일은_조건이_맞을_때_한_번만_기록된다()
         {
             Assert.IsTrue(Flow.NoDisk); var keys = new System.Collections.Generic.List<string>(Flow.Data.keys); var values = new System.Collections.Generic.List<int>(Flow.Data.values); int level = Flow.Data.level, seen = 0; Flow.Data.keys.Clear(); Flow.Data.values.Clear(); Flow.Data.level = 1; Feats.Earned += _ => seen++;

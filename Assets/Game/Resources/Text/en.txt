@@ -938,3 +938,4 @@ OpenGameArt.org의 CC0 녹음	CC0 recordings from OpenGameArt.org
 끝까지 서 있다	Last One Standing
 자유 전투에서 한 번도 쓰러지지 않고 이겼다	Won a Free Battle without falling once
 아직 알 수 없다	Not yet known
+남은 적 {0}명	Enemies left: {0}
