@@ -279,7 +279,8 @@ namespace WayHome.War
         {
             int best = -1; float near = reach; float2 o = float2(from.x, from.z), d = normalizesafe(float2(dir.x, dir.z)); for (int i = men.Length / 2; i < men.Length; i++) { var m = men[i]; if (m.alive == 0) continue; float2 to = m.pos - o; float l = length(to); if (l >= near || l > .5f && dot(to / l, d) < cone) continue; Vector3 body = new(m.pos.x, Field.I.Height(new Vector3(m.pos.x, 0, m.pos.y)) + m.lift + .9f, m.pos.y); if (Mathf.Abs(body.y + .3f - from.y) > 1.7f || Physics.Linecast(from, body, Layers.WorldMask, QueryTriggerInteraction.Ignore)) continue; near = l; best = i; } return best;
         }
-        int butts; float nextClose; void Teach()
+        int butts; /// <summary>개머리판으로 쓰러뜨린 수</summary>
+        public int Butts => butts; float nextClose; void Teach()
         {
             if (Time.time < nextClose) return; nextClose = Time.time + .35f; if (rig.inputs.simulated || !rig.CanAct || Flow.Chosen("note_strike") > 0 || Close(rig.EyePosition, rig.controller.cam.transform.forward, 4f, .6f) < 0) return; Flow.Record("note_strike", 1); Hud.Hint("[B] 바로 앞의 적은 개머리판으로 친다", 6f);
         }

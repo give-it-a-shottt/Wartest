@@ -64,12 +64,12 @@ namespace WayHome.War
         protected override IEnumerator Opens(bool first)
         {
             GameSession.Instance.Revive = Rise; rig.health.Died += _ => chances--; var all = Roles.I; all.Refill(); all.Pick(Job, true); if (Job == 3) all.Tune(r => { if (r.magazine == 1) r.reserve = 9; }); if (host is Mission3 pass) { pass.Night(1.7f); pass.Stars.gap = 8f; pass.Stars.last = 30f; pass.Shade(); if (pass.boy != null) pass.boy.Hide(); }
-            rig.controller.Teleport(Field.I.On(Here.start.x, Here.start.y, .05f), 0f); if (Level < 2) rig.health.hurt *= .8f; yield return null; global::WayHome.War.Mount.Ready(this); Weather.Begin(this); Today.Begin(this); Streak.Begin(this); if (guns != null) guns.calm = Time.time + 20f; Hud.Objective(Here.goal); Tell("박도윤 하사: 여기서 버틴다. 물러설 데는 없다!", .8f); Tell("문태식: 상자 열어서 탄 채우고, 모래주머니 뒤로!", .6f); Hud.Hint("공격을 막을 때마다 셋 가운데 하나를 골라 강해진다", 10f);
+            rig.controller.Teleport(Field.I.On(Here.start.x, Here.start.y, .05f), 0f); if (Level < 2) rig.health.hurt *= .8f; yield return null; global::WayHome.War.Mount.Ready(this); Weather.Begin(this); Today.Begin(this); Streak.Begin(this); Errand.Begin(this); if (guns != null) guns.calm = Time.time + 20f; Hud.Objective(Here.goal); Tell("박도윤 하사: 여기서 버틴다. 물러설 데는 없다!", .8f); Tell("문태식: 상자 열어서 탄 채우고, 모래주머니 뒤로!", .6f); Hud.Hint("공격을 막을 때마다 셋 가운데 하나를 골라 강해진다", 10f);
         }
         /// 쓰러진 뒤: 자리 뒤에서 다시 선다
         void Rise()
         {
-            rig.health.Set(rig.health.Max); if (chances <= 0) { End(); return; } rig.vitals.SetBandages(Mathf.Max(1, rig.vitals.Bandages)); Roles.I.Refill(); Vector2 at = Here.start; rig.controller.Teleport(Field.I.On(at.x, at.y, .05f), 0f); Mates.Show(true); battle.Truce(5f);
+            rig.health.Set(rig.health.Max); if (chances <= 0) { End(); return; } rig.vitals.SetBandages(Mathf.Max(1, rig.vitals.Bandages)); Roles.I.Refill(); Vector2 at = Here.start; rig.controller.Teleport(Field.I.On(at.x, at.y, .05f), 0f); Mates.Show(true); battle.Truce(8f);
         }
 
         // ---------------------------------------------------------------- 물결

@@ -1290,3 +1290,16 @@ OpenGameArt.org의 CC0 녹음	CC0 recordings from OpenGameArt.org
 다음 공격	Next attack
 포격 끝났다! 온다!	The shelling is over! Here they come!
 연막이에요! 앞이 안 보여요!	Smoke! I can't see a thing!
+작은 임무	Side task
+해냈다	Done
+때를 놓쳤다	Out of time
+적 열을 쓰러뜨린다	Take down ten enemies
+여섯을 이어서 쓰러뜨린다	Take down six in a row
+머리를 맞혀 셋을 쓰러뜨린다	Take down three with headshots
+개머리판으로 하나를 쓰러뜨린다	Take down one with the rifle butt
+다치지 않고 25초를 버틴다	Stay unhurt for 25 seconds
+적 지휘관을 쓰러뜨린다	Take down the enemy officer
+전차나 장갑차를 멈춘다	Stop a tank or APC
+바로 앞의 적은 [B] 개머리판으로 친다. 재장전하다가도 칠 수 있다.	Use [B] to strike an enemy right in front of you with the rifle butt, even while reloading.
+자유 전투와 버티기에서 스무 번을 이어 쓰러뜨리면 전투기가 도우러 온다.	In Free Battle and Last Stand, a chain of twenty brings the jets.
+해낸 일이 쌓이면 총 무늬가 하나씩 열린다. 설정에서 고른다.	Records unlock weapon finishes one by one. Choose them in Settings.
