@@ -13,7 +13,7 @@ namespace WayHome.War
     public class Skirmish : Operation
     {
         public static new Skirmish I => Operation.I as Skirmish; static Operation next; Operation host; Ride ride; readonly Tank[] pals = new Tank[2]; readonly int[] stopped = new int[2], drain = new int[2];
-        bool done, won, defending, record, greeted; float losing, since, held; int near1, near0; float nextAssault = 1e9f, nextArmor, nextRush, newTank; int taken, kept, gave, final, best;
+        bool done, won, defending, record, greeted; float losing, since, held, stay; int near1, near0; float nextAssault = 1e9f, nextArmor, nextRush, newTank; int taken, kept, gave, final, best;
         static int Level => Mathf.Clamp(Flow.Data.level, 0, 2); static readonly int[,] reserve = { { 2000, 2000 }, { 1800, 2600 }, { 1600, 3000 } };
         int Job => Flow.Free == null ? 0 : Flow.Free.role; bool Night => Flow.Free != null && Flow.Free.night; bool Crew => Job == 4;
 
@@ -125,21 +125,21 @@ namespace WayHome.War
         {
             int foes = Foes(spot, 17f, 0f); Contested = Inside && foes > 2; bool steel = false; foreach (var t in Tank.All) steel |= t.team == 1 && !t.Dead && Vector3.Distance(t.transform.position, spot) < (Map == 1 ? 28f : 45f); steel |= Ride.On;
             // 내가 쓰러지거나 물러나도 아군이 스무 남은 초는 거점을 붙들고 있다
-            if (Inside) held = Time.time + 24f; bool keep = !Inside && Time.time < held; int mates = keep ? Allies(spot, 19f) : 0;
-            Progress = Mathf.Clamp01(Progress + dt * (keep ? foes <= 2 && mates >= 6 ? .5f / p.seconds : 0f : !Inside ? -.012f : foes == 0 ? 1f / p.seconds : foes <= 2 ? .5f / p.seconds : 0f) * (steel ? .5f : 1f)); if (Inside && !greeted) { greeted = true; Tell($"박도윤 하사: {p.name}에 들어왔다! 남은 놈부터 치워!", .2f); }
-            if (Inside && Time.time > nextRush && Raiders() < 6 + (Map == 1 && Step == 1 ? 2 : 5) * Level) { nextRush = Time.time + 14f - 2f * Level; Raid(spot); } if (Inside || Progress > .3f) nextAssault = Mathf.Max(nextAssault, Time.time + 20f);
+            if (Inside) { held = Time.time + 24f; stay += dt; } bool keep = !Inside && Time.time < held; int mates = Inside || keep ? Allies(spot, 19f) + (Inside ? 5 : 0) : 0; near0 = mates; near1 = foes;
+            Progress = Mathf.Clamp01(Progress + dt * (keep ? foes <= 2 && mates >= 6 ? .5f / p.seconds : 0f : !Inside ? -.012f : foes == 0 ? 1f / p.seconds : foes <= 2 ? .5f / p.seconds : foes <= 6 && mates > foes * 2 ? .12f / p.seconds : 0f) * (steel ? .5f : 1f) * (1f + Mathf.Clamp01((stay - 80f) / 80f))); if (Inside && !greeted) { greeted = true; Tell($"박도윤 하사: {p.name}에 들어왔다! 남은 놈부터 치워!", .2f); }
+            if (Inside && Time.time > nextRush && Raiders() < 6 + (Map == 1 && Step == 1 ? 2 : 5) * Level) { nextRush = Time.time + 14f - 2f * Level + Mathf.Min(10f, Mathf.Max(0f, stay - 60f) * .1f); Raid(spot); } if (Inside || Progress > .3f) nextAssault = Mathf.Max(nextAssault, Time.time + 20f);
             if (Progress >= 1f) Take(); else if (Time.time > nextAssault) Assault();
         }
         void Take()
         {
-            var p = Phases[Step]; taken++; Step++; drain[1] += 200; Progress = 0f; held = 0f; Push = .35f; greeted = false; Inside = Contested = false; Settle(); Music.Sting("won", .42f); if (guns != null) guns.Grant(1); battle.tankTruce = Time.time + 8f; Hush(); FindAnyObjectByType<BattleHud>()?.Tell($"{p.name}를 빼앗았다      적 예비대 200명이 흩어졌다", 5f); if (Step >= Fights) { End(true); return; }
+            var p = Phases[Step]; taken++; Step++; drain[1] += 200; Progress = 0f; held = 0f; stay = 0f; Push = .35f; greeted = false; Inside = Contested = false; Settle(); Music.Sting("won", .42f); if (guns != null) guns.Grant(1); battle.tankTruce = Time.time + 8f; Hush(); FindAnyObjectByType<BattleHud>()?.Tell($"{p.name}를 빼앗았다      적 예비대 200명이 흩어졌다", 5f); if (Step >= Fights) { End(true); return; }
             Charge(24f); Armor(Step, false); Tell($"박도윤 하사: {p.name}를 잡았다! 다음은 {Phases[Step].name}다!", .4f); Tell("이하람: 보급 상자가 올라왔어요. 탄부터 채우세요.", 1f); Hud.Objective(Here.goal); nextAssault = Time.time + Random.Range(34f, 50f);
         }
 
         /// 적이 뺏긴 거점을 되찾으러 온다
         void Assault()
         {
-            defending = true; losing = 0f; held = 0f; Progress = 0f; since = Time.time; nextRush = 0f; Hush(); Shout($"박도윤 하사: 놈들이 {Here.name}를 되찾으러 온다! 돌아와서 막아!"); if (Step == 1) Tell("박도윤 하사: 여기가 마지막이다! 여기를 잃으면 끝이야!", .3f); Hud.Objective($"{Here.name}를 지킨다"); SoundBank.Play2D(SoundId.Whistle, .5f); if (Random.value < .5f + .2f * Level) nextArmor = Mathf.Min(nextArmor, Time.time + 6f);
+            defending = true; losing = 0f; held = 0f; stay = 0f; Progress = 0f; since = Time.time; nextRush = 0f; Hush(); Shout($"박도윤 하사: 놈들이 {Here.name}를 되찾으러 온다! 돌아와서 막아!"); if (Step == 1) Tell("박도윤 하사: 여기가 마지막이다! 여기를 잃으면 끝이야!", .3f); Hud.Objective($"{Here.name}를 지킨다"); SoundBank.Play2D(SoundId.Whistle, .5f); if (Random.value < .5f + .2f * Level) nextArmor = Mathf.Min(nextArmor, Time.time + 6f);
         }
         void Hold(float dt, Phase p, Vector3 spot)
         {
