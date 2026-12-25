@@ -37,16 +37,17 @@ namespace WayHome
         [NoAutoStaticsCleanup] public static bool AtTitle;
 
         /// <summary>자유 전투에서 고른 것: 맡을 일(0 소총, 1 저격, 2 기관총, 3 바주카포, 4 전차)과 때</summary>
-        public sealed class Fight { public int map, role; public bool night; public string Key => $"free_{(map == 0 ? "" : map + "_")}{role}{(night ? "n" : "d")}"; }
+        public sealed class Fight { public int map, role; public bool night, stand; public string Key => stand ? $"free_s{map}{(night ? "n" : "d")}" : $"free_{(map == 0 ? "" : map + "_")}{role}{(night ? "n" : "d")}"; }
         /// <summary>자유 전투의 싸움터: 이름, 장면, 전차를 몰 수 있는가, 때 (-1 고를 수 있음, 0 낮만, 1 밤만), 이기고 졌을 때의 말</summary>
         public static readonly (string name, string scene, bool tank, int when, string won, string lost)[] Grounds = { ("들판", "War", true, -1, "들판을 되찾았다", "들판을 내주었다"), ("신도시", "City", false, 0, "거리를 되찾았다", "거리를 내주었다"), ("고갯마루", "Pass", false, 1, "고개를 되찾았다", "고개를 내주었다") };
         /// <summary>자유 전투를 하는 중이면 그 조건, 이야기를 하는 중이면 없음</summary>
         [NoAutoStaticsCleanup] public static Fight Free;
         public static readonly string[] Jobs = { "소총", "저격", "기관총", "바주카포", "전차" };
-        public static void Skirmish(int map, int role, bool night)
+        /// <summary>자유 전투, 또는 끝없이 몰려오는 적을 막는 버티기(stand)를 시작한다</summary>
+        public static void Skirmish(int map, int role, bool night, bool stand = false)
         {
-            var ground = Grounds[map]; if (!ground.tank && role == 4) role = 0; if (ground.when >= 0) night = ground.when == 1; Keep("free_map", map);
-            AtTitle = false; now = -1; opening = false; Resume = 0; Checkpoint.Last = null; Mission1.StartAt = null; Free = new Fight { map = map, role = role, night = night }; Keep("free_role", role); Keep("free_night", night ? 1 : 0); Write(); Loading.Go(ground.scene, new Chapter { when = map == 1 ? "자유 전투   한낮" : night ? "자유 전투   달밤" : "자유 전투   아침", place = ground.name, left = -1 });
+            var ground = Grounds[map]; if ((!ground.tank || stand) && role == 4) role = 0; if (ground.when >= 0) night = ground.when == 1; Keep("free_map", map);
+            AtTitle = false; now = -1; opening = false; Resume = 0; Checkpoint.Last = null; Mission1.StartAt = null; Free = new Fight { map = map, role = role, night = night, stand = stand }; string mode = stand ? "버티기" : "자유 전투"; Keep("free_role", role); Keep("free_night", night ? 1 : 0); Write(); Loading.Go(ground.scene, new Chapter { when = map == 1 ? $"{mode}   한낮" : night ? $"{mode}   달밤" : $"{mode}   아침", place = ground.name, left = -1 });
         }
         static void Keep(string key, int value) { int k = Data.keys.IndexOf(key); if (k < 0) { Data.keys.Add(key); Data.values.Add(value); } else Data.values[k] = value; }
         /// <summary>가장 높은 점수를 적는다. 새 기록이면 참</summary>
@@ -59,7 +60,7 @@ namespace WayHome
         [NoAutoStaticsCleanup] static bool opening; public static bool Opening { get { bool o = opening; opening = false; return o; } }
         public static bool CanContinue => Data.chapter >= 0 && Data.chapter < Chapters.Length && Chapters[Data.chapter].ready;
         /// <summary>받는 피해의 배율: 쉬움, 보통, 어려움</summary>
-        public static float Hurt => (Data.level == 0 ? .45f : Data.level == 2 ? 1.45f : 1f) * Mercy;
+        public static float Hurt => (Data.level == 0 ? .45f : Data.level == 2 ? 1.3f : 1f) * Mercy;
         /// <summary>같은 고비에서 거듭 쓰러지면 받는 피해를 줄인다. 두 번째부터 .85, .7, .55, 그 뒤로 .5</summary>
         [NoAutoStaticsCleanup] public static float Mercy = 1f; public static float Ease(int falls) => Mathf.Max(.5f, 1f - .15f * Mathf.Max(0, falls - 1));
         /// <summary>자동 조종으로 도는 중이다. 난이도를 실제 게임처럼 건다</summary>
@@ -72,7 +73,7 @@ namespace WayHome
         /// <summary>미션 안의 저장 지점. 미션 1은 Checkpoint 전체를, 큰 전투는 고비의 번호를 적는다.</summary>
         public static void Mark(int stage, Checkpoint point = null) { if (!Running) return; Data.chapter = now; Data.stage = stage; Data.checkpoint = point == null ? "" : JsonUtility.ToJson(point); Write(); }
 
-        public static void NewGame() { var old = Data; data = new Save { level = old.level, reached = old.reached }; for (int i = 0; i < old.keys.Count; i++) if (old.keys[i].StartsWith("free_") || old.keys[i].StartsWith("feat_")) Keep(old.keys[i], old.values[i]); Begin(0); }
+        public static void NewGame() { var old = Data; data = new Save { level = old.level, reached = old.reached }; for (int i = 0; i < old.keys.Count; i++) if (old.keys[i].StartsWith("free_") || old.keys[i].StartsWith("feat_") || old.keys[i].StartsWith("note_")) Keep(old.keys[i], old.values[i]); Begin(0); }
         /// <summary>미션을 이야기부터 시작한다.</summary>
         public static void Begin(int chapter) { AtTitle = false; Free = null; now = chapter; opening = true; Checkpoint.Last = null; Mission1.StartAt = null; Data.chapter = chapter; Data.stage = 0; Data.checkpoint = ""; Data.reached = Mathf.Max(Data.reached, chapter); Write(); Loading.Go(Chapters[chapter].scene, Chapters[chapter]); }
         public static void Continue()
@@ -101,7 +102,7 @@ namespace WayHome
     public class Loading : MonoBehaviour
     {
         [NoAutoStaticsCleanup] static Loading live; Image black, line; Text text, tip; float alpha, target = 1f; public static bool Busy => live != null;
-        static readonly string[] tips = { "겨누고 쏘면 멀리서도 맞는다. 달리면서 쏘면 거의 맞지 않는다.", "포탄 소리가 커지면 [Z]로 엎드린다. 엎드리면 파편을 거의 맞지 않는다.", "전차는 옆과 뒤가 약하다. 앞에서는 두 발이 필요하다.", "낮은 담과 모래주머니는 [Space]로 넘는다.", "저격총은 [Shift]를 눌러 숨을 참으면 흔들리지 않는다.", "분대원이 외치는 방향은 내가 보는 쪽이 열두 시다." };
+        static readonly string[] tips = { "겨누고 쏘면 멀리서도 맞는다. 달리면서 쏘면 거의 맞지 않는다.", "포탄 소리가 커지면 [Z]로 엎드린다. 엎드리면 파편을 거의 맞지 않는다.", "전차는 옆과 뒤가 약하다. 앞에서는 두 발이 필요하다.", "낮은 담과 모래주머니는 [Space]로 넘는다.", "저격총은 [Shift]를 눌러 숨을 참으면 흔들리지 않는다.", "분대원이 외치는 방향은 내가 보는 쪽이 열두 시다.", "엄폐물 옆에서 겨누면 몸을 기울여 내다본다. 앉아 있으면 위로도 내다본다.", "[X]를 누르면 분대가 보는 곳으로 가서 숨는다. 다시 누르면 돌아온다.", "세워 둔 총과 두고 간 가방에는 누군가의 편지가 끼워져 있다." };
 
         public static void Go(string scene, Flow.Chapter chapter)
         {

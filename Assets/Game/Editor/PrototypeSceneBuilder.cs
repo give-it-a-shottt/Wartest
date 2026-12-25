@@ -128,14 +128,14 @@ namespace WayHome.EditorTools
 
             // 빛은 전쟁 전의 막사와 전쟁 뒤의 바깥으로 굽는다. 저장하는 장면은 전쟁 뒤의 모습이고, 시작할 때 이야기가 되돌린다
             foreach (var g in unbaked) g.SetActive(false);
-            EditorSceneManager.SaveScene(scene, ScenePath);
+            Precise.Fix(); EditorSceneManager.SaveScene(scene, ScenePath);
             if (System.Environment.GetEnvironmentVariable("WAYHOME_NO_BAKE") == null && !SceneArt.Bake(ScenePath)) Debug.LogError("빛 굽기에 실패했습니다.");
             foreach (var change in new[] { mission.secondBarracks, mission.rangeWall })
             {
                 foreach (var g in change.before) g.SetActive(false);
                 foreach (var g in change.after) g.SetActive(true);
             }
-            EditorSceneManager.SaveScene(scene, ScenePath);
+            Precise.Fix(); EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
             Debug.Log($"프로토타입 장면을 만들었습니다: {ScenePath}");
         }
@@ -667,7 +667,7 @@ namespace WayHome.EditorTools
             var scene = EditorSceneManager.OpenScene(ScenePath);
             foreach (var view in Object.FindObjectsByType<WeaponView>(FindObjectsInactive.Include)) { Object.DestroyImmediate(view.transform.Find("Arms").gameObject); view.leftArm = Arms(view.transform, "ArmR", "ArmL")[1]; EditorUtility.SetDirty(view); }
             foreach (var view in Object.FindObjectsByType<PhoneView>(FindObjectsInactive.Include)) { var old = view.transform.Find("Arms"); int at = old.GetSiblingIndex(); Object.DestroyImmediate(old.gameObject); Arms(view.transform, "ArmPhone")[0].parent.SetSiblingIndex(at); }
-            EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); Debug.Log("[팔] 새 모델로 바꿈");
+            EditorSceneManager.MarkSceneDirty(scene); Precise.Fix(); EditorSceneManager.SaveScene(scene); Debug.Log("[팔] 새 모델로 바꿈");
         }
 
         static void BuildPhoneView(Transform cam, PlayerRig rig)
@@ -753,7 +753,7 @@ namespace WayHome.EditorTools
         public static void AddStory()
         {
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single); materials.Clear(); SceneArt.Again(); foreach (var g in scene.GetRootGameObjects()) if (g.name is "이야기" or "이야기 화면" or "오세진") Object.DestroyImmediate(g);
-            mission = Object.FindAnyObjectByType<Mission1>(FindObjectsInactive.Include); level = scene.GetRootGameObjects().First(g => g.name == "맵").transform; BuildSejin(); BuildStory(mission.rig); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene, ScenePath); AssetDatabase.SaveAssets(); Debug.Log("이야기 장면의 배우를 넣었습니다.");
+            mission = Object.FindAnyObjectByType<Mission1>(FindObjectsInactive.Include); level = scene.GetRootGameObjects().First(g => g.name == "맵").transform; BuildSejin(); BuildStory(mission.rig); EditorSceneManager.MarkSceneDirty(scene); Precise.Fix(); EditorSceneManager.SaveScene(scene, ScenePath); AssetDatabase.SaveAssets(); Debug.Log("이야기 장면의 배우를 넣었습니다.");
         }
 
         /// 배우의 왼손에 켜진 휴대폰을 쥐여 준다. 배우가 원점에서 기본 자세로 서 있을 때 부른다

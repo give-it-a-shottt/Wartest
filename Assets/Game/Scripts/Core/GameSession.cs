@@ -77,6 +77,8 @@ namespace WayHome
             }
         }
 
+        /// <summary>편지를 읽는 동안 멈춘다. 멈춤 메뉴는 열지 않는다. 다시 시작할 때는 SetPaused(false)</summary>
+        public void Hold() { Enter(SessionPhase.Paused); Time.timeScale = 0f; }
         public void SetPaused(bool paused)
         {
             Enter(paused ? SessionPhase.Paused : SessionPhase.Playing);
@@ -118,7 +120,7 @@ namespace WayHome
         {
             sameRun = fromSave;
             if (!fromSave) { Checkpoint.Last = null; Mission1.StartAt = null; }
-            Time.timeScale = 1f; if (Flow.Free != null) { Flow.Skirmish(Flow.Free.map, Flow.Free.role, Flow.Free.night); return; } if (!fromSave && Flow.Running) { Flow.Begin(Flow.Current); return; }
+            Time.timeScale = 1f; if (Flow.Free != null) { Flow.Skirmish(Flow.Free.map, Flow.Free.role, Flow.Free.night, Flow.Free.stand); return; } if (!fromSave && Flow.Running) { Flow.Begin(Flow.Current); return; }
             var scene = SceneManager.GetActiveScene();
 #if UNITY_EDITOR
             // 빌드 목록에 없는 장면도 에디터에서 다시 시작할 수 있게 한다

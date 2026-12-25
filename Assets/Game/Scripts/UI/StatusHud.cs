@@ -104,6 +104,7 @@ namespace WayHome
             magazines = UiKit.Shadowed(UiKit.Label(t, "예비 탄창 수", corner, new Vector2(-60, 46), new Vector2(260, 32), 24, TextAnchor.LowerRight, Dim));
         }
 
+        readonly List<Image> slips = new List<Image>();
         void BuildRadar(Transform t)
         {
             float size = Radius * 2f;
@@ -217,6 +218,7 @@ namespace WayHome
             if (ammoPanel.activeSelf != w.Armed) ammoPanel.SetActive(w.Armed);
             ammoNote.text = w.Current == Weapon.State.Reloading ? "재장전 중"
                 : w.RoundsInMagazine > 5 ? "" : w.Reserve > 0 ? "R  재장전" : w.RoundsInMagazine == 0 ? "탄약 없음" : "마지막 탄창";
+            if (w.endless) { if (shownRounds != -7) { shownRounds = -7; rounds.text = "거치"; for (int i = 0; i < MagazineSlots; i++) slotBacks[i].enabled = slots[i].enabled = false; magazines.text = ""; } ammoNote.text = w.jam ? "총열을 식힌다" : w.heat > .3f ? $"총열 {Mathf.RoundToInt(w.heat * 100f)}%" : ""; return; }
             if (w.RoundsInMagazine == shownRounds && w.Reserve == shownReserve) return;
             shownRounds = w.RoundsInMagazine; shownReserve = w.Reserve;
 
@@ -297,6 +299,8 @@ namespace WayHome
                 d.color = new Color(Red.r, Red.g, Red.b, Mathf.Clamp01((Remember - (Time.time - c.time)) / 2f));
             }
             for (; n < dots.Count; n++) dots[n].enabled = false;
+            // 가까이에 있는 편지: 작은 흰 점
+            int s = 0; foreach (var l in Letters.Here) { Vector2 at = Place(l.transform.position - me, 8f, out bool outside); if (outside) continue; if (s == slips.Count) slips.Add(UiKit.Box(turn, "편지", Mid, Vector2.zero, new Vector2(11, 8), Paper)); var d = slips[s++]; d.enabled = true; d.rectTransform.anchoredPosition = at; d.rectTransform.localRotation = Quaternion.Euler(0, 0, -yaw); } for (; s < slips.Count; s++) slips[s].enabled = false;
         }
 
         /// 범위를 벗어난 것은 가장자리에 붙여 방향만 알려 준다.

@@ -21,7 +21,7 @@ namespace WayHome.War
         {
             var c = gameObject.AddComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 60; var s = gameObject.AddComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1920, 1080); s.matchWidthOrHeight = 1f; UiKit.Fill(transform, "바탕", new Color(.02f, .02f, .025f, 1f)); var paper = new Color(.93f, .91f, .85f);
             title = UiKit.Label(transform, "제목", new Vector2(.5f, .5f), Vector2.zero, new Vector2(1500, 400), 38, TextAnchor.MiddleCenter, paper); title.supportRichText = true; title.lineSpacing = 1.3f; title.text = "<size=150>귀가</size>\nTHE WAY HOME"; title.color = Color.clear;
-            roll = UiKit.Label(transform, "글", new Vector2(.5f, 0), Vector2.zero, new Vector2(1600, 1900), 38, TextAnchor.UpperCenter, paper); roll.supportRichText = true; roll.lineSpacing = 1.4f; roll.text = Words; roll.rectTransform.pivot = new Vector2(.5f, 1f); roll.rectTransform.anchoredPosition = new Vector2(0, -40);
+            roll = UiKit.Label(transform, "글", new Vector2(.5f, 0), Vector2.zero, new Vector2(1600, 1900), 38, TextAnchor.UpperCenter, paper); roll.supportRichText = true; roll.lineSpacing = 1.4f; roll.text = Letters.Count == 0 ? Words : Words.Replace("이 이야기에 나오는", $"주머니에 남아 있던 편지 {Letters.Count}통은\n길이 열린 뒤에 모두 부쳤다.\n\n\n이 이야기에 나오는"); roll.rectTransform.pivot = new Vector2(.5f, 1f); roll.rectTransform.anchoredPosition = new Vector2(0, -40);
         }
 
         void Update()

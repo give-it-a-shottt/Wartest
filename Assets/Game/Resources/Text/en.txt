@@ -546,7 +546,7 @@ THE WAY HOME 만드는 사람들	The people who made THE WAY HOME
 논둑 보급소	Paddy Depot
 첫 교통호	First Trench
 기관총 진지	Machine-Gun Nest
-마을 지휘소	Village Command Post
+마을 지휘소	Village command post
 예비대	RESERVES
 {0}점	{0} pts
 예비대 20명을 잃었다	Lost 20 reserves
@@ -867,7 +867,7 @@ THE WAY HOME 만드는 사람들	The people who made THE WAY HOME
 강변 벌판	The Riverside Flats
 교차로의 장갑차	Armored Cars at the Crossing
 끊어진 곳 너머	Across the Gap
-능선 지키기	Holding the Ridge
+능선 지키기	Hold the ridge
 능선의 벙커	The Bunker on the Ridge
 다리 어귀	The Bridgehead
 다리 위의 저격수	Snipers on the Bridge
@@ -901,7 +901,7 @@ OpenGameArt.org의 CC0 녹음	CC0 recordings from OpenGameArt.org
 중계기 건물 앞	Relay Building
 산 아래 길목	Foot of the Mountain
 바위 지대	Rocks
-능선 교통호	Ridge Trench
+능선 교통호	Ridge trench
 지금이다! {0}까지, 전원 앞으로!	Now! To the {0}! Everyone, forward!
 기록	Records
 첫날 밤	First Night
@@ -977,3 +977,227 @@ OpenGameArt.org의 CC0 녹음	CC0 recordings from OpenGameArt.org
 사백 명쯤 된다. 우리도 그쯤이다. 하늘의 드론도 조심해라.	Four hundred or so. About the same as us. Watch the sky for drones, too.
 몰고 가서 적에게 부딪힌다	Fly it into the enemy
 예비대 15명을 잃었다	Lost 15 reserves
+다섯 번 막다	Five Times Over
+버티기에서 공격을 다섯 번 막았다	Held off five attacks in Last Stand
+열 번 막다	Ten Times Over
+버티기에서 공격을 열 번 막았다	Held off ten attacks in Last Stand
+버티기	Last Stand
+거치	Mounted
+총열을 식힌다	Barrel cooling
+총열 {0}%	Barrel {0}%
+교차로	Crossroads
+지휘소 지키기	Hold the command post
+교차로 지키기	Hold the crossroads
+{0}에서 버틴다	Hold out at the {0}
+다음 공격을 기다린다	Wait for the next attack
+남은 기회	Chances left
+자리 뒤에서 다시 일어선다	You get up again behind the line
+더는 일어설 기회가 없다	No chances left
+하나를 고른다	Pick one
+여기서 버틴다. 물러설 데는 없다!	We hold here. There's nowhere to fall back to!
+상자 열어서 탄 채우고, 모래주머니 뒤로!	Fill up at the crate, then get behind the sandbags!
+공격을 막을 때마다 셋 가운데 하나를 골라 강해진다	Each attack you beat back lets you pick one of three upgrades
+{0}차 공격	Attack {0}
+총공격	All-out assault
+끝이 안 보여! 다 몰려온다!	I can't see the end of them! They're all coming!
+막았다! 숨 돌려, 금방 또 온다.	We stopped them! Catch your breath, they'll be back.
+다친 데 봐요. 지금 아니면 못 봐요.	Let me see where you're hit. It's now or never.
+탄 채워요, 탄!	Ammo! Fill up!
+두꺼운 방탄조끼	Heavy vest
+빠른 손	Fast hands
+큰 탄창	Big magazine
+센 탄	Hot loads
+차분한 손	Steady hands
+가벼운 군화	Light boots
+수류탄 주머니	Grenade pouch
+로켓 배낭	Rocket pack
+포병 연락	Artillery line
+드론 상자	Drone crate
+지뢰밭	Minefield
+하람의 응급 처치	Haram's first aid
+증원	Reinforcements
+체력이 20 늘어난다	+20 health
+재장전이 25% 빨라진다	Reload 25% faster
+탄창과 예비 탄이 35% 늘어난다	35% more rounds per magazine and in reserve
+총알의 피해가 20% 커진다	Bullets do 20% more damage
+반동과 흔들림이 30% 줄어든다	30% less recoil and sway
+10% 빨리 움직인다	Move 10% faster
+수류탄을 두 개 더 넣고 다닌다	Carry two more grenades
+바주카포 탄을 세 발 더 가지고 다닌다	Carry three more rockets
+포격 요청이 둘 늘어난다	Two more artillery calls
+드론 두 대를 더 받고, 세 대까지 가지고 다닌다	Two more drones now, and carry up to three
+공격 때마다 앞길에 지뢰를 다섯 개 묻는다	Five mines are laid ahead of you before every attack
+맞지 않고 있으면 체력이 조금씩 돌아온다	Health slowly returns while you're not being hit
+아군 분대 둘이 이 자리로 온다	Two friendly squads move up to you
+다음 공격 전에 하나를 고른다	Pick one before the next attack
+여기까지다! 살아 있는 사람은 다 물러나!	That's it! Everyone still breathing, fall back!
+첫 공격을 막지 못했다	The first attack broke through
+공격을 {0}번 막아 냈다	Attacks held off: {0}
+막아 낸 공격	Attacks held off
+가장 많이 막은 때	Best run
+떨어뜨린 드론	Drones shot down
+{0}번 골랐다	Owned: {0}
+지휘소에 들어갔다! 남은 놈부터 치워!	We're inside the command post! Clear out whoever's left!
+지휘소만 잡으면 된다. 숨 고르고, 다시.	We just need the command post. Breathe, then again.
+지휘소를 잡았다! 모래주머니 뒤로 붙어, 놈들이 되찾으러 온다!	The post is ours! Get behind the sandbags, they're coming to take it back!
+상자부터 열어. 탄 채우고, 비어 있는 기관총 하나 잡고.	Open the crate first. Fill up, and take that empty machine gun.
+되찾으러 오는 적을 막는다	Stop the enemy from taking it back
+첫 놈들은 물러갔다. 전차 소리가 난다, 바주카포 챙겨!	The first lot's gone. I hear tanks, grab a bazooka!
+하늘 조심해. 드론이 떼로 뜬다.	Watch the sky. A swarm of drones is coming.
+지휘소는 아직 우리 거다. 다시 막는다.	The post is still ours. We hold it again.
+모인다, 모여. 저 밑에 까맣게 모였어요!	They're massing. It's black with them down there!
+하늘 끝이 조금 파래졌어요. 조금만 더요.	The edge of the sky's going blue. Just a little longer.
+또 온다. 드론 소리도 나요!	Here they come again. I hear drones, too!
+잠깐. 북쪽에서 차가 내려와. …흰 천을 달았어. 주민들이야!	Wait. Trucks coming down from the north. …They're flying white cloth. It's civilians!
+교차로를 잡고 있어야 저 차들이 빠져나간다. 전원 교차로로!	Those trucks only get out if we hold the crossroads. Everyone to the crossroads!
+피란 차가 지나갈 때까지 교차로를 지킨다	Hold the crossroads until the evacuee trucks get through
+교차로를 지킨다	Hold the crossroads
+저 차에 아이들이 탔어요. 창에 다 붙어 있어요.	There are kids in those trucks. Their faces are pressed to the windows.
+차들이 서 있어. 총소리 때문에 못 오는 거야!	The trucks have stopped. They can't come through the gunfire!
+교차로에서 물러서지 마. 저 차들이 아직 안 지나갔다.	Don't back off the crossroads. Those trucks aren't through yet.
+됐다. 교차로는 우리 거다!	That's it. The crossroads is ours!
+온다. 차가 움직여!	Here they come. The trucks are moving!
+사격 중지! 차 지나간다, 쏘지 마!	Cease fire! Trucks coming through, don't shoot!
+…저쪽도 안 쏘네요.	…They're not shooting either.
+형. 포장 사이로 애가 내다봐요. 손을 흔들어요.	Hey. There's a kid looking out from the canvas. Waving.
+…그냥 보내. 고개만 숙이고 있어.	…Just let them go. Keep your head down.
+다 지나갔다. …이제 다시 시작이다. 마지막까지 버틴다!	They're through. …And here we go again. We hold to the end!
+기관총을 잡는다	Take the machine gun
+[왼쪽] 쏘기	[Left] Fire
+[C] 숙이기	[C] Crouch
+오래 당기면 총열이 달아오른다	Long bursts overheat the barrel
+밀렸다! 뒤로 모여! 한 번 더 막는다!	They pushed us off! Regroup behind! We stop them one more time!
+포탄 온다! 엎드려!	Incoming shells! Get down!
+온다! 이번이 마지막이다, 여기서 막아!	Here they come! This is the last one, stop them here!
+온다! 자리 지켜!	Here they come! Hold your ground!
+자리로 돌아가 막는다	Get back and hold the position
+{0}차 공격까지	Attack {0} in
+{0}초	{0} s
+자리를 빼앗기고 있다	Losing the position
+한자리에서 몰려오는 적을 끝까지 막는다. 공격을 막을 때마다 강해진다.	Hold one spot against wave after wave. Every attack you stop makes you stronger.
+막아 낸 공격 {0}번	Attacks held: {0}
+자리로 간다	Get into position
+부치지 못한 편지	Unsent Letters
+전장에 남은 편지 열두 통을 모두 찾았다	Found all twelve letters left on the battlefields
+편지	Letters
+전장에서 찾은, 부치지 못한 편지	Unsent letters, found on the battlefields
+아직 찾지 못한 편지	A letter not yet found
+모은 편지	Letters found
+[E] 접는다	[E] Fold it up
+편지를 읽는다	Read the letter
+두고 간 가방에 편지가 끼워져 있다. 다가가서 [E]를 누른다	There's a letter tucked into that bag. Walk up to it and press [E]
+세워 둔 총에 편지가 끼워져 있다. 다가가서 [E]를 누른다	There's a letter tucked into that upturned rifle. Walk up to it and press [E]
+주머니에 남아 있던 편지 {0}통은	The {0} letters he had carried in his pocket
+길이 열린 뒤에 모두 부쳤다.	were all mailed once the roads opened.
+훈련장 조교의 쪽지	A note from a camp instructor
+예비군 선배님들께.	To the reservists.
+2박 3일 금방 갑니다. 내일 점심은 제육입니다.	Three days go by fast. Tomorrow's lunch is spicy pork.
+총은 세 번 확인하고 돌려주세요.	Please check your rifle three times before you hand it back.
+저도 다음 달이면 집에 갑니다.	I go home next month myself.
+그럼 저도 곧 예비군입니다.	Then I'll be a reservist, too.
+그때 뵙겠습니다.	See you then.
+영수증 뒷면에 쓴 글	Written on the back of a receipt
+여보. 전화가 안 터져서 여기 적어 둔다.	Honey, the phone's dead, so I'm writing this here.
+내일 문자로 옮겨 보낼게.	I'll type it up and send it tomorrow.
+오늘 사격에서 열 발 중에 두 발 맞혔다. 웃지 마라.	I hit two out of ten at the range today. Don't laugh.
+애 신발 온 거 신겨 봤어? 작으면 바꿔야 돼.	Did you try the new shoes on our kid? If they're small we have to swap them.
+모레 저녁은 집에서 먹을게.	I'll be home for dinner the day after tomorrow.
+논 주인이 남긴 쪽지	A note from the owner of the paddy
+군인들 보시오.	To the soldiers.
+이 논은 아버지 때부터 부쳐 온 논이오.	My father worked this paddy before me.
+모레가 벼 베는 날이었소.	We were to cut the rice the day after tomorrow.
+쌀은 다 가져가도 좋으니 집만은 태우지 마시오.	Take all the rice you want, but do not burn the house.
+광에 물하고 감자가 있소.	There is water and there are potatoes in the shed.
+어느 쪽 군인이든 먹으시오.	Eat, whichever side you are on.
+저쪽 병사의 편지	A letter from a soldier on the other side
+어머니.	Mother.
+여기 와서 처음으로 남쪽 들판을 보았습니다.	Here I saw the fields of the South for the first time.
+우리 들판하고 똑같습니다. 벼도 같은 벼고	They are just like ours. The rice is the same rice,
+허수아비도 똑같이 생겼습니다.	and the scarecrows look the same.
+빈집 부엌에는 국이 끓다 만 채로 있었습니다.	In an empty house there was soup still on the stove.
+어머니, 저는 총을 잘 못 쏩니다.	Mother, I am not a good shot.
+그래서 다행이라고 생각합니다.	I think that is a lucky thing.
+저격수의 수첩	A sniper's notebook
+숨을 참고 셋을 센다.	Hold your breath and count to three.
+아버지가 노루 사냥을 가르쳐 줄 때 한 말이다.	My father told me that when he taught me to hunt deer.
+아버지는 노루가 새끼를 데리고 있으면 총을 내렸다.	If the deer had a fawn with it, he lowered his rifle.
+오늘 조준경 안의 사람은 물을 마시고 있었다.	Today the man in my scope was drinking water.
+나는 셋까지 세고, 넷을 세고, 다섯을 셌다.	I counted three, then four, then five.
+그 사람은 물을 다 마시고 걸어갔다.	He finished his water and walked away.
+어린 병사의 편지	A letter from a very young soldier
+누나에게.	To my big sister.
+나이를 두 살 올려 적은 걸 여기서는 아무도 모릅니다.	Nobody here knows I added two years to my age.
+산은 밤에 춥고, 산 아래에는 불빛이 하나도 없습니다.	The mountain is cold at night, and there is not one light below.
+형들은 잘해 줍니다. 내일은 내려간다고 합니다.	The older ones are kind to me. They say we go down tomorrow.
+내려가면 제일 먼저 신발을 말리고 싶습니다.	When we do, the first thing I want is to dry my boots.
+현관문에 붙어 있던 종이	A sheet taped to a front door
+103동 1204호입니다.	This is apartment 1204, building 103.
+고양이를 못 데리고 갑니다. 이름은 두부입니다.	We can't take our cat. His name is Tofu.
+문은 열어 두고 갑니다. 사료는 싱크대 밑에 있습니다.	We're leaving the door open. His food is under the sink.
+누구든 이 글을 보시면 밥 한 번만 주세요.	Whoever reads this, please feed him, just once.
+겁이 많아서 소파 밑에 있을 겁니다.	He scares easily, so he'll be under the sofa.
+두부야, 하고 부르면 나옵니다.	Call his name and he comes out.
+공책을 찢어 쓴 편지	A letter on a torn notebook page
+민준이에게.	Dear Minjun,
+우리 남쪽으로 간대. 너희 집도 갔어?	They say we're going south. Did your family go, too?
+학원 숙제 안 해도 돼서 처음에는 좋았어.	At first I was happy because there was no homework.
+근데 이제는 그냥 학원 가고 싶어.	But now I just want to go to class.
+내 축구공 안 돌려줘도 돼.	You don't have to give my football back.
+대신 꼭 다시 만나서 차자.	Just promise we'll meet and kick it around again.
+공병의 수첩	An engineer's notebook
+다리를 끊으라는 명령을 받았다.	I was ordered to blow the bridge.
+차는 다 지나갔다고 했는데	They told me every car was across,
+스위치를 누르기 전에 불빛이 하나 보였다.	but before I pressed the switch I saw a single light.
+멈추라고 소리쳤다. 차는 멈췄고, 사람들은 걸어서 돌아갔다.	I shouted at them to stop. The car stopped, and they walked back.
+삼십 년 전에 이 다리를 놓은 사람이 우리 아버지다.	Thirty years ago my father built this bridge.
+다시 놓을 때는 내가 놓겠다.	When it is built again, I will build it.
+저쪽 하사의 편지	A letter from a sergeant on the other side
+여보. 강을 보았소. 대동강보다 넓소.	My dear. I have seen the river. It is wider than the Taedong.
+강 건너에 높은 집들이 서 있는데 창마다 불이 꺼져 있소.	Tall buildings stand across it, and every window is dark.
+저 창 하나하나에 저녁이 있었을 거요.	Behind each of those windows someone had supper.
+돌아가면 당신하고 강가에 앉아	When I am back I want to sit with you by the river
+아무 말도 안 하고 싶소.	and not say a word.
+딸애 이름은 당신이 지은 대로 하시오. 봄이, 좋은 이름이오.	Name our daughter as you wished. Bomi. It is a good name.
+고래 벽화 옆의 쪽지	A note beside the whale mural
+이 벽에 고래를 그린 사람은 우리 반입니다.	Our class painted the whale on this wall.
+고래는 집을 찾아서 아주 멀리까지 헤엄친대요.	They say whales swim a very long way to find home.
+선생님이 그랬어요.	Our teacher told us.
+혹시 벽이 무너지면 조각을 모아 주세요.	If the wall falls down, please keep the pieces.
+우리가 다시 붙일게요.	We'll put it back together.
+이웃집에 남긴 쪽지	A note left for a neighbour
+5층 할머니께.	To Grandma on the 5th floor.
+문을 두드렸는데 안 계셔서 적어 둡니다.	I knocked, but you weren't in, so I'm leaving this.
+저희는 학교로 피해 있을게요.	We'll be sheltering at the school.
+국 끓여서 문 앞에 뒀어요. 식으면 데워 드세요.	There's soup by your door. Warm it up if it's cold.
+돌아오면 지난번처럼 화투 한 판 해요.	When we're back, let's play cards like last time.
+이번에는 안 봐 드려요.	This time I won't go easy on you.
+숨 돌릴 새 없이	No Time to Breathe
+자유 전투나 버티기에서 열 번을 이어서 쓰러뜨렸다	Took down ten in a row in Free Battle or Last Stand
+머리  +{0}	Headshot  +{0}
+머리	Headshot
+먼 거리	Long shot
+벼랑 끝	On the brink
+{0}연속	{0} in a row
+{0}번을 이었다	{0} in a row
+수류탄 하나	+1 grenade
+드론 한 대	+1 drone
+포격 요청 하나	+1 artillery call
+가장 길게 이은 연속 처치	Longest chain
+덤	Bonus
+[X] 보는 곳으로 분대 보내기, 다시 부르기	[X] Send your squad where you look, call it back
+분대 보내기, 부르기	Send or recall squad
+돌아간다! 곁으로 붙어!	We're coming back! Close in!
+알았어, 간다!	Got it, moving!
+거기는 너무 멀다. 가까운 데를 찍어!	That's too far. Pick somewhere closer!
+저기로 간다! 붙어서 엄폐해!	Moving there! Stay close and take cover!
+봤다. 저 자리 잡는다!	I see it. We'll take that spot!
+저기요? 먼저 뛸게요!	Over there? I'll run ahead!
+[X] 부르기	[X] Recall
+보는 곳으로 분대를 보내거나 다시 부른다	Send your squad where you look, or call it back
+[X] 보는 곳으로 분대를 보낸다. 다시 누르면 돌아온다	[X] Send your squad where you look. Press again to call them back
+내다보기	Auto lean
+겨누면 저절로	When aiming
+끔	Off
+엄폐물 옆에서 겨누면 몸을 기울여 내다본다. 앉아 있으면 위로도 내다본다.	Aim beside cover and you lean out around it. Crouched, you also rise over it.
+[X]를 누르면 분대가 보는 곳으로 가서 숨는다. 다시 누르면 돌아온다.	Press [X] to send your squad to cover where you look. Press again to call them back.
+세워 둔 총과 두고 간 가방에는 누군가의 편지가 끼워져 있다.	Upturned rifles and abandoned bags still hold someone's letter.

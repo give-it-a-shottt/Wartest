@@ -74,6 +74,11 @@ namespace WayHome
             UpdateMove(rig.inputs);
         }
 
+        /// <summary>한자리에 서서 앞쪽만 돌아본다 (거치 기관총)</summary>
+        public void Root(float middle, float swing) { rooted = true; rootYaw = middle; rootSwing = swing; }
+        public void Free() => rooted = false;
+        bool rooted; float rootYaw, rootSwing;
+
         void UpdateLook(PlayerInputs input)
         {
             float dt = Time.deltaTime;
@@ -93,6 +98,7 @@ namespace WayHome
             recoverPitch -= back;
             pitch = Mathf.Clamp(pitch + back, -85f, 85f);
             shake = Mathf.MoveTowards(shake * Mathf.Exp(-1.6f * dt), 0f, .12f * dt);
+            if (rooted) { yaw = rootYaw + Mathf.Clamp(Mathf.DeltaAngle(rootYaw, yaw), -rootSwing, rootSwing); pitch = Mathf.Clamp(pitch, -28f, 24f); }
             ApplyLook();
             // 조준경: 눈이 렌즈에 닿는 순간에 확대한다
             cam.fieldOfView = scope ? rig.weapon.Aim01 > ScopeAt ? aimFov : Mathf.Lerp(baseFov, 56f, rig.weapon.Aim01 / ScopeAt) : Mathf.Lerp(baseFov, aimFov, Mathf.SmoothStep(0, 1, rig.weapon.Aim01));
@@ -102,7 +108,7 @@ namespace WayHome
         {
             transform.rotation = Quaternion.Euler(0, yaw, 0);
             float t = Time.time * 17f, s = shake * shake * 5f;
-            cam.transform.localRotation = Quaternion.Euler(pitch + sway.y + Wobble(t, 0f) * s, sway.x + Wobble(t, 7f) * s * .7f, Wobble(t, 13f) * s * 1.3f);
+            cam.transform.localRotation = Quaternion.Euler(pitch + sway.y + Wobble(t, 0f) * s, sway.x + Wobble(t, 7f) * s * .7f, Wobble(t, 13f) * s * 1.3f - lean.x * 13f);
         }
 
         static float Wobble(float t, float row) => (Mathf.PerlinNoise(t, row) - .5f) * 2f;
@@ -114,8 +120,9 @@ namespace WayHome
             bool busy = rig.phone.IsOpen || rig.vitals.IsBandaging || rig.weapon.Current != Weapon.State.Ready;
             bool loaded = burden < 1f; if (loaded) lying = false;
             // 자세: Ctrl은 누르는 동안 앉기, C는 앉기 켜고 끄기, Z는 눕기, Space는 일어서기와 넘기
-            if (input.proneDown && !loaded) { lying = !lying; low = false; } else if (input.crouchDown) { low = lying || !low; lying = false; }
-            if (input.jumpDown && !loaded) { if (lying) { lying = false; low = false; } else if (low) low = false; else if (body.isGrounded && !input.crouch) { if (!TryVault()) vertical = 4.7f; else return; } }
+            if (rooted) { lying = false; if (input.crouchDown) low = !low; }
+            else if (input.proneDown && !loaded) { lying = !lying; low = false; } else if (input.crouchDown) { low = lying || !low; lying = false; }
+            if (input.jumpDown && !loaded && !rooted) { if (lying) { lying = false; low = false; } else if (low) low = false; else if (body.isGrounded && !input.crouch) { if (!TryVault()) vertical = 4.7f; else return; } }
             if (input.sprint && input.move.y > .5f && low && !busy && !input.aim && !input.fire) low = false;
             bool Room(float to) => !Physics.SphereCast(transform.position + Vector3.up * (body.radius + .02f), body.radius * .9f, Vector3.up, out _, to - body.radius * 2f, Layers.WorldMask, QueryTriggerInteraction.Ignore);
             IsProne = lying || body.height < crouchHeight - .05f && !Room(crouchHeight); IsCrouching = !IsProne && (low || input.crouch || body.height < standHeight - .05f && !Room(standHeight));
@@ -123,11 +130,11 @@ namespace WayHome
             float want = IsProne ? proneHeight : IsCrouching ? crouchHeight : standHeight, height = Mathf.MoveTowards(body.height, want, (Mathf.Min(want, body.height) < crouchHeight - .05f ? 2.1f : 3.6f) * dt);
             body.height = height;
             body.center = Vector3.up * (height * .5f);
-            cam.transform.localPosition = Vector3.up * (height - Mathf.Lerp(.24f, .14f, Mathf.InverseLerp(proneHeight, crouchHeight, height)));
+            Peek(input, dt, height - Mathf.Lerp(.24f, .14f, Mathf.InverseLerp(proneHeight, crouchHeight, height)));
 
             IsSprinting = input.sprint && input.move.y > .5f && !IsCrouching && !IsProne && !busy && !loaded && !input.aim && !input.fire;
             float speed = IsProne ? proneSpeed : IsCrouching ? crouchSpeed : IsSprinting ? sprintSpeed : input.aim && !busy ? aimSpeed : walkSpeed;
-            speed *= burden; if (rig.vitals.IsBandaging) speed *= .45f;
+            if (rooted) { speed = 0f; IsSprinting = false; } speed *= burden; if (rig.vitals.IsBandaging) speed *= .45f;
             else if (rig.phone.IsOpen) speed *= .75f;
 
             Vector3 wish = transform.TransformDirection(new Vector3(input.move.x, 0, input.move.y)) * speed;
@@ -142,6 +149,28 @@ namespace WayHome
             UpdateFootsteps(moved.magnitude);
         }
         bool lastGrounded;
+
+        // ---------------------------------------------------------------- 내다보기
+        /// <summary>엄폐물 옆에서 겨누면 몸을 기울인 정도 (옆, 위. 미터)</summary>
+        public Vector2 Lean => lean; Vector2 lean, leanTo; float nextPeek;
+        static readonly Vector2[] sides = { new Vector2(.28f, 0), new Vector2(-.28f, 0), new Vector2(.55f, 0), new Vector2(-.55f, 0) }, overs = { new Vector2(0, .20f), new Vector2(0, .42f) };
+        /// 겨눈 쪽이 코앞에서 막혀 있으면, 트인 쪽으로 머리와 총을 내민다. 옆이 먼저고, 앉거나 엎드렸을 때는 위로도 내다본다
+        void Peek(PlayerInputs input, float dt, float eye)
+        {
+            bool may = input.aim && Options.Peek && !rooted && burden >= 1f && body.isGrounded && PlanarSpeed < 3f && !rig.phone.IsOpen; if (!may) leanTo = Vector2.zero;
+            else if (Time.time > nextPeek)
+            {
+                nextPeek = Time.time + .06f; Vector3 head = transform.position + Vector3.up * eye, way = cam.transform.forward; bool out_ = leanTo != Vector2.zero;
+                if (!Shut(head, way, out_ ? .13f : .04f, 1.6f)) leanTo = Vector2.zero;
+                else
+                {
+                    Vector2 best = Vector2.zero; float least = 9f; void Try(Vector2 v) { float cost = v.magnitude + (v.y > 0f ? .06f : 0f) - (v == leanTo ? .2f : 0f); if (cost >= least) return; Vector3 to = transform.right * v.x + Vector3.up * v.y; if (Physics.SphereCast(head, .13f, to.normalized, out _, to.magnitude + .04f, Layers.WorldMask, QueryTriggerInteraction.Ignore) || Shut(head + to, way, .05f, 3.2f)) return; least = cost; best = v; }
+                    foreach (var v in sides) if (!IsProne || Mathf.Abs(v.x) < .3f) Try(v); if (IsCrouching || IsProne) foreach (var v in overs) Try(v); leanTo = best;
+                }
+            }
+            lean = Vector2.MoveTowards(lean, Vector2.Lerp(lean, leanTo, 1f - Mathf.Exp(-13f * dt)), 2.6f * dt); if ((lean - leanTo).sqrMagnitude < .00001f) lean = leanTo; cam.transform.localPosition = new Vector3(lean.x, eye + lean.y, 0f);
+        }
+        static bool Shut(Vector3 from, Vector3 way, float thick, float far) => Physics.SphereCast(from, thick, way, out _, far, Layers.ShotMask, QueryTriggerInteraction.Ignore);
         /// <summary>사람을 끌거나 무거운 것을 들고 있을 때의 빠르기 배율. 1보다 작으면 뛰거나 눕거나 쏠 수 없다.</summary>
         [System.NonSerialized] public float burden = 1f;
 

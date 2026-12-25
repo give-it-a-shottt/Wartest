@@ -51,7 +51,7 @@ namespace WayHome.War.EditorTools
 
         internal static void Finish(UnityEngine.SceneManagement.Scene scene, string path, bool batch = true)
         {
-            if (batch) foreach (var t in level.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.BatchingStatic); EditorSceneManager.SaveScene(scene, path); if (System.Environment.GetEnvironmentVariable("WAR_NO_BAKE") == null) SceneArt.Bake(path); EditorSceneManager.SaveScene(scene, path); AssetDatabase.SaveAssets(); Debug.Log($"[전장] 만듦: {path}, 물건 {level.childCount}, 장애물 {blocks.Count}, 높이 {h.Min():0.0} ~ {h.Max():0.0}");
+            if (batch) foreach (var t in level.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.BatchingStatic); WayHome.EditorTools.Precise.Fix(); EditorSceneManager.SaveScene(scene, path); if (System.Environment.GetEnvironmentVariable("WAR_NO_BAKE") == null) SceneArt.Bake(path); WayHome.EditorTools.Precise.Fix(); EditorSceneManager.SaveScene(scene, path); AssetDatabase.SaveAssets(); Debug.Log($"[전장] 만듦: {path}, 물건 {level.childCount}, 장애물 {blocks.Count}, 높이 {h.Min():0.0} ~ {h.Max():0.0}");
         }
         internal static void Close() { if (h.IsCreated) h.Dispose(); }
 

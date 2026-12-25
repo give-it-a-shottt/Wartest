@@ -78,7 +78,7 @@ namespace WayHome.War.EditorTools
             try
             {
                 AssetDatabase.DeleteAsset(Library); shelf = ScriptableObject.CreateInstance<CityMeshes>(); AssetDatabase.CreateAsset(shelf, Library); var look = level.gameObject.AddComponent<City>(); Sky(look); Raise(look); Streets(); Bridge(); Relay(look); Props(look); Cars(); Green(); Cover();
-                var mission = W.Stage<Mission4>(systems, balance, "미션 4", W.On(Mission4.Begin4.x, Mission4.Begin4.y, .1f), "Apc", 4, 1.42f, 3.7f); mission.city = look; mission.windows = windows.ToArray(); mission.tanks[1].Label = "장갑차"; mission.battle.corners = Corners(); Object.FindAnyObjectByType<Field>().bare = new Vector4(26f, -10f, 8f, 5.5f); mission.story = Story(mission.rig, mission); EditorUtility.SetDirty(shelf); W.Finish(scene, Path, false);
+                var mission = W.Stage<Mission4>(systems, balance, "미션 4", W.On(Mission4.Begin4.x, Mission4.Begin4.y, .1f), "Apc", 4, 1.42f, 3.7f); mission.city = look; mission.windows = windows.ToArray(); mission.tanks[1].Label = "장갑차"; Van(mission); mission.battle.corners = Corners(); Object.FindAnyObjectByType<Field>().bare = new Vector4(26f, -10f, 8f, 5.5f); mission.story = Story(mission.rig, mission); EditorUtility.SetDirty(shelf); W.Finish(scene, Path, false);
             }
             finally { W.Close(); }
         }
@@ -191,6 +191,21 @@ namespace WayHome.War.EditorTools
             foreach (var r in body.GetComponentsInChildren<MeshRenderer>()) r.sharedMaterials = r.sharedMaterials.Select(m => burnt ? SceneArt.Get(m.name is "GlassDark" or "GlassLamp" or "GlassRed" or "Rubber" or "Dark" ? "Dark" : "CarBurnt") : m.name == "CarPaint" ? SceneArt.Get(paint) : m).ToArray(); var lod = body.GetComponent<LODGroup>(); if (lod != null) { var l = lod.GetLODs(); l[0].screenRelativeTransitionHeight = model == "Bus" ? .20f : .13f; l[^1].screenRelativeTransitionHeight = .005f; lod.SetLODs(l); }
             if (model == "Bus") SceneArt.Solid("차", g, new Vector3(0, 1.75f, 0), new Vector3(2.5f, 2.9f, 11f)); else if (model == "Van") { SceneArt.Solid("차", g, new Vector3(0, 1.15f, 1.6f), new Vector3(1.75f, 1.6f, 1.75f)); SceneArt.Solid("차", g, new Vector3(0, .75f, -1.05f), new Vector3(1.75f, .9f, 3.4f)); } else { SceneArt.Solid("차", g, new Vector3(0, tall * .40f, 0), new Vector3(1.8f, tall * .52f, 4.7f)); SceneArt.Solid("차", g, new Vector3(0, tall * .80f, model == "Suv" ? -.7f : -.4f), new Vector3(1.4f, tall * .40f, model == "Suv" ? 3.0f : 2.1f)); }
             int n = model == "Bus" ? 5 : 2; for (int i = 0; i < n; i++) { float d = Mathf.Lerp(-half, half, (i + .5f) / n); W.Block(x + f.x * d, z + f.z * d, model == "Bus" ? 1.45f : 1.15f); } if (burnt && Random.value < .5f) B.Fire(at + Vector3.up * .8f, level, Random.Range(.8f, 1.2f));
+        }
+        /// 이미 만들어 둔 신도시에 피란 차만 넣는다
+        internal static void AddVan()
+        {
+            var s = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(Path); shelf = AssetDatabase.LoadAssetAtPath<CityMeshes>(Library); foreach (var old in AssetDatabase.LoadAllAssetsAtPath(Library)) if (old is Mesh && old.name == "피란 차의 짐") Object.DestroyImmediate(old, true); Van(Object.FindAnyObjectByType<Mission4>(FindObjectsInactive.Include)); EditorUtility.SetDirty(shelf); AssetDatabase.SaveAssets(); UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(s); UnityEditor.SceneManagement.EditorSceneManager.SaveScene(s);
+        }
+        /// 흰 천을 단 피란 차의 본. 여러 번 불러도 하나만 남는다
+        internal static void Van(Mission4 m)
+        {
+            if (m.van != null) Object.DestroyImmediate(m.van); var root = new GameObject("피란 차 본"); var body = SceneArt.Place("Van", root.transform, Vector3.zero, 0, 1, false); foreach (var r in body.GetComponentsInChildren<MeshRenderer>()) r.sharedMaterials = r.sharedMaterials.Select(x => x.name == "CarPaint" ? SceneArt.Get("CarPaint0") : x).ToArray(); var lod = body.GetComponent<LODGroup>(); if (lod != null) { var l = lod.GetLODs(); l[0].screenRelativeTransitionHeight = .10f; l[^1].screenRelativeTransitionHeight = .004f; lod.SetLODs(l); }
+            // 짐칸에 씌운 포장, 그 위에 묶은 짐, 옆과 앞에 붙인 흰 천
+            var k = new Kit(); Color cloth = new(.95f, .94f, .90f, 1f), tarp = new(.50f, .49f, .40f, 1f), rope = new(.30f, .27f, .22f, 1f); k.Box("HomeCloth", new Vector3(0, 1.42f, -1.02f), new Vector3(1.74f, 1.10f, 2.72f), tarp); k.Box("HomeCloth", new Vector3(0, 2.05f, -1.02f), new Vector3(1.42f, .20f, 2.64f), tarp * .96f); foreach (float z in new[] { -2.1f, -1.2f, -.3f }) k.Box("HomeCloth", new Vector3(0, 1.44f, z), new Vector3(1.77f, 1.12f, .05f), rope);
+            foreach (int s in new[] { -1, 1 }) k.Box("CarPaint0", new Vector3(.895f * s, 1.52f, -.98f), new Vector3(.02f, .62f, 1.05f), cloth); k.Box("CityMetal", new Vector3(-.92f, 1.98f, .75f), new Vector3(.03f, 1.0f, .03f), rope); k.Box("CarPaint0", new Vector3(-.92f, 2.26f, .42f), new Vector3(.02f, .44f, .62f), cloth); foreach (var (x, z, w, h, d, c) in new[] { (-.30f, -.5f, .62f, .26f, .85f, new Color(.42f, .30f, .22f, 1f)), (.36f, -.8f, .52f, .30f, .7f, new Color(.24f, .30f, .42f, 1f)), (.0f, -1.75f, .9f, .22f, .7f, new Color(.60f, .52f, .40f, 1f)) }) k.Box("HomeCloth", new Vector3(x, 2.15f + h / 2, z), new Vector3(w, h, d), c);
+            var g = Show("짐", Keep(k, "피란 차의 짐"), k.Materials, root.transform, Vector3.zero, 0f); foreach (var t in root.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(t.gameObject, 0); foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true)) { r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.BlendProbes; r.receiveGI = ReceiveGI.LightProbes; }
+            SceneArt.Solid("차", root.transform, new Vector3(0, 1.05f, 0), new Vector3(1.75f, 1.6f, 4.6f)); root.SetActive(false); m.van = root; EditorUtility.SetDirty(m);
         }
         static void Cars()
         {

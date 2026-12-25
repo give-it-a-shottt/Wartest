@@ -6,7 +6,7 @@ using UnityEngine;
 namespace WayHome.War
 {
     /// <summary>
-    /// 미션 4 "신도시". 육교의 기관총을 잠재운다 → 상가를 지나 뒷마당을 친다 → 교차로의 장갑차를 멈춘다 → 중계기가 있는 옥상을 차지한다.
+    /// 미션 4 "신도시". 육교의 기관총을 잠재운다 → 상가를 지나 뒷마당을 친다 → 교차로의 장갑차를 멈춘다 → 피란 차가 빠져나갈 때까지 교차로를 지킨다 → 중계기가 있는 옥상을 차지한다.
     /// 옥상에 전기가 들어오면 밀린 메시지가 쏟아지고, 싸우던 거리가 조용해진다.
     /// </summary>
     public class Mission4 : Operation
@@ -20,7 +20,7 @@ namespace WayHome.War
             new Vector2[] { new(3, 132), new(3, 92), new(3, 52) }, new Vector2[] { new(162, 38), new(100, 38.5f), new(21, 38) }, new Vector2[] { new(3, 250), new(3, 176), new(3, 116) },
             new Vector2[] { new(9.5f, -190), new(9.5f, -128), new(9.5f, -94), new(9.5f, -32), new(9.5f, 8), new(9.5f, 62), new(9.5f, 100) }, new Vector2[] { new(-66, -190), new(-66, -130), new(-66, -86), new(-66, -22), new(-66, 14), new(-66, 70), new(-66, 106) },
         };
-        static readonly int[] halts = { 2, 3, 4, 6 };
+        static readonly int[] halts = { 2, 3, 4, 4, 6 }; [Tooltip("흰 천을 단 피란 차의 본")] public GameObject van; Convoy convoy; bool calm;
         protected override Vector2[][] Ways => Roads; protected override int Friends => 2; protected override int Halt(int friend, int phase) => halts[phase]; protected override float Rest => 100f; protected override float QuietTime => Cinema.Mute ? 12f : 27f; protected override string LogName => "mission4";
 
         static Vector3 D(float x, float z) => new(x, Deck, z); static Vector3 G(float x, float z) => new(x, 0, z); static Vector3 R(float x, float z) => new(x, Roof, z);
@@ -44,7 +44,12 @@ namespace WayHome.War
             new Phase
             {
                 name = "교차로의 장갑차", goal = "장갑차 두 대를 멈춘다", task = Task.Steel, hold = -8, gain = 26, foe = 66, start = new(44, -6), target = Crossing, steel = new[] { 0, 1 },
-                guards = Pick(34, 80, 10), again = new[] { "문태식: 기관포는 벽도 뚫어. 한자리에서 두 번 쏘지 말고, 쏘고 옮겨." }, won = new[] { "박도윤 하사: 교차로가 열렸다! 대로를 건너!", "한지호: 왼쪽 앞, 4층 건물. 옥상에 안테나 보이지? 저기를 잡으면 거리가 다 보여." }, path = new Vector2[] { new(35, -10), new(26, -10), new(17.5f, -9), new(16.6f, 6), new(16.4f, 16), new(13.4f, 24) }
+                guards = Pick(34, 80, 10), again = new[] { "문태식: 기관포는 벽도 뚫어. 한자리에서 두 번 쏘지 말고, 쏘고 옮겨." }, won = new[] { "한지호: 잠깐. 북쪽에서 차가 내려와. …흰 천을 달았어. 주민들이야!", "박도윤 하사: 교차로를 잡고 있어야 저 차들이 빠져나간다. 전원 교차로로!" }, path = new Vector2[] { new(35, -10), new(26, -10), new(17.5f, -9), new(16.6f, 6), new(16.4f, 16), new(13.4f, 24) }
+            },
+            new Phase
+            {
+                name = "교차로 지키기", goal = "피란 차가 지나갈 때까지 교차로를 지킨다", holding = "교차로를 지킨다", task = Task.Defend, hold = 34, gain = 6, foe = 86, join = 0f, start = new(12, 14), target = new(6, 32), radius = 17f, mark = 5f, waves = new[] { 20, 28, 34 }, rolls = new[] { -1, 2, -1 }, darts = new[] { 0, 0, 2 }, ready = 16f,
+                entered = new[] { "이하람: 저 차에 아이들이 탔어요. 창에 다 붙어 있어요." }, held = new[] { "한지호: 차들이 서 있어. 총소리 때문에 못 오는 거야!", "" }, again = new[] { "박도윤 하사: 교차로에서 물러서지 마. 저 차들이 아직 안 지나갔다." }, won = new[] { "박도윤 하사: 됐다. 교차로는 우리 거다!", "한지호: 왼쪽 앞, 4층 건물. 옥상에 안테나 보이지? 저기를 잡으면 거리가 다 보여." }, path = new Vector2[] { new(16.4f, 16), new(13.4f, 24), new(11f, 31) }
             },
             new Phase
             {
@@ -72,13 +77,22 @@ namespace WayHome.War
         protected override void Enters(int step, bool fresh)
         {
             if (fresh) { Rescue.Absent(this); rig.phone.Restore(.04f, new PhoneMessage[0]); rig.phone.Signal = "신호 없음"; } if (step == 2) StartCoroutine(Advice());
-            if (step == 3 && !fresh) Hud.Hint("옥상으로 가는 쇠 계단은 건물의 남쪽 벽에 있다", 12f);
+            if (step == 3) Mount.Ready(this); if (step == 4 && !fresh) Hud.Hint("옥상으로 가는 쇠 계단은 건물의 남쪽 벽에 있다", 12f);
+        }
+        // ---------------------------------------------------------------- 피란 차가 지나가는 동안 두 편이 총을 멈춘다
+        protected override bool Pause => calm;
+        protected override void WaveEnds(int w) { if (w == 1 && van != null) StartCoroutine(Pass()); else base.WaveEnds(w); }
+        IEnumerator Pass()
+        {
+            calm = true; yield return new WaitForSeconds(1.2f); Hush(); Shout("한지호: 온다. 차가 움직여!"); convoy = Convoy.Send(this, van, new Vector2(3f, 168f), new Vector2(3f, -128f), 3); if (convoy == null) { calm = false; yield break; }
+            float until = Time.time + 70f; Tell("박도윤 하사: 사격 중지! 차 지나간다, 쏘지 마!", 1f); yield return new WaitForSeconds(2.5f); battle.hush = true; while (convoy.Head > 104f && Time.time < until) { yield return null; } if (Step != 3) yield break; Tell("이하람: …저쪽도 안 쏘네요.", .2f); while (convoy.Head > 44f && Time.time < until) yield return null; Tell("세진: 형. 포장 사이로 애가 내다봐요. 손을 흔들어요.", .2f); Tell("박도윤 하사: …그냥 보내. 고개만 숙이고 있어.", .8f);
+            while (!convoy.Gone && convoy.Tail > -18f && Time.time < until) yield return null; Tell("박도윤 하사: 다 지나갔다. …이제 다시 시작이다. 마지막까지 버틴다!", .4f); yield return new WaitForSeconds(4f); battle.hush = false; calm = false;
         }
         IEnumerator Advice() { yield return new WaitForSeconds(9f); if (Step == 2) Hud.Hint("[4] 또는 [Q]  바주카포      장갑차는 어디를 맞혀도 한 발이면 멈춘다", 12f); }
         /// 지나온 창가의 적은 방 안으로 물러난다
         protected override void Leaves(int step)
         {
-            foreach (int s in Phases[step].squads) for (int j = 0; j < War.PerSquad; j++) { int i = s * War.PerSquad + j; var men = battle.Men; var m = men[i]; if (m.alive == 0 || m.lift <= 0f) continue; if (step == 0 && m.lift < Deck + 1f && Mathf.Abs(m.pos.x) < 18f) battle.Fall(i, Vector3.back, -1, 1e9f); else { m.alive = 0; m.until = 1e9f; men[i] = m; } }
+            battle.hush = false; calm = false; foreach (int s in Phases[step].squads) for (int j = 0; j < War.PerSquad; j++) { int i = s * War.PerSquad + j; var men = battle.Men; var m = men[i]; if (m.alive == 0 || m.lift <= 0f) continue; if (step == 0 && m.lift < Deck + 1f && Mathf.Abs(m.pos.x) < 18f) battle.Fall(i, Vector3.back, -1, 1e9f); else { m.alive = 0; m.until = 1e9f; men[i] = m; } }
         }
         protected override void Over() => StartCoroutine(Flood());
 

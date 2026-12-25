@@ -35,7 +35,9 @@ namespace WayHome.War
         void Awake() => I = this;
         void OnDestroy() { if (I == this) I = null; if (steel != null) Destroy(steel); foreach (var m in new[] { frameBig, frameSmall, blade }) if (m != null) Destroy(m); }
         void Start() { battle = GetComponent<Battle>(); rig = battle.rig; if (run != (object)Telemetry.Current) { run = Telemetry.Current; Sent = Downed = Struck = Spotted = 0; met = metDart = shown = false; } Models(); }
-        public void Grant() { Left = Mathf.Min(2, Left + 1); }
+        public void Grant() { Left = Mathf.Min(most, Left + 1); } [System.NonSerialized] public int most = 2;
+        /// <summary>자폭 드론 여러 대가 잇달아 온다</summary>
+        public void Swarm(int n) { swarm += n; nextSwarm = Time.time + Random.Range(6f, 10f); } int swarm; float nextSwarm;
 
         /// 이야기 장면, 휴전, 싸움이 끝난 뒤에는 날지 않는다
         bool Quiet { get { var m = battle.mission; return m == null || m.Dormant || !m.Fighting || battle.hush || battle.over || Cinema.Playing || rig.health.IsDead; } }
@@ -45,7 +47,7 @@ namespace WayHome.War
             float dt = Time.deltaTime, now = Time.time; if (dt <= 0f || battle.mission == null || battle.mission.Dormant) return; bool quiet = Quiet;
             if (stage != battle.mission.Step) { bool first = stage < 0; stage = battle.mission.Step; float k = Pace; if (first) { nextWatch = now + Random.Range(18f, 32f) * k; nextDart = now + Random.Range(34f, 56f) * k; } else { nextWatch = Mathf.Max(nextWatch, now + 10f); nextDart = Mathf.Max(nextDart, now + 14f); } if (first) nextOther = now + Random.Range(10f, 18f); }
             // 들판의 첫 고비는 드론 없이 싸움부터 익힌다
-            if (!quiet && now > battle.tankTruce && !(stage == 0 && Field.I.map == Field.Map.Valley && battle.mission is not Skirmish)) Send(now); Danger = 0f; Watched = 0f;
+            if (!quiet && now > battle.tankTruce && !(stage == 0 && Field.I.map == Field.Map.Valley && battle.mission is not (Skirmish or Endure))) Send(now); Danger = 0f; Watched = 0f;
             for (int i = sky.Count - 1; i >= 0; i--) { var c = sky[i]; if (quiet || c.dart && c.prey == War.Me && Flying) c.leaving = true; if (c.falling ? Fall(c, dt) : c.leaving ? Leave(c, dt) : c.dart ? Dart(c, dt) : Watch(c, dt)) { Drop(c); sky.RemoveAt(i); } else Show(c, dt); }
             if (!quiet) Shooters(now); Fly(dt, quiet);
             // 처음 한 번, 조금 싸운 뒤에 띄우는 법을 알려 준다
@@ -59,6 +61,7 @@ namespace WayHome.War
             Vector3 me = rig.transform.position; bool here = rig.CanAct || Ride.On; int eyes = 0, darts = 0; foreach (var c in sky) if (c.team == 1 && !c.leaving && !c.falling) { if (!c.dart) eyes++; else if (c.prey == War.Me) darts++; }
             if (now > nextWatch && here && eyes == 0) { nextWatch = now + 30f; var c = Make(1, false, new Vector3(me.x + Random.Range(-60f, 60f), High(me) + 44f, Mathf.Min(me.z + 150f, 330f))); c.turn = Random.Range(0f, 6f); c.life = Random.Range(60f, 85f); c.call = now + 6f; }
             if (now > nextDart && here && darts == 0) { nextDart = now + Random.Range(46f, 76f) * Pace; Sent++; Aim(1, War.Me); }
+            if (swarm > 0 && now > nextSwarm && here) { swarm--; nextSwarm = now + Random.Range(2.2f, 3.8f); nextDart = Mathf.Max(nextDart, now + 24f); Sent++; Aim(1, War.Me); }
             // 양편이 서로에게 보내는 것
             if (now > nextOther && sky.Count < 5) { nextOther = now + Random.Range(11f, 21f); int team = Random.value < .5f ? 0 : 1, prey = Prey(1 - team, me); if (prey >= 0) Aim(team, prey); }
         }

@@ -23,7 +23,8 @@ namespace WayHome.War
         readonly List<Shell> shells = new(); readonly Queue<TrailRenderer> trails = new(); float nextOurs, nextTheirs, nextSalvo, ready, markUntil; int turn; bool shouted; public float opening = -1f; /// <summary>이때까지는 적의 포가 쉰다</summary>
         public float calm = -99f;
         void Start() { nextOurs = Time.time + 3f; nextTheirs = Time.time + 9f; nextSalvo = Time.time + Random.Range(14f, 22f); }
-        public void Grant(int n) => Calls = Mathf.Min(3, Calls + n);
+        public void Grant(int n) => Calls = Mathf.Min(most, Calls + n); /// <summary>모아 둘 수 있는 포격 요청</summary>
+        [System.NonSerialized] public int most = 3;
         /// <summary>정찰 드론이 알려 준 자리에 적의 박격포가 떨어진다. 첫 발은 조금 빗나가 피할 틈을 준다.</summary>
         public void Rain(Vector3 at, int n, float wait) { for (int i = 0; i < n; i++) { Vector2 s = Random.insideUnitCircle.normalized * (i == 0 ? 9f : Random.Range(1f, 8f)); Send(1, at + new Vector3(s.x, 0, s.y), Random.Range(.75f, 1f), -1, wait + i * .7f); } }
 

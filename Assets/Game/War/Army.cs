@@ -49,7 +49,7 @@ namespace WayHome.War
 
     public enum Order : byte { March, Fight, RushFirst, RushSecond, Back }
 
-    public struct Squad { public float2 at, old, mean; public float home, depth, until, foeDistance; public int foe, foe2, alive, blind, pinned; public float stay; public byte team, post, raid, mate, hunt; public float alarm, huntUntil, side; public Order order; }      // pinned 고개를 들지 못하는 사람 수, stay 명령이 없으면 이때까지 자리를 지킨다, mate 플레이어와 함께 다니는 분대, hunt 플레이어의 옆으로 돌아간다, alarm 플레이어를 알아챈 상태가 끝날 때      // depth 지키는 선에서 뒤로 물러선 거리, post 진지에서 움직이지 않는다, raid 선을 넘어 진지를 되찾으러 간다
+    public struct Squad { public float2 at, old, mean; public float home, depth, until, foeDistance; public int foe, foe2, alive, blind, pinned; public float stay; public byte team, post, raid, mate, hunt, sent; public float2 spot; public float alarm, huntUntil, side; public Order order; }      // pinned 고개를 들지 못하는 사람 수, stay 명령이 없으면 이때까지 자리를 지킨다, mate 플레이어와 함께 다니는 분대, hunt 플레이어의 옆으로 돌아간다, alarm 플레이어를 알아챈 상태가 끝날 때      // depth 지키는 선에서 뒤로 물러선 거리, post 진지에서 움직이지 않는다, raid 선을 넘어 진지를 되찾으러 간다
 
     /// <summary>총알 한 발. kind = 쏜 편(0 아군, 1 적) + 예광탄이면 2</summary>
     public struct Shot { public float3 from; public float time; public float3 to; public float kind; }
@@ -165,7 +165,7 @@ namespace WayHome.War
         void Follow(int s)
         {
             var q = squads[s]; float2 mean = 0; int n = 0; for (int k = 0; k < War.PerSquad; k++) { var m = men[s * War.PerSquad + k]; if (m.alive == 1) { mean += m.pos; n++; } } q.alive = n; if (n > 0) q.mean = mean / n; float d1 = 1e9f; q.foe = q.foe2 = -1; int half = squads.Length / 2; for (int e = half; e < squads.Length; e++) { if (squads[e].alive < 2) continue; float d = distance(q.mean, squads[e].mean); if (d < d1) { d1 = d; q.foe2 = q.foe; q.foe = e; } } q.foeDistance = d1;
-            float2 want = player.xz - heading * 1.5f; if (distance(q.at, want) > 9f) { q.old = q.at; q.at = want; q.order = Order.March; q.until = time + 1f; } else if (time > q.until) q.order = Order.Fight; squads[s] = q;
+            float2 want = q.sent == 1 ? q.spot : player.xz - heading * 1.5f; if (distance(q.at, want) > (q.sent == 1 ? 1f : 9f)) { q.old = q.at; q.at = want; q.order = Order.March; q.until = time + 1f; } else if (time > q.until) q.order = Order.Fight; squads[s] = q;
         }
 
         /// 적이 있는 쪽. 플레이어를 알아챘으면 플레이어 쪽이다
@@ -180,7 +180,7 @@ namespace WayHome.War
             if (m.cover >= 0 && q.raid == 0 && q.hunt == 0 && distance(m.spot, basis + m.slot) < 6.5f) { m.basis = basis; return; }      // 지금 숨은 곳이 새 자리에서 가까우면 옮기지 않는다
             if (m.cover >= 0) owner[m.cover] = -1; m.cover = -1; m.basis = basis; float2 want = basis + m.slot, danger = Danger(m, q, want); m.face0 = danger; m.spot = want; m.hide = 0;
             if (q.post == 1 && (m.nerve > .85f || m.lift > 0f)) { m.cover = -2; return; } if (town) want = m.spot = Field.Free(wall, want, .7f); want = m.spot = War.Lane(deck, want, 1f); float best = q.mate == 1 ? 8f : q.post == 1 ? 6f : 12f; float y0 = q.team == 0 ? -999f : line.y - 5f, y1 = q.team == 0 ? line.x + 5f : 999f; if (q.raid == 1 || q.hunt == 1 || q.mate == 1 || q.post == 1) { y0 = -999f; y1 = 999f; }
-            for (int c = 0; c < covers.Length; c++) { if (owner[c] >= 0) continue; float2 p = Behind(covers[c], danger); float d = distance(p, want); if (deck.x > 0f && d < best && any(War.Lane(deck, p, .5f) != p)) continue; if (d >= best || p.y < y0 || p.y > y1 || q.mate == 1 && distance(p, player.xz) < 2.2f || Shut(p) || town && !Walk(want, p)) continue; best = d; m.cover = c; m.spot = p; }
+            for (int c = 0; c < covers.Length; c++) { if (owner[c] >= 0) continue; float2 p = Behind(covers[c], danger); float d = distance(p, want); if (deck.x > 0f && d < best && any(War.Lane(deck, p, .5f) != p)) continue; if (d >= best || p.y < y0 || p.y > y1 || q.mate == 1 && q.sent == 0 && distance(p, player.xz) < 2.2f || Shut(p) || town && !Walk(want, p)) continue; best = d; m.cover = c; m.spot = p; }
             if (m.cover >= 0) { owner[m.cover] = i; return; }
             // 숨을 곳이 없으면 제 자리로 가되, 물건 안쪽이면 바깥으로 비켜선다
             for (int pass = 0; pass < 5; pass++) { bool clear = true; for (int k = 0; k < solids.Length; k++) { float2 d = m.spot - solids[k].xy; float l = length(d), r = solids[k].z + .75f; if (l >= r - .02f) continue; m.spot = solids[k].xy + (l > .05f ? d / l : -danger) * r; clear = false; } if (clear) break; } m.spot = War.Lane(deck, m.spot, .5f);
@@ -224,7 +224,7 @@ namespace WayHome.War
                     up = up && time < m.peek; m.kneel = (byte)(up ? 0 : 1);
                 }
                 else if (over || q.foeDistance > 240f && q.mate == 0) m.kneel = 0;
-                else if (q.mate == 1) m.kneel = (byte)(lowly && Level(m) ? 2 : scared || m.nerve < .72f ? 1 : 0);                    // 3분대는 플레이어가 엎드리면 함께 엎드린다
+                else if (q.mate == 1) m.kneel = (byte)(lowly && q.sent == 0 && Level(m) ? 2 : scared || m.nerve < .72f ? 1 : 0);                    // 3분대는 플레이어가 엎드리면 함께 엎드린다
                 else m.kneel = (byte)(time > m.sit && (Cast.Heavy(m.kind) || scared || m.nerve > .36f) && Level(m) ? 2 : m.nerve < .84f ? 1 : 0);      // 가릴 것이 없으면 엎드려 쏜다
                 bool knows = m.team == 1 && seen && time < q.alarm && m.target != War.Me && up && distance(m.pos, player.xz) < 100f; if (knows && rng.NextFloat() < .02f) { m.target = War.Me; m.think = time + rng.NextFloat(1f, 2.4f); }
                 if (over) m.target = -1; else if (time > m.think && m.target != War.Me) { m.think = time + rng.NextFloat(1.3f, 3.4f); m.target = Pick(m, q); if (m.target < 0) { if (m.kneel == 2) { m.sit = time + rng.NextFloat(5f, 9f); m.think = time + .7f; } else m.think = time + rng.NextFloat(.5f, 1.3f); q.blind++; squads[m.squad] = q; } }

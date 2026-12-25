@@ -38,9 +38,9 @@ namespace WayHome.War
             },
             new Phase
             {
-                name = "능선 지키기", goal = "능선의 교통호로 들어간다", holding = "날이 밝을 때까지 능선을 지킨다", task = Task.Take, hold = 82, gain = 14, foe = 124, join = 6f, start = new(-1, 66), target = Top, radius = 17f, mark = 4f, seconds = 48f, roams = j => j % 2 == 0,
+                name = "능선 지키기", goal = "능선의 교통호로 들어간다", holding = "날이 밝을 때까지 능선을 지킨다", task = Task.Defend, hold = 84, gain = 8, foe = 132, join = 4f, start = new(-1, 66), target = Top, radius = 19f, mark = 4f, waves = new[] { 20, 28, 38 }, darts = new[] { 0, 2, 3 }, ready = 14f, roams = j => j % 2 == 0,
                 guards = new[] { G(-6, 96.6f), G(2, 95.6f), G(10, 94.8f), G(18, 94.9f), G(-14, 96.6f), G(6, 98), G(-2, 99), G(14, 97), G(24, 96), G(-20, 95) },
-                entered = new[] { "박도윤 하사: 교통호로! 총구는 저쪽 비탈이다!", "문태식: 올라온다! 다 올라와요!" }, again = new[] { "박도윤 하사: 벙커 옆을 돌아서 교통호로 들어가. 거기서 버틴다." }, won = new[] { "박도윤 하사: …물러난다. 사격 중지. 사격 중지!", "오세진: 형. 하늘 봐요. 날 새요." }, path = new Vector2[] { new(-3, 74), new(-3, 86), new(2, 93), new(5, 95) }
+                entered = new[] { "박도윤 하사: 교통호로! 총구는 저쪽 비탈이다!", "문태식: 모인다, 모여. 저 밑에 까맣게 모였어요!" }, held = new[] { "이하람: 하늘 끝이 조금 파래졌어요. 조금만 더요.", "문태식: 또 온다. 드론 소리도 나요!" }, again = new[] { "박도윤 하사: 벙커 옆을 돌아서 교통호로 들어가. 거기서 버틴다." }, won = new[] { "박도윤 하사: …물러난다. 사격 중지. 사격 중지!", "오세진: 형. 하늘 봐요. 날 새요." }, path = new Vector2[] { new(-3, 74), new(-3, 86), new(2, 93), new(5, 95) }
             },
         };
 
@@ -67,7 +67,7 @@ namespace WayHome.War
         protected override void Enters(int step, bool fresh)
         {
             if (fresh) { Night(Moon); Rescue.Absent(this); rig.phone.Restore(.03f, new PhoneMessage[0]); rig.phone.Signal = "신호 없음"; if (step >= 2) Gone(3); }
-            if (step == 1) StartCoroutine(Wounded(fresh)); if (step == 2) { if (story != null) story.Treated(); if (!fresh) { Mates.Back(2); } } if (step == 3) { stars.gap = 7f; stars.last = 30f; }
+            if (step == 1) StartCoroutine(Wounded(fresh)); if (step == 2) { if (story != null) story.Treated(); if (!fresh) { Mates.Back(2); } } if (step == 3) { stars.gap = 7f; stars.last = 30f; Mount.Ready(this); }
         }
         void Gone(int mate) { int i = Mates.First + mate; var men = battle.Men; var m = men[i]; m.size = 0f; m.alive = 0; m.until = 1e9f; men[i] = m; }
 

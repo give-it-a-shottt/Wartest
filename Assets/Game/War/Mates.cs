@@ -23,8 +23,22 @@ namespace WayHome.War
         /// <summary>이야기 장면에서는 배우가 대신 나오므로 감춘다. 다시 보일 때는 플레이어 곁의 제자리에 선다.</summary>
         public void Show(bool on)
         {
-            var men = b.Men; float2 at = float2(rig.transform.position.x, rig.transform.position.z); for (int j = 0; j < Names.Length; j++) { var m = men[First + j]; m.size = on ? sizes[j] : 0f; if (on) { m.pos = m.goal = at + places[j]; m.speed = 0f; m.yaw = m.face = 0f; } men[First + j] = m; }
+            Call(); var men = b.Men; float2 at = float2(rig.transform.position.x, rig.transform.position.z); for (int j = 0; j < Names.Length; j++) { var m = men[First + j]; m.size = on ? sizes[j] : 0f; if (on) { m.pos = m.goal = at + places[j]; m.speed = 0f; m.yaw = m.face = 0f; } men[First + j] = m; }
         }
+
+        // ---------------------------------------------------------------- 분대 보내기
+        /// <summary>분대를 보내 둔 자리. 함께 다니는 중이면 없음</summary>
+        public Vector3? Post { get; private set; } public const float Reach = 90f; float sentAt = -9f;
+        /// <summary>보고 있는 곳으로 분대를 보내거나, 보내 둔 분대를 다시 부른다. 분대가 할 말을 돌려준다</summary>
+        public string Send()
+        {
+            if (Time.time - sentAt < .6f) return null; if (Post != null) { Call(); return Random.value < .5f ? "박도윤 하사: 돌아간다! 곁으로 붙어!" : "문태식: 알았어, 간다!"; }
+            var cam = rig.controller.cam.transform; if (!Physics.Raycast(rig.EyePosition, cam.forward, out var hit, Reach + 30f, Layers.WorldMask, QueryTriggerInteraction.Ignore) || hit.distance > Reach) return "박도윤 하사: 거기는 너무 멀다. 가까운 데를 찍어!"; if (hit.distance < 7f) return null;
+            Vector3 p = hit.normal.y > .6f ? hit.point : hit.point - Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized * 1.4f; float2 at = float2(p.x, p.z); if (Field.I.Town) at = Field.Free(Field.I.wall, at, .7f); Post = Field.I.On(at.x, at.y); sentAt = Time.time; Set(1, at); return new[] { "박도윤 하사: 저기로 간다! 붙어서 엄폐해!", "박도윤 하사: 봤다. 저 자리 잡는다!", "한지호: 저기요? 먼저 뛸게요!" }[Random.Range(0, 3)];
+        }
+        /// <summary>보내 둔 분대가 다시 따라다닌다</summary>
+        public void Call() { if (Post == null) return; Post = null; sentAt = Time.time; Set(0, default); }
+        void Set(byte on, float2 at) { var units = b.Squads; var q = units[squad]; q.sent = on; q.spot = at; units[squad] = q; }
 
         internal string Hour(Vector3 to) { Vector3 f = rig.controller.cam.transform.forward; float a = Vector3.SignedAngle(new Vector3(f.x, 0, f.z), new Vector3(to.x, 0, to.z), Vector3.up); return hours[((int)Mathf.Round(a / 30f) + 12) % 12] + " 시"; }
         string Who() { for (int k = 0; k < 8; k++) { talker = 1 + (talker + Random.Range(0, 3)) % (Names.Length - 1); if (b.Men[First + talker].alive == 1) break; } return Names[talker]; }

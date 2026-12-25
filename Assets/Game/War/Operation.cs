@@ -17,8 +17,8 @@ namespace WayHome.War
     [DefaultExecutionOrder(-50)]
     public abstract class Operation : MonoBehaviour
     {
-        /// <summary>고비를 푸는 방법: 자리를 차지하고 버틴다, 기관총을 잠재운다, 빼앗아 지킨다, 장갑차나 전차를 부순다, 저격수를 찾아 잡는다</summary>
-        public enum Task { Hold, Nest, Take, Steel, Hunt }
+        /// <summary>고비를 푸는 방법: 자리를 차지하고 버틴다, 기관총을 잠재운다, 빼앗아 지킨다, 장갑차나 전차를 부순다, 저격수를 찾아 잡는다, 몰려오는 적을 막아 낸다</summary>
+        public enum Task { Hold, Nest, Take, Steel, Hunt, Defend }
 
         public sealed class Phase
         {
@@ -33,6 +33,8 @@ namespace WayHome.War
             public int crowd;
             /// <summary>이 고비에 나오는 적 전차의 길, 반쯤 풀었을 때 더 나오는 것(-1 없음)</summary>
             public int[] steel = new int[0]; public int late = -1; public float seconds = 22f;
+            /// <summary>막아 내는 고비: 물결마다 몰려오는 사람 수, 물결마다 나오는 전차의 길(-1 없음), 한꺼번에 날아오는 드론, 처음에 숨 돌릴 시간, 물결을 막을 때마다 하는 말</summary>
+            public int[] waves = new int[0], rolls = new int[0], darts = new int[0]; public float ready = 20f; public string[] held = new string[0];
             /// <summary>넘었을 때, 처음 들어갔을 때, 다시 시작할 때의 말</summary>
             public string[] won = new string[0], entered = new string[0], again = new string[0];
             /// <summary>자동 시험이 지나가는 길</summary>
@@ -83,9 +85,9 @@ namespace WayHome.War
         public float Push { get; protected set; } = .35f;
         public int Kills => before + battle.Kills; public int Tanks => steel + battle.Tanks; public int Deaths => Telemetry.Current.deaths; public float Minutes => (total + spent) / 60f; public bool Inside { get; protected set; } public bool Contested { get; protected set; } public bool Ended { get; protected set; }
         /// <summary>처음 시작하는 고비, 열린 보급 상자의 단계, 빼앗길 위험에 놓인 고비(-1 없음)</summary>
-        protected virtual int Entry => 0; public virtual int Stock => Passed; public virtual int Risk => -1;
+        protected virtual int Entry => 0; public virtual int Stock => Passed; public virtual int Risk => Fighting && Here.task == Task.Defend && losing > .06f ? Step : -1;
         /// <summary>갈 곳 표시에 대신 쓸 글, 오른쪽 위의 글, 쓰러졌을 때의 글</summary>
-        public virtual string Told => null; public virtual string Corner => Kills > 0 ? $"처치 {Kills}" : ""; public virtual (string, string) Fallen => ("쓰러졌다", $"{Name}부터 다시 시작한다");
+        public virtual string Told => Stand; public virtual string Corner => Kills > 0 ? $"처치 {Kills}" : ""; public virtual (string, string) Fallen => ("쓰러졌다", $"{Name}부터 다시 시작한다");
         /// <summary>화면 위에 보일 양편의 수와 가득 찼을 때의 수</summary>
         public virtual (string tag, int ours, int theirs, float most, float all) Count => ("", battle.Alive(0), battle.Alive(1), battle.squadsPerSide * War.PerSquad, battle.squadsPerSide * War.PerSquad);
         public Nest Nest { get; private set; } public Marksmen Marksmen { get; private set; } /// <summary>저격수의 자리 (x, 땅에서의 높이, z). 한 사람에 네 자리씩</summary>
@@ -96,12 +98,12 @@ namespace WayHome.War
         /// <summary>기관총이 플레이어를 겨누고 있는가</summary>
         public bool Hot => Fighting && Here.task == Task.Nest && Nest != null && Nest.AtPlayer && !Nest.Down;
 
-        int first, before, seen; float lastKill, chargeUntil, nextRaid, quietAt, nextWarn, nextLine; bool warned, cheered, taught, last; Tank[] friends; readonly List<Tank> prey = new(); readonly HashSet<Tank> called = new(); readonly Queue<(string text, float wait)> lines = new();
+        int first, before, seen; float lastKill, chargeUntil, nextRaid, quietAt, nextWarn, nextLine; bool warned, cheered, taught, last, offered; Tank[] friends; readonly List<Tank> prey = new(); readonly HashSet<Tank> called = new(); readonly Queue<(string text, float wait)> lines = new();
 
         protected virtual void Awake()
         {
-            if (Flow.Free != null && this is not Skirmish && Skirmish.Replace(this)) { enabled = false; return; }
-            I = this; Phases = Plan(); friends = new Tank[Friends]; Dormant = Flow.AtTitle; if (Dormant) StartAt = 1; if (run != Telemetry.Current || Flow.Running && Loading.Busy) { run = Telemetry.Current; saved = Flow.Running ? Mathf.Clamp(Flow.Resume, 0, Fights - 1) : 0; Flow.Resume = 0; banked = tries = steel = 0; spent = total = 0; Array.Clear(took, 0, 8); Array.Clear(fell, 0, 8); }
+            if (Flow.Free != null && this is not (Skirmish or Endure) && Skirmish.Replace(this)) { enabled = false; return; }
+            I = this; Phases = Plan(); friends = new Tank[Friends]; Dormant = Flow.AtTitle; if (Dormant) StartAt = 1; if (run != Telemetry.Current || Flow.Running && Loading.Busy) { run = Telemetry.Current; saved = Flow.Running ? Mathf.Clamp(Flow.Resume, 0, Fights - 1) : 0; Flow.Resume = 0; banked = tries = steel = 0; spent = total = 0; Array.Clear(took, 0, 8); Array.Clear(fell, 0, 8); stood = 0; }
             string[] a = Environment.GetCommandLineArgs(); int k = Array.IndexOf(a, "-stage"); if (k >= 0 && tries == 0 && saved == 0) saved = Mathf.Clamp(int.Parse(a[k + 1]), 0, Fights - 1); Step = StartAt ?? saved; StartAt = null; tries++; before = banked; Ease();
         }
         protected virtual void OnDestroy() { if (I == this) I = null; }
@@ -179,7 +181,7 @@ namespace WayHome.War
             if (Dormant) { if (Time.deltaTime > 0f) Nest?.Tick(Time.deltaTime, false, false); return; }
             if (Cinema.Playing) { } else if (lines.Count > 0 && Time.time > nextLine + lines.Peek().wait) { var l = lines.Dequeue(); Hud.Say(l.text); nextLine = Time.time + Hud.ReadingTime(l.text); }
             else if (Fighting && !rig.health.IsDead) { string say = Mates.Speak(Time.time > nextLine + 1.5f); if (say != null) { Hud.Say(say); nextLine = Time.time + 2.6f; } }
-            float dt = Time.deltaTime; if (dt <= 0f) return; Watch(); bool act = GameSession.IsPlaying && !rig.health.IsDead && !Cinema.Playing;
+            float dt = Time.deltaTime; if (dt <= 0f) return; Watch(); if (Fighting && !offered && spent > 34f && !rig.inputs.simulated && lines.Count == 0 && Time.time > nextLine) { offered = true; if (Flow.Chosen("note_send") == 0) Hud.Hint("[X] 보는 곳으로 분대를 보낸다. 다시 누르면 돌아온다", 10f); } if (Fighting && rig.CanAct && !Ride.On && !rig.inputs.simulated && rig.inputs.sendDown) { string yes = Mates.Send(); Flow.Record("note_send", 1); if (yes != null) { Hud.Say(yes); nextLine = Time.time + 2.4f; } } bool act = GameSession.IsPlaying && !rig.health.IsDead && !Cinema.Playing;
             // 양편의 선: 플레이어가 잘 싸우면 앞으로, 오래 숨어 있으면 뒤로
             if (Fighting)
             {
@@ -206,7 +208,7 @@ namespace WayHome.War
         public void Skip()
         {
             if (!Fighting) return; if (Here.task == Task.Steel) { foreach (var t in prey) if (t != null && !t.Dead) for (int k = 0; k < 6 && !t.Dead; k++) t.Strike(t.transform.position + Vector3.up, Vector3.forward, -1); return; } if (Step == Fights - 1) { Win(); return; } if (Here.task == Task.Hunt) { Marksmen.Clear(); return; }
-            foreach (int s in Here.squads) for (int j = 0; j < (Here.task == Task.Nest ? Nest.Hands : War.PerSquad); j++) battle.Fall(s * War.PerSquad + j, Vector3.forward, -1, 1e9f); if (Here.task == Task.Take) Win();
+            if (Here.task == Task.Defend) { Win(); return; } foreach (int s in Here.squads) for (int j = 0; j < (Here.task == Task.Nest ? Nest.Hands : War.PerSquad); j++) battle.Fall(s * War.PerSquad + j, Vector3.forward, -1, 1e9f); if (Here.task == Task.Take) Win();
         }
 
         protected virtual void Judge(float dt)
@@ -223,12 +225,52 @@ namespace WayHome.War
                     Inside = Entered(me, p); int left = Inside ? Mathf.Max(0, Foes(spot, p.radius * .8f, p.floor) - p.crowd) : 0; bool longer = p.seconds > 40f; Contested = left > (longer ? 5 : 2); Point(p, me, left); bool armor = false; foreach (var t in Tank.All) armor |= t.team == 1 && !t.Dead && Vector3.Distance(t.transform.position, spot) < 62f;
                     Progress = Mathf.Clamp01(Progress + dt * (!Inside ? -.012f : left == 0 ? 1f / p.seconds : left <= 2 ? (longer ? .85f : .44f) / p.seconds : longer ? (left <= 5 ? .5f : .25f) / p.seconds : 0f) * (armor ? .45f : 1f)); if (!last && p.late >= 0 && Progress > .4f && tanks != null && tanks.Length > 1) { last = true; Roll(1, Ways[p.late]); }
                     if (Inside && p.floor <= 0f && Time.time > nextRaid && Raiders() < (longer ? 10 : 5)) { if (seen < 1) Push = Mathf.Max(Push, .8f); nextRaid = Time.time + (longer ? 9f : 14f); Raid(spot); } First(p); if (Progress >= 1f) Win(); break;
+                case Task.Defend:
+                    Stem(dt, p, spot, me); break;
                 case Task.Hunt:
                     Progress = 1f - Marksmen.Left / (float)Marksmen.Count; if (Marksmen.Left == 0) Win(); break;
                 case Task.Steel:
                     int down = 0; foreach (var t in prey) if (t == null || t.Dead) down++; float worn = 0f; foreach (var t in prey) if (t != null && !t.Dead) worn = Mathf.Max(worn, 1f - t.Armor / 100f); Progress = (down + worn) / Mathf.Max(1, prey.Count); if (prey.Count > 0 && down == prey.Count) Win(); break;
             }
         }
+        // ---------------------------------------------------------------- 몰려오는 적을 막아 낸다
+        /// 쓰러져 다시 시작해도 막아 낸 물결은 남는다
+        static int stood; int sent; float waveAt, since, rushNext, losing; bool rushing, shelled;
+        protected virtual int Waves => Here.waves.Length; protected virtual int Swell(int w) => Mathf.RoundToInt(Here.waves[w] * (Flow.Data.level == 0 ? .8f : Flow.Data.level == 2 ? 1.2f : 1f));
+        /// <summary>몇 번째 물결인가 (0부터), 지금 몰려오는 중인가, 빼앗길 뻔한 정도</summary>
+        public int Wave => stood; public bool Rushing => rushing; public float Losing => losing; protected float Break = 15f;
+        /// <summary>물결이 시작할 때와 막아 냈을 때</summary>
+        protected virtual void WaveStarts(int w) { var p = Here; if (w < p.rolls.Length && p.rolls[w] >= 0 && tanks != null && tanks.Length > 1) Roll(1, Ways[p.rolls[w]]); if (w < p.darts.Length && p.darts[w] > 0) Drones.I?.Swarm(p.darts[w]); }
+        protected virtual void WaveEnds(int w) { var p = Here; if (w < p.held.Length) Tell(p.held[w], .3f); }
+        /// 다음 물결까지 기다린다 (이야기가 끼어들 때 늘린다)
+        protected virtual bool Pause => false;
+        protected virtual void Overrun() { Hush(); Shout("박도윤 하사: 밀렸다! 뒤로 모여! 한 번 더 막는다!"); Charge(16f); battle.Truce(3f); }
+        void Stem(float dt, Phase p, Vector3 spot, Vector3 me)
+        {
+            float now = Time.time; Inside = Entered(me, p); if (guns != null) guns.calm = Mathf.Max(guns.calm, now); /* 여느 포격은 쉬고, 물결 앞에만 떨어진다 */ if (waveAt == 0f) { if (!Inside) return; waveAt = now + p.ready; First(p); } if (Pause) waveAt = Mathf.Max(waveAt, now + 9f); int foes = Foes(spot, 19f, p.floor), ours = Allies(spot, 19f) + (Inside ? 5 : 0), left = rushing ? Raiders() : 0, crowd = Swell(stood); Contested = rushing && foes >= 4; if (rushing) Music.Heat(5f);
+            if (!rushing)
+            {
+                // 물결 앞에 포탄이 먼저 온다
+                losing = Mathf.MoveTowards(losing, 0f, dt / 10f); if (!shelled && now > waveAt - 6.5f) { shelled = true; if (guns != null) { guns.Rain(Vector3.Lerp(spot, me, .5f), 2 + Mathf.Min(3, stood), 2.4f); Shout("박도윤 하사: 포탄 온다! 엎드려!"); } }
+                if (now >= waveAt) { rushing = true; sent = 0; since = now; rushNext = 0f; SoundBank.Play2D(SoundId.Whistle, .5f); Shout(stood == Waves - 1 && Waves < 90 ? "박도윤 하사: 온다! 이번이 마지막이다, 여기서 막아!" : "박도윤 하사: 온다! 자리 지켜!"); WaveStarts(stood); } return;
+            }
+            float t = now - since; if (sent < crowd && now > rushNext) { rushNext = now + 2.4f; sent += Raid(spot); } bool all = sent >= crowd || t > 48f;
+            losing = Mathf.Clamp01(losing + dt * (foes >= 4 && foes > ours ? 1f / 20f : foes < 3 ? -1f / 8f : -1f / 30f)); if (losing >= 1f) { losing = 0f; rushing = shelled = false; waveAt = now + Break; Settle(); Overrun(); return; }
+            float done = Mathf.Clamp01(.35f * sent / Mathf.Max(1f, crowd) + (all ? .65f * (1f - left / (float)Mathf.Max(8, crowd)) : 0f)); Progress = Waves > 90 ? done : (stood + done) / Waves;
+            if (all && left <= 4 && foes < 3 || t > 100f && foes < 6) { rushing = shelled = false; Settle(); int w = stood; stood++; waveAt = now + Break; if (guns != null) guns.Grant(1); Drones.I?.Grant(); if (stood >= Waves) { Win(); return; } Hush(); Music.Sting("won", .3f); WaveEnds(w); }
+        }
+        /// 표시에 대신 쓸 글
+        string Stand
+        {
+            get
+            {
+                if (!Fighting || Here.task != Task.Defend || waveAt == 0f) return null; if (!Inside) return $"자리로 돌아가 막는다   {Vector3.Distance(rig.transform.position, Target):0} m"; if (!rushing) return Pause ? null : $"{stood + 1}차 공격까지  {Mathf.CeilToInt(Mathf.Max(0f, waveAt - Time.time))}초"; return losing > .06f ? $"자리를 빼앗기고 있다   남은 적 {Raiders()}명" : $"{stood + 1}차 공격   남은 적 {Raiders()}명";
+            }
+        }
+        protected int Allies(Vector3 p, float reach) { int n = 0; var men = battle.Men; for (int i = 0; i < men.Length / 2; i++) if (men[i].alive == 1 && distance(men[i].pos, float2(p.x, p.z)) < reach) n++; return n; }
+        /// 되찾으러 오던 분대가 제 싸움으로 돌아간다
+        protected void Settle() { var q = battle.Squads; for (int k = q.Length / 2; k < q.Length; k++) if (q[k].raid == 1) { var u = q[k]; u.raid = 0; u.until = Time.time; q[k] = u; } }
+
         void First(Phase p) { if (!Inside || seen >= 1) return; seen = 1; foreach (string t in p.entered) Tell(t, .4f); }
         /// 촬영용: 시작이나 끝의 장면
         internal (IEnumerator scene, System.Action then) Tale(bool end) => end ? (ClosingScene, Closed) : (OpeningScene, Opened);
@@ -248,19 +290,19 @@ namespace WayHome.War
         /// 되찾으러 온 사람 가운데 아직 서 있는 수
         protected int Raiders() { int n = 0; for (int k = battle.Squads.Length / 2; k < first; k++) if (battle.Squads[k].raid == 1) n += battle.Squads[k].alive; return n; }
         /// 가까운 분대 하나가 되찾으러 온다
-        protected void Raid(Vector3 yard)
+        protected int Raid(Vector3 yard)
         {
-            battle.prize = float2(yard.x, yard.z); var q = battle.Squads; int best = -1; float near = 1e9f; for (int k = q.Length / 2; k < first; k++) { if (q[k].raid == 1 || q[k].alive < 5 || q[k].mean.y < yard.z + 6f) continue; float d = distance(q[k].mean, battle.prize); if (d < near) { near = d; best = k; } } if (best < 0) return; var u = q[best]; u.raid = 1; u.until = Time.time; q[best] = u;
+            battle.prize = float2(yard.x, yard.z); var q = battle.Squads; int best = -1; float near = 1e9f; for (int k = q.Length / 2; k < first; k++) { if (q[k].raid == 1 || q[k].alive < 5 || q[k].mean.y < yard.z + 6f) continue; float d = distance(q[k].mean, battle.prize); if (d < near) { near = d; best = k; } } if (best < 0) return 0; var u = q[best]; u.raid = 1; u.until = Time.time; q[best] = u; return u.alive;
         }
 
         /// 이 고비에서 쓰러진 만큼 덜 아프게 한다. 자유 전투는 되살아나는 싸움이라 그대로 둔다
-        void Ease() => Flow.Mercy = this is Skirmish ? 1f : Flow.Ease(fell[Mathf.Min(Step, 7)]);
+        void Ease() => Flow.Mercy = this is Skirmish or Endure ? 1f : Flow.Ease(fell[Mathf.Min(Step, 7)]);
         /// 고비를 넘었다. 마지막이면 적 전체가 물러난다
         void Win()
         {
             int s = Step; bool end = s == Fights - 1; if (end) foreach (var p in Phases) foreach (int k in p.squads) for (int j = 0; j < War.PerSquad; j++) { int i = k * War.PerSquad + j; var m = battle.Men[i]; m.guard = 0; if (m.lift > 0f) { m.alive = 0; m.until = 1e9f; } var men = battle.Men; men[i] = m; }
             took[s] = spent; total += spent; Write(s); spent = 0; Step = s + 1; Ease(); if (Flow.Scaled) rig.health.hurt = Flow.Hurt; saved = end ? 0 : Step; Progress = 0; Push = .35f; seen = 0; warned = cheered = last = false; nextRaid = 0; lastKill = Time.time + 15f;
-            Music.Sting("won", .42f); Charge(26f); battle.tankTruce = Time.time + 8f; if (guns != null) guns.Grant(1); Drones.I?.Grant(); Armor(Step, false); Hush(); foreach (string t in Phases[s].won) Tell(t, .6f); Leaves(s); if (!end) { Enters(Step, false); Hud.Objective(Here.goal); Hud.Saved(); Flow.Mark(Step); } else Hud.Objective(""); banked = Kills;
+            Mates.Call(); stood = sent = 0; waveAt = losing = 0f; rushing = shelled = false; Settle(); bool stay = !end && Phases[s + 1].task == Task.Defend; Music.Sting("won", .42f); if (stay) battle.Truce(6f); else Charge(26f); battle.tankTruce = Time.time + 8f; if (guns != null) guns.Grant(1); Drones.I?.Grant(); Armor(Step, false); Hush(); foreach (string t in Phases[s].won) Tell(t, .6f); Leaves(s); if (!end) { Enters(Step, false); Hud.Objective(Here.goal); Hud.Saved(); Flow.Mark(Step); } else Hud.Objective(""); banked = Kills;
             if (!end) return; battle.over = true; quietAt = Time.time; for (int q = battle.Squads.Length / 2; q < battle.Squads.Length; q++) { var u = battle.Squads[q]; u.raid = u.post = 0; var all = battle.Squads; all[q] = u; } Over();
         }
 

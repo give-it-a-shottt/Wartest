@@ -43,7 +43,7 @@ namespace WayHome
 
         void Update()
         {
-            if (items.Count == 0 || Loading.Busy) return; if (grab != null) { string path = Time.unscaledTime - born > .1f ? Keys.Pressed() : null; if (path != null) { var give = grab; grab = null; born = Time.unscaledTime; SoundBank.Play2D(SoundId.PhoneTap, .4f); give(path); } Draw(); return; } var mouse = Mouse.current; var key = Keyboard.current; var pad = Gamepad.current; int side = 0; bool pick = false, click = false;
+            if (items.Count == 0 || Loading.Busy || LetterView.On) return; if (grab != null) { string path = Time.unscaledTime - born > .1f ? Keys.Pressed() : null; if (path != null) { var give = grab; grab = null; born = Time.unscaledTime; SoundBank.Play2D(SoundId.PhoneTap, .4f); give(path); } Draw(); return; } var mouse = Mouse.current; var key = Keyboard.current; var pad = Gamepad.current; int side = 0; bool pick = false, click = false;
             if (mouse != null)
             {
                 Vector2 p = mouse.position.ReadValue(); bool over = false; for (int i = 0; i < rows.Count; i++) if (!items[i].dim && RectTransformUtility.RectangleContainsScreenPoint(rows[i].rectTransform, p) && Reach(rows[i], values[i], p)) { over = true; if ((p - lastMouse).sqrMagnitude > 1f || mouse.leftButton.wasPressedThisFrame) Select(i); } lastMouse = p; if (over && mouse.leftButton.wasPressedThisFrame && Time.unscaledTime - born > .15f) click = true; if (over && mouse.rightButton.wasPressedThisFrame) side = -1;
@@ -81,6 +81,7 @@ namespace WayHome
                 new Item("음악", () => Bar(Options.Music), d => Options.Music += d * .1f),
                 new Item("마우스 감도", () => $"‹  {Options.Sensitivity * 100f:0.0}  ›", d => { Options.Sensitivity *= d > 0 ? 1.12f : 1f / 1.12f; if (inputs != null) inputs.mouseSensitivity = Options.Sensitivity; }),
                 new Item("마우스 위아래", () => Options.Flip ? "‹  반대로  ›" : "‹  그대로  ›", _ => Options.Flip = !Options.Flip),
+                new Item("내다보기", () => Options.Peek ? "‹  겨누면 저절로  ›" : "‹  끔  ›", _ => Options.Peek = !Options.Peek),
                 new Item("시야각", () => $"‹  {Options.Fov:0}°  ›", d => { Options.Fov += d * 3f; if (inputs != null) inputs.GetComponent<PlayerController>().baseFov = Options.Fov; }),
                 new Item("화면 흔들림", () => $"‹  {Mathf.RoundToInt(Options.Shake * 100f)}%  ›", d => Options.Shake += d * .25f),
                 new Item("자막 크기", () => Options.Subtitle > 1.3f ? "‹  아주 크게  ›" : Options.Subtitle > 1.1f ? "‹  크게  ›" : "‹  보통  ›", d => Options.Subtitle += d * .2f),
@@ -127,6 +128,8 @@ namespace WayHome
         /// <summary>폭발에 화면이 흔들리는 정도 (0~1)</summary>
         public static float Shake { get => PlayerPrefs.GetFloat("wayhome.shake", 1f); set => PlayerPrefs.SetFloat("wayhome.shake", value > 1.1f ? 0f : value < -.1f ? 1f : value); }
         public static bool Flip { get => PlayerPrefs.GetInt("wayhome.flip", 0) == 1; set => PlayerPrefs.SetInt("wayhome.flip", value ? 1 : 0); }
+        /// <summary>엄폐물 옆에서 겨누면 몸을 저절로 기울인다</summary>
+        public static bool Peek { get => PlayerPrefs.GetInt("wayhome.peek", 1) == 1; set => PlayerPrefs.SetInt("wayhome.peek", value ? 1 : 0); }
         public static string QualityName => Quality == 0 ? "가볍게" : Quality == 1 ? "보통" : "선명하게";
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] static float native = -1f;
         static void ApplyQuality() { var a = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset; if (a == null) return; if (native < 0f) native = a.renderScale; if (Application.isEditor) return; a.renderScale = native * (Quality == 0 ? .70f : Quality == 1 ? .85f : 1f); }

@@ -5,7 +5,7 @@ using static Unity.Mathematics.math;
 namespace WayHome.War
 {
     /// <summary>
-    /// 미션 2 "들판". 교통호까지 간다 → 기관총 진지를 잠재운다 → 지휘소를 차지한다 → 적이 물러나고 조용해진다.
+    /// 미션 2 "들판". 교통호까지 간다 → 기관총 진지를 잠재운다 → 지휘소를 차지한다 → 되찾으러 온 적을 막아 낸다 → 적이 물러나고 조용해진다.
     /// </summary>
     public class Mission2 : Operation
     {
@@ -19,7 +19,7 @@ namespace WayHome.War
             new Vector2[] { new(66, 246), new(58, 190), new(47, 165) }, new Vector2[] { new(-62, 246), new(-36, 194), new(-6, 172) }, new Vector2[] { new(12, 250), new(18, 205), new(15, 180) },
             new Vector2[] { new(-74, -152), new(-72, -100), new(-70, -60), new(-72, -24), new(-68, 16), new(-62, 48), new(-52, 88), new(-42, 118) }, new Vector2[] { new(47, -152), new(48, -100), new(50, -64), new(49, -20), new(49, 20), new(52, 70), new(51, 108) },
         };
-        static readonly int[][] halts = { new[] { 2, 4, 7 }, new[] { 2, 4, 6 } };
+        static readonly int[][] halts = { new[] { 2, 4, 7, 7 }, new[] { 2, 4, 6, 6 } };
         protected override Vector2[][] Ways => Roads; protected override int Friends => 2; protected override int Halt(int friend, int phase) => halts[friend][phase]; protected override float Rest => 150f; protected override string LogName => "mission2";
 
         static Vector3 P(float x, float z) => new(x, 0, z);
@@ -39,9 +39,14 @@ namespace WayHome.War
             },
             new Phase
             {
-                name = "마을 어귀 지휘소", goal = "마을 어귀의 지휘소를 차지한다", holding = "지휘소를 지킨다", task = Task.Take, hold = 48, gain = 44, foe = 164, join = 36f, start = new(30, 60), target = new(Field.Yard.x, Field.Yard.y), mark = 6.5f, steel = new[] { 3, 4 }, late = 5,
+                name = "마을 어귀 지휘소", goal = "마을 어귀의 지휘소를 차지한다", holding = "지휘소를 지킨다", task = Task.Take, hold = 48, gain = 44, foe = 164, join = 36f, start = new(30, 60), target = new(Field.Yard.x, Field.Yard.y), mark = 6.5f, steel = new[] { 3, 4 }, seconds = 12f,
                 guards = new[] { P(12, 129), P(18, 127.5f), P(27, 127.5f), P(33, 130), P(9, 137), P(36, 138), P(17, 137), P(28, 140), P(20, 146), P(25, 133) },
-                entered = new[] { "박도윤 하사: 지휘소에 들어갔다! 놈들이 되찾으러 온다, 버텨!" }, again = new[] { "박도윤 하사: 지휘소만 잡으면 끝난다. 숨 고르고, 다시." }, won = new[] { "박도윤 하사: 적이 물러난다. 사격 중지… 사격 중지!", "이하람: 다친 사람 없어요? 손 들어 봐요.", "세진: …조용하네." }, path = new Vector2[] { new(20, 76), new(24, 96), new(20, 122), new(21, 134) }
+                entered = new[] { "박도윤 하사: 지휘소에 들어갔다! 남은 놈부터 치워!" }, again = new[] { "박도윤 하사: 지휘소만 잡으면 된다. 숨 고르고, 다시." }, won = new[] { "박도윤 하사: 지휘소를 잡았다! 모래주머니 뒤로 붙어, 놈들이 되찾으러 온다!", "문태식: 상자부터 열어. 탄 채우고, 비어 있는 기관총 하나 잡고." }, path = new Vector2[] { new(20, 76), new(24, 96), new(20, 122), new(21, 134) }
+            },
+            new Phase
+            {
+                name = "지휘소 지키기", goal = "되찾으러 오는 적을 막는다", holding = "지휘소를 지킨다", task = Task.Defend, hold = 136, gain = 6, foe = 184, join = 0f, start = new(22, 131), target = new(Field.Yard.x, Field.Yard.y), mark = 6.5f, radius = 17f, waves = new[] { 26, 36, 48 }, rolls = new[] { -1, 5, 3 }, darts = new[] { 0, 0, 3 }, ready = 22f,
+                held = new[] { "문태식: 첫 놈들은 물러갔다. 전차 소리가 난다, 바주카포 챙겨!", "한지호: 하늘 조심해. 드론이 떼로 뜬다." }, again = new[] { "박도윤 하사: 지휘소는 아직 우리 거다. 다시 막는다." }, won = new[] { "박도윤 하사: 적이 물러난다. 사격 중지… 사격 중지!", "이하람: 다친 사람 없어요? 손 들어 봐요.", "세진: …조용하네." }, path = new Vector2[] { new(21, 134), new(20, 146) }
             },
         };
         protected override bool Entered(Vector3 me, Phase p) => p.task == Task.Hold ? me.x > -62f && me.x < 36f && me.z < 0f && Field.Trench(float2(me.x, me.z)) < 2f : base.Entered(me, p);
@@ -54,7 +59,7 @@ namespace WayHome.War
             float wait = first ? 17f : 6f; ChargeAt = Time.time + wait; if (guns != null) guns.opening = ChargeAt - 1.5f; Tell("박도윤 하사: 우리 포가 먼저 친다! 그칠 때까지 머리 숙이고 있어!", 1.2f); if (first) { Tell("문태식: 들판이라 전차가 꼭 나온다. 바주카포 챙겼지?", 1f); Hud.Hint("[1] 소총   [2] 저격   [3] 기관총   [4] 바주카포      주무기는 보급 상자 곁에서 바꾼다", 11f); }
             while (Time.time < ChargeAt) yield return null; Charge(26f); Hush(); Tell("박도윤 하사: 지금이다! 저 앞 교통호까지, 전원 앞으로!", .2f); Tell("박도윤 하사: 볏짚에 붙어서 뛰다가, 포탄 소리가 나면 엎드려!", 3f); Hud.Hint("[Z] 엎드리기   [C] 앉기   [Space] 넘기      [T] 겨눈 곳에 포격 부르기", 14f);
         }
-        protected override void Enters(int step, bool fresh) { if (step == 1) rescue = Rescue.Begin(this); else if (step == 2 && fresh) Rescue.Absent(this); }
+        protected override void Enters(int step, bool fresh) { if (step == 1) rescue = Rescue.Begin(this); else if (step >= 2 && fresh) Rescue.Absent(this); if (step == 3) Mount.Ready(this); }
         protected override void Leaves(int step) { if (step != 1 || rescue == null) return; string word = rescue.End(); if (word != null) Tell(word, .6f); }
         public override (string, string) Words => ("마을을 되찾았다", $"\n미션 2   들판   끝\n\n함께 나아간 거리  {Walked:0} m\n집까지  36 km\n{Tally}");
     }

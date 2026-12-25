@@ -160,7 +160,7 @@ namespace WayHome.Tests
             int level = Flow.Data.level;
             try
             {
-                Flow.Data.level = 2; Flow.Mercy = Flow.Ease(1); Assert.AreEqual(1.45f, Flow.Hurt, .001f, "한 번 쓰러진 것으로는 그대로다"); float last = 1f;
+                Flow.Data.level = 2; Flow.Mercy = Flow.Ease(1); Assert.AreEqual(1.3f, Flow.Hurt, .001f, "한 번 쓰러진 것으로는 그대로다"); float last = 1f;
                 for (int falls = 2; falls <= 4; falls++) { float now = Flow.Ease(falls); Assert.Less(now, last); last = now; }
                 Assert.AreEqual(.5f, Flow.Ease(50), .001f, "반보다 더 줄지는 않는다"); Assert.IsFalse(Flow.Scaled, "차례대로 하는 중이 아니면 난이도를 걸지 않는다");
             }

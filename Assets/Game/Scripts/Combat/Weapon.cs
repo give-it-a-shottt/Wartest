@@ -32,7 +32,9 @@ namespace WayHome
         /// <summary>무기를 바꾸는 중.</summary>
         [NonSerialized] public bool switching;
 
-        public bool Lowered => !Armed || switching || rig.controller.IsVaulting || rig.phone.IsOpen || rig.vitals.IsBandaging || rig.controller.IsSprinting || rig.controller.burden < 1f;
+        /// <summary>탄이 줄지 않는다 (거치 기관총), 잠깐 쏠 수 없다</summary>
+        [System.NonSerialized] public bool endless, jam; [System.NonSerialized] public float heat;
+        public bool Lowered => !Armed || switching || jam || rig.controller.IsVaulting || rig.phone.IsOpen || rig.vitals.IsBandaging || rig.controller.IsSprinting || rig.controller.burden < 1f;
 
         public delegate bool CrowdRay(Vector3 from, Vector3 direction, float reach, float damage, out Vector3 point, out bool head);
         /// <summary>군중 전투가 있을 때 총알이 누구를 맞혔는지 묻는다.</summary>
@@ -124,7 +126,7 @@ namespace WayHome
         {
             if (!Armed || Current != State.Ready || RoundsInMagazine <= 0) return false;
             nextShot = Time.time + 60f / Spec.roundsPerMinute;
-            RoundsInMagazine--;
+            if (!endless) RoundsInMagazine--;
 
             var cam = rig.controller.cam.transform;
             float spread = Mathf.Lerp(Spec.hipSpread, Spec.aimSpread, Aim01);

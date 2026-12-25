@@ -28,7 +28,7 @@ namespace WayHome.War
         public float Zoom => 60f / roles[Sniper].fov; public float Breath { get; private set; } = 1f; public bool Holding { get; private set; }
         public event Action Changed;
         /// <summary>남은 수류탄. 보급 상자에서 다시 채운다.</summary>
-        public int Grenades { get; private set; } = Pouch; public const int Pouch = 3; float tossed = -9f; bool flying, shown; float look;
+        public int Grenades { get; private set; } = 3; [NonSerialized] public int pouch = 3; float tossed = -9f; bool flying, shown; float look;
 
         /// <summary>물음에 답하는 동안에는 숫자 키로 무기를 바꾸지 않는다</summary>
         public static bool Locked;
@@ -46,7 +46,9 @@ namespace WayHome.War
         static int last;        // 쓰러져 다시 시작해도 고른 무기를 그대로 쥔다
 
         /// <summary>보급 상자: 모든 무기의 탄을 채운다.</summary>
-        public void Refill() { Grenades = Pouch; foreach (var r in roles) { r.now = r.magazine; r.left = r.reserve; } var c = roles[Current]; rig.weapon.Give(c.now, c.left); Changed?.Invoke(); }
+        /// <summary>수류탄 하나를 더 받는다. 주머니보다 둘까지 더 넣는다</summary>
+        public void Gift() { Grenades = Mathf.Min(pouch + 2, Grenades + 1); Changed?.Invoke(); }
+        public void Refill() { Grenades = pouch; foreach (var r in roles) { r.now = r.magazine; r.left = r.reserve; } if (Fixed) { Changed?.Invoke(); return; } var c = roles[Current]; rig.weapon.Give(c.now, c.left); Changed?.Invoke(); }
 
         public void Pick(int k, bool atOnce = false)
         {
@@ -55,24 +57,36 @@ namespace WayHome.War
             rig.weapon.semi = r.semi; rig.weapon.shotSound = r.sound; rig.weapon.launch = k == Bazooka ? Launch : null; rig.controller.scope = k == Sniper; rig.controller.recoilReturn = r.back;
             rig.controller.aimFov = r.fov; rig.controller.walkSpeed = walk * r.pace; rig.controller.sprintSpeed = sprint * r.pace; rig.weapon.Give(r.now, r.left); view.Use(k, atOnce); if (!atOnce) SoundBank.Play2D(SoundId.MagazineIn, .6f); Changed?.Invoke();
         }
+        /// <summary>모든 무기의 성질을 고친다 (버티기에서 강해질 때). 손에 든 무기에도 바로 먹는다</summary>
+        public void Tune(Action<Role> how)
+        {
+            if (Fixed) global::WayHome.War.Mount.I.Leave(); int k = Current; roles[k].now = rig.weapon.RoundsInMagazine; roles[k].left = rig.weapon.Reserve; foreach (var r in roles) { int magazine = r.magazine, reserve = r.reserve; how(r); r.now += r.magazine - magazine; r.left += r.reserve - reserve; } int main = Main; Current = -1; Pick(k, true); Main = last = main;
+        }
+        /// <summary>거치 기관총을 잡고 있다. 그동안 다른 무기로 바꾸거나 수류탄을 던지지 않는다</summary>
+        public bool Fixed { get; private set; } int kept, keptMain;
+        public void Mount(bool on)
+        {
+            if (on == Fixed) return; if (on) { kept = Current; keptMain = Main; Pick(Gun, true); Fixed = true; spec.bodyDamage = 68f; spec.hipSpread = .85f; spec.aimSpread = .32f; spec.recoilPitch = .12f; spec.recoilYaw = .15f; rig.weapon.endless = true; rig.weapon.Give(200, 0); return; }
+            rig.weapon.endless = false; Fixed = false; rig.weapon.Give(roles[Gun].now, roles[Gun].left); Current = -1; Pick(kept, true); Main = last = keptMain;
+        }
         void Launch(Vector3 eye, Vector3 dir) => Rocket.Launch(rig.weapon.muzzle.position, eye + dir * 4f, dir, 0, War.Me);
 
         void Update()
         {
             var key = Keyboard.current; rig.weapon.switching = view.Switching || Time.time - tossed < .62f; Toss();
-            if (key != null && rig.CanAct && !rig.inputs.simulated && !Locked)
+            if (key != null && rig.CanAct && !rig.inputs.simulated && !Locked && !Fixed)
             {
                 for (int i = 0; i < 3; i++) if (key[(Key)((int)Key.Digit1 + i)].wasPressedThisFrame && i != Current) { if (i == Main || Supply.Near(rig.transform.position)) Pick(i); else Hud.Say("주무기는 보급 상자 곁에서 바꿀 수 있다."); }
                 if (key.digit4Key.wasPressedThisFrame && Current != Bazooka) Pick(Bazooka); else if (rig.inputs.swapDown) Pick(Current == Bazooka ? Main : Bazooka);
             }
-            if (rig.CanAct && !rig.inputs.simulated && !Locked && !Scoped && rig.inputs.nextDown) { if (Current == Bazooka) Pick(Main); else if (Supply.Near(rig.transform.position)) Pick((Current + 1) % 3); else if (!Scoped) Hud.Say("주무기는 보급 상자 곁에서 바꿀 수 있다."); }
+            if (rig.CanAct && !rig.inputs.simulated && !Locked && !Fixed && !Scoped && rig.inputs.nextDown) { if (Current == Bazooka) Pick(Main); else if (Supply.Near(rig.transform.position)) Pick((Current + 1) % 3); else if (!Scoped) Hud.Say("주무기는 보급 상자 곁에서 바꿀 수 있다."); }
             Scoped = Current == Sniper && rig.weapon.Aim01 > PlayerController.ScopeAt && rig.CanAct; Steady(Time.deltaTime);
         }
 
         /// 수류탄: 총을 잠깐 내리고 보는 쪽으로 던진다. 위를 볼수록 멀리 간다
         void Toss()
         {
-            if (rig.inputs.grenadeDown && rig.CanAct && !Locked && !Ride.On && Battle.I != null && !rig.weapon.switching && rig.weapon.Current == Weapon.State.Ready && !rig.phone.IsOpen && Time.time - tossed > 1f)
+            if (rig.inputs.grenadeDown && rig.CanAct && !Locked && !Fixed && !Ride.On && Battle.I != null && !rig.weapon.switching && rig.weapon.Current == Weapon.State.Ready && !rig.phone.IsOpen && Time.time - tossed > 1f)
             {
                 if (Grenades <= 0) Hud.Say("수류탄이 없다. 보급 상자에서 채울 수 있다."); else { Grenades--; tossed = Time.time; flying = shown = true; SoundBank.Play2D(SoundId.MagazineOut, .55f); }
             }

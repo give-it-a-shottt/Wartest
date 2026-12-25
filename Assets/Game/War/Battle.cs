@@ -125,7 +125,9 @@ namespace WayHome.War
         public void Truce(float seconds) { nextThreat = Mathf.Max(nextThreat, Time.time + seconds); tankTruce = Mathf.Max(tankTruce, Time.time + seconds); threats.Clear(); }
 
         void Trace(Shot s) { ring[nextRing] = s; nextRing = (nextRing + 1) % ring.Length; }
-        void Lay(Death d) { bodies[nextBody] = d; nextBody = (nextBody + 1) % bodies.Length; if (d.by == War.Me) { Kills++; courage = Mathf.Min(courage + .05f, .9f); PlayerKill?.Invoke(false); } }
+        /// <summary>내가 마지막으로 쓰러뜨린 거리. 터지는 것에 쓰러졌으면 0</summary>
+        public float LastFar { get; private set; }
+        void Lay(Death d, bool head = false, float far = 0f) { bodies[nextBody] = d; nextBody = (nextBody + 1) % bodies.Length; if (d.by == War.Me) { Kills++; LastFar = far; courage = Mathf.Min(courage + .05f, .9f); PlayerKill?.Invoke(head); } }
 
         // ---------------------------------------------------------------- 소리: 가까운 총소리만 골라 낸다
         void Hear()
@@ -247,7 +249,7 @@ namespace WayHome.War
                 if (Rod(o, d, float3(m.pos.x, y + .12f, m.pos.y), float3(m.pos.x, y + (low ? .98f : 1.42f), m.pos.y) + fwd * .05f, .25f, out t) && t < nearest - .02f) { nearest = t; best = i; head = false; }
             }
             if (Drones.I != null && Drones.I.Shot(from, dir, nearest, damage) || best < 0) return false; point = from + (Vector3)(d * nearest); var hit = men[best]; hit.hp -= damage * (head ? 3f : 1f) / 100f + (head ? .5f : 0); hit.think = Mathf.Min(hit.think, Time.time + .4f);
-            if (hit.hp <= 0) { if (nearest > 200f && Roles.I != null && Roles.I.Current == Roles.Sniper) Feats.Earn("far"); deaths.Clear(); men[best] = Think.Fell(ref hit, d.xz, Time.time, Random.Range(8f, 15f), Random.value, War.Me, deaths, score); foreach (var x in deaths) Lay(x); deaths.Clear(); } else men[best] = hit;
+            if (hit.hp <= 0) { if (nearest > 200f && Roles.I != null && Roles.I.Current == Roles.Sniper) Feats.Earn("far"); deaths.Clear(); men[best] = Think.Fell(ref hit, d.xz, Time.time, Random.Range(8f, 15f), Random.value, War.Me, deaths, score); foreach (var x in deaths) Lay(x, head, nearest); deaths.Clear(); } else men[best] = hit;
             return true;
         }
         /// <summary>이 병사가 눈에 보이는가. 자동 시험이 쓴다.</summary>
