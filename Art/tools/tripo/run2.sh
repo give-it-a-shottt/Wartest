@@ -1,0 +1,2 @@
+cd /c/Users/ASUS/AppData/Local/Temp/claude/s/149797986619/scratchpad/gi; export PYTHONIOENCODING=utf-8; PY=/c/Users/ASUS/anaconda3/python.exe; D=$(cygpath -m $PWD); $PY home.py $D $D/out && $PY homeface.py $D $D/out 2>&1 | grep -A3 Error
+(bash nv.sh $D/n1.png $D/q_ManHeroHome.npz $D/out/ManHeroHome_Color.png $D/out/Home_Normal.png 0,180,-140,60 ${1:-both})&  POSE=28,20 bash nv.sh $D/n2.png $D/q_ManHeroHome.npz $D/out/ManHeroHome_Color.png $D/out/Home_Normal.png 0,180,-140,60 ${1:-both}; wait
