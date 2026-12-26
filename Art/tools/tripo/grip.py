@@ -1,0 +1,4 @@
+import sys,numpy as np; from scipy.spatial import cKDTree
+D,OUT=sys.argv[1:]; a=np.fromfile(f'{D}/../lowpoly/PhoneGrip_old.bytes',np.float32); head,r=a[:9],a[9:].reshape(-1,9); print('옛 점',len(r),r[:,:3].min(0),r[:,:3].max(0),head.reshape(3,3).round(3))
+d=np.load(f'{D}/p_Sejin.npz'); v=d['v']; names=[str(x) for x in d['names']]; w=d['w'][:,names.index('HandL')]; h=v[w>.02]; J=np.load(D+'/../pv/cache/joints.npz')['handL']; q=J+(h-J)/1.04
+m=(q>r[:,:3].min(0)-.004).all(1)&(q<r[:,:3].max(0)+.004).all(1); h,q=h[m],q[m]; dd,i=cKDTree(r[:,:3]).query(q,k=4); k=1/(dd+2e-4)**2; k/=k.sum(1,keepdims=True); mv=np.einsum('vk,vkj->vj',k,r[i,3:6]); print('새 점',len(h),'가장 먼',dd[:,0].max().round(4)); o=np.zeros((len(h),9),np.float32); o[:,:3]=h; o[:,3:6]=mv; hv=head.copy(); np.concatenate([hv,o.ravel(),r.ravel()]).astype(np.float32).tofile(OUT); print(len(o)+len(r))

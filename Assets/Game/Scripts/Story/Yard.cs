@@ -74,7 +74,7 @@ namespace WayHome
 
         void Add(Performer from, Vector3 at, float yaw, Vector3 post, params string[] lines)
         {
-            var p = Instantiate(from, transform); int k = men.Count; p.name = k == 0 ? "세진" : $"예비군 {k}"; if (k > 0) Wardrobe.Dress(p, Wardrobe.Reserves[(k - 1) % Wardrobe.Reserves.Length]); p.gameObject.SetActive(true); p.Put(at, yaw); if (k > 0) { p.transform.localScale = Vector3.one * (1f + Shift(k, 1) * .03f); p.figure.head.localScale = Vector3.Scale(p.figure.head.localScale, new Vector3(1f + Shift(k, 2) * .045f, 1f + Shift(k, 3) * .045f, 1f)); }
+            var p = Instantiate(from, transform); int k = men.Count; p.name = k == 0 ? "세진" : $"예비군 {k}"; Wardrobe.Dress(p, k > 0 ? Wardrobe.Reserves[(k - 1) % Wardrobe.Reserves.Length] : "ManOh"); p.gameObject.SetActive(true); p.Put(at, yaw); if (k > 0) { p.transform.localScale = Vector3.one * (1f + Shift(k, 1) * .03f); p.figure.head.localScale = Vector3.Scale(p.figure.head.localScale, new Vector3(1f + Shift(k, 2) * .045f, 1f + Shift(k, 3) * .045f, 1f)); }
             var m = new Man { yard = this, body = p, post = post, lines = lines }; var c = p.gameObject.AddComponent<CapsuleCollider>(); c.radius = .26f; c.height = 1.75f; c.center = Vector3.up * .9f; m.solid = c; p.gameObject.AddComponent<Talk>().man = m; men.Add(m); m.up = Random.Range(0f, 3f); m.next = Time.time + Random.Range(1f, 3f);
         }
         /// 사람마다 다른 -1~1의 값. 언제나 같은 값이 나온다

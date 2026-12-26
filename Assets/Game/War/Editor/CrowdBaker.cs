@@ -46,8 +46,8 @@ namespace WayHome.War.EditorTools
         public static void Bake()
         {
             System.IO.Directory.CreateDirectory(Out); EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            Bake("Sejin", "Rifle", "SejinFar", "SejinGun", new Vector2(.473f, .818f), .55f, new[] { (0f, .47f, .050f, .055f), (-.26f, 0f, .052f, .085f), (-.52f, -.26f, .045f, .11f) }, "Ally", "Doyun", "Haram", "Geonu:MachineGun", "Jiho:Sniper", "Taesik", "Oh", "AllyB", "AllyC", "AllyD", "AllyE", "AllyF");
-            Bake("Soldier", "EnemyRifle", "SoldierFar", "SoldierGun", new Vector2(.854f, .592f), .43f, new[] { (0f, .43f, .040f, .045f), (-.25f, 0f, .046f, .080f), (-.48f, -.25f, .042f, .10f) }, "FoeA", "FoeB", "FoeC", "FoeD", "FoeF", "FoeG", "FoeH", "FoeI", "FoeJ");
+            Bake("Sejin", "Rifle", "SejinFar", "SejinGun", new Vector2(.012f, .012f), .55f, new[] { (0f, .47f, .050f, .055f), (-.26f, 0f, .052f, .085f), (-.52f, -.26f, .045f, .11f) }, "Ally", "Doyun", "Haram", "Geonu:MachineGun", "Jiho:Sniper", "Taesik", "Oh", "AllyB", "AllyC", "AllyD", "AllyE", "AllyF");
+            Bake("Soldier", "EnemyRifle", "SoldierFar", "SoldierGun", new Vector2(.012f, .012f), .43f, new[] { (0f, .43f, .040f, .045f), (-.25f, 0f, .046f, .080f), (-.48f, -.25f, .042f, .10f) }, "FoeA", "FoeB", "FoeC", "FoeD", "FoeF", "FoeG", "FoeH", "FoeI", "FoeJ");
             Fill(); AssetDatabase.SaveAssets(); Debug.Log("[군중] 굽기 끝");
         }
 
@@ -55,7 +55,7 @@ namespace WayHome.War.EditorTools
         static void Fill()
         {
             const string path = "Assets/Game/Resources/Wardrobe.asset"; var w = AssetDatabase.LoadAssetAtPath<Wardrobe>(path); if (w == null) { w = ScriptableObject.CreateInstance<Wardrobe>(); AssetDatabase.CreateAsset(w, path); } var root = new GameObject("옷장").transform;
-            w.looks = Wardrobe.Reserves.Concat(Wardrobe.Foes).Append("ManOhHome").Select(n => { var s = SceneArt.Place(n, root, Vector3.zero, 0, 1, false).GetComponentsInChildren<SkinnedMeshRenderer>(true).OrderBy(x => x.name).ToArray(); return new Wardrobe.Look { name = n, shapes = s.Select(x => x.sharedMesh).ToArray(), skins = s[0].sharedMaterials, bones = s[0].bones.Select(b => b.name).ToArray() }; }).ToArray(); EditorUtility.SetDirty(w); Object.DestroyImmediate(root.gameObject); Debug.Log($"[군중] 옷장 {w.looks.Length}명");
+            w.looks = Wardrobe.Reserves.Concat(Wardrobe.Foes).Concat(new[] { "ManOhHome", "ManHeroHome", "Sejin", "ManOh" }).Select(n => { var s = SceneArt.Place(n, root, Vector3.zero, 0, 1, false).GetComponentsInChildren<SkinnedMeshRenderer>(true).OrderBy(x => x.name).ToArray(); return new Wardrobe.Look { name = n, shapes = s.Select(x => x.sharedMesh).ToArray(), skins = s[0].sharedMaterials, bones = s[0].bones.Select(b => b.name).ToArray() }; }).ToArray(); EditorUtility.SetDirty(w); Object.DestroyImmediate(root.gameObject); Debug.Log($"[군중] 옷장 {w.looks.Length}명");
         }
 
         static void Bake(string model, string rifle, string far, string gunModel, Vector2 dark, float muzzle, (float from, float to, float wide, float tall)[] boxes, params string[] people)
@@ -79,8 +79,7 @@ namespace WayHome.War.EditorTools
                 foreach (var m in new[] { k.near, k.mid, k.far }) Debug.Log($"[군중] {m.name} 조각 {string.Join("/", Enumerable.Range(0, m.subMeshCount).Select(i => (int)m.GetIndexCount(i) / 3))} 점 {m.vertexCount} 크기 {m.bounds.min:F2} ~ {m.bounds.max:F2}");
                 Object.DestroyImmediate(man); Object.DestroyImmediate(away); if (other != null) Object.DestroyImmediate(other);
             }
-            Bounds skull = default; void Cap(Builder b, int rings, int sides) { if (model != "Sejin") return; if (skull.size == Vector3.zero) skull = b.Skull(); b.Helmet(skull, rings, sides, new Rect(.068f, .036f, .18f, .11f), new Vector2(.27f, .47f)); }
-            Mesh Away(string n, SkinnedMeshRenderer s, int count) { var b = new Builder(p.root); b.Skin(s, 2); Cap(b, count == 1 ? 2 : 3, count == 1 ? 7 : 12); foreach (var x in boxes.Take(count)) b.Box(p.body.gun.localPosition + new Vector3(0, count == 1 ? 0 : (x.from < -.2f ? -.025f : 0), (x.from + x.to) / 2), new Vector3(x.wide, x.tall, x.to - x.from), dark); return b.Done($"{model} {n}"); }
+            Mesh Away(string n, SkinnedMeshRenderer s, int count) { var b = new Builder(p.root); b.Skin(s, 2); foreach (var x in boxes.Take(count)) b.Box(p.body.gun.localPosition + new Vector3(0, count == 1 ? 0 : (x.from < -.2f ? -.025f : 0), (x.from + x.to) / 2), new Vector3(x.wide, x.tall, x.to - x.from), dark); return b.Done($"{model} {n}"); }
             boxes[0].from = boxes[2].from; var speck = Away("아주 멀리", farSkins[1], 1); shapes.Add(speck);
             Object.DestroyImmediate(farRoot); Object.DestroyImmediate(gunRoot);
 
@@ -138,7 +137,7 @@ namespace WayHome.War.EditorTools
         static Material Skin(string name, string set, float bright, float gloss, string detail = null)
         {
             string path = $"{Out}/{name}.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(path); if (m == null) { m = new Material(Shader.Find("WayHome/Crowd")); AssetDatabase.CreateAsset(m, path); }
-            m.shader = Shader.Find("WayHome/Crowd"); Texture2D Tex(string n) => AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Game/Art/Textures/{set}_{n}.png");
+            m.shader = Shader.Find("WayHome/Crowd"); Texture2D Tex(string n) { var t = AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Game/Art/Textures/{set}_{n}.png"); return t != null ? t : AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Game/Art/Textures/{set}_{n}.jpg"); }
             m.SetTexture("_BaseMap", Tex("Color")); Texture2D Fine(string n) => AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Game/Art/Textures/{detail ?? set}_{n}.png"); m.SetTexture("_NormalMap", Fine("Normal")); m.SetTexture("_MaskMap", Fine("Mask")); m.SetColor("_Tint", new Color(bright, bright, bright)); m.SetFloat("_Gloss", gloss); EditorUtility.SetDirty(m); return m;
         }
 

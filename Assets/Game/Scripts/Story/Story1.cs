@@ -12,7 +12,7 @@ namespace WayHome
         /// <summary>전장이 아닌 곳에서는 발밑의 물건이 땅이다.</summary>
         static float Floor(Vector3 p) => Physics.Raycast(new Vector3(p.x, p.y + (p.z > 110f && p.y < 3f ? 16f : 1.2f), p.z), Vector3.down, out var h, 22f, Layers.WorldMask, QueryTriggerInteraction.Ignore) ? h.point.y : p.y;
 
-        void Awake() { Performer.Ground = Floor; Wardrobe.Dress(first, "ManAllyB"); Wardrobe.Dress(second, "ManAllyC"); }
+        void Awake() { Performer.Ground = Floor; Wardrobe.Dress(first, "ManAllyB"); Wardrobe.Dress(second, "ManAllyC"); Wardrobe.Dress(hero, "ManHeroHome"); Wardrobe.Dress(sejin, "ManOhHome"); }
         void OnDestroy() { Performer.Ground = p => p.y; }
         void Clear() { foreach (var p in new[] { hero, sejin, first, second }) if (p != null) p.Hide(); }
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
@@ -38,11 +38,13 @@ namespace WayHome
             Close(hero, -26f, 1.6f, 1.16f, 1.2f, 32f); yield return c.Say("현우: 그럼 너도 와. 한 마리는 네 거다.", hero, .3f); Two(hero, sejin, 25f); yield return c.Say("세진: 진짜죠? 나 진짜 가요.", sejin, .5f);
             sejin.LookAhead(); sejin.Walk(V(20.4f, 0, 28.6f), 1.5f); c.Cut(b + V(.4f, 1.6f, 1.5f), b + V(-3f, 1.1f, -4.6f), 44f); c.Glide(b + V(.2f, 1.6f, 1.2f), b + V(-3.2f, 1.1f, -5f), 4f); yield return 1.3f; yield return c.Fade(1f, .9f);
         }
-        public void Opened() { Clear(); if (phone != null) phone.SetActive(false); if (mission.sejin != null) mission.sejin.gameObject.SetActive(true); C.Black(); }
+        /// 싸움이 시작된 뒤에는 철모와 조끼 차림이다
+        void Kit() { hero.Wear("Sejin"); sejin.Wear("ManOh"); }
+        public void Opened() { Clear(); Kit(); if (phone != null) phone.SetActive(false); if (mission.sejin != null) mission.sejin.gameObject.SetActive(true); C.Black(); }
 
         public IEnumerator Closing()
         {
-            var c = C; c.Fill(.35f); yield return c.Fade(1f, 1f); if (mission.Grounds != null) mission.Grounds.Leave(); Vector3 at = V(-1.6f, 0, 126.6f); hero.Put(at, 176f); sejin.Put(at + V(1.1f, 0, .5f), 184f); first.Put(at + V(-1.8f, 0, 4.6f), 10f); second.Put(at + V(1.6f, 0, 5.6f), 350f); foreach (var p in new[] { sejin, first, second }) p.LookAhead(); var h = hero.figure; h.gun.gameObject.SetActive(true); h.seat = h.bow = h.crouch = 0f; h.left.weight = h.right.weight = 0f; h.Settle(); hero.LookAhead(); at = hero.transform.position;
+            Kit(); var c = C; c.Fill(.35f); yield return c.Fade(1f, 1f); if (mission.Grounds != null) mission.Grounds.Leave(); Vector3 at = V(-1.6f, 0, 126.6f); hero.Put(at, 176f); sejin.Put(at + V(1.1f, 0, .5f), 184f); first.Put(at + V(-1.8f, 0, 4.6f), 10f); second.Put(at + V(1.6f, 0, 5.6f), 350f); foreach (var p in new[] { sejin, first, second }) p.LookAhead(); var h = hero.figure; h.gun.gameObject.SetActive(true); h.seat = h.bow = h.crouch = 0f; h.left.weight = h.right.weight = 0f; h.Settle(); hero.LookAhead(); at = hero.transform.position;
             // 불타는 부대를 내려다본다
             c.Cut(at + V(2.3f, 2.15f, 3.9f), at + V(-1.2f, -1.4f, -12f), 44f); c.Glide(at + V(1.7f, 2.2f, 3.2f), at + V(-1.6f, -1.9f, -14f), 9f); yield return c.Fade(0f, 1.8f); yield return .6f; yield return c.Say("세진: 저기가 아까까지 우리 자던 데예요.", sejin, .5f); hero.Look(sejin); Two(sejin, hero, 30f); yield return c.Say("현우: …가자. 해 떨어지기 전에.", hero, .3f);
             Close(hero, 24f, 1.9f, 1.58f, 1.55f, 28f); yield return .5f; yield return c.Say("치킨을 사 가기로 했다. 두 마리.", null, .7f);
@@ -54,7 +56,7 @@ namespace WayHome
         /// <summary>줄지어 산을 넘는 뒷모습을 결과 화면 뒤에 남긴다.</summary>
         public void Closed()
         {
-            Clear(); if (Cinema.Mute) return; var c = C; Vector3 at = V(-1.6f, 0, 126.6f); at.y = Floor(at); hero.Put(at + V(.1f, 0, 2f), 4f); sejin.Put(at + V(.7f, 0, 3.4f), 4f); second.Put(at + V(.2f, 0, 5.6f), 4f); first.Put(at + V(-.5f, 0, 7.4f), 4f); var h = hero.figure; h.gun.gameObject.SetActive(true); h.seat = h.bow = h.crouch = 0f; h.left.weight = h.right.weight = 0f; h.Settle(); March(at);
+            Clear(); if (Cinema.Mute) return; Kit(); var c = C; Vector3 at = V(-1.6f, 0, 126.6f); at.y = Floor(at); hero.Put(at + V(.1f, 0, 2f), 4f); sejin.Put(at + V(.7f, 0, 3.4f), 4f); second.Put(at + V(.2f, 0, 5.6f), 4f); first.Put(at + V(-.5f, 0, 7.4f), 4f); var h = hero.figure; h.gun.gameObject.SetActive(true); h.seat = h.bow = h.crouch = 0f; h.left.weight = h.right.weight = 0f; h.Settle(); March(at);
             c.Cut(at + V(-2.6f, 1.05f, -3.2f), at + V(.1f, 1.7f, 6f), 44f); c.Glide(at + V(-2.2f, 1.3f, -2.6f), at + V(.2f, 2.3f, 9f), 20f); c.Stay();
         }
     }

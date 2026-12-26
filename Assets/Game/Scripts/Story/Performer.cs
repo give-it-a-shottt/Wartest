@@ -23,6 +23,8 @@ namespace WayHome
             facing = transform.eulerAngles.y; blinkAt = Time.time + UnityEngine.Random.Range(.5f, 3f); if (face != null) { Rest = FaceShapes.Rest(face); FaceShapes.Add(face, out jaw, out lids); }
             look = new GameObject("눈길").transform; look.SetParent(transform.parent, false);
         }
+        /// <summary>옷을 갈아입는다: 옷장의 겉모양으로 바꾸고 표정을 새로 넣는다.</summary>
+        public void Wear(string name) { if (face == null || face.name.StartsWith(name + "_")) return; Wardrobe.Dress(this, name); if (jaw >= 0 || lids >= 0) { Rest = FaceShapes.Rest(face); FaceShapes.Add(face, out jaw, out lids); } }
         void OnDestroy() { if (look != null) Destroy(look.gameObject); }
 
         /// <summary>자리에 세운다.</summary>
@@ -64,7 +66,7 @@ namespace WayHome
         public static void Add(SkinnedMeshRenderer skin, out int jaw, out int lids)
         {
             jaw = lids = -1; var mesh = skin.sharedMesh; if (mesh == null || !mesh.isReadable) { Debug.LogWarning($"표정을 넣지 못했다: {skin.name}"); return; }
-            const float eye = 1654.7f, mouth = 1576.3f;      // Art/blender/men.py가 놓은 자리(mm)
+            bool foe = skin.name.Contains("Foe") || skin.name.Contains("Soldier"), mom = skin.name.Contains("Mom"), bare = skin.name.Contains("Home"); float eye = mom ? 1648f : 1654.7f, mouth = mom ? 1575f : bare ? 1579.5f : 1576.3f, pupil = foe ? 39.5f : mom || bare ? 32.5f : 36.5f;      // Art/tools/tripo가 놓은 자리(mm)
             // 기본 자세에서의 점의 자리(m). 모델 좌표가 cm이거나 축이 다르면 뼈의 기본 자세로 되돌린다
             var bind = Rest(skin); var v = mesh.vertices; var n = v.Length; var a = new Vector3[n]; var b = new Vector3[n]; var back = bind.inverse; int moved = 0, blinked = 0; float middle = 0f, front = -1f; int c = 0; for (int i = 0; i < n; i++) { Vector3 p = bind.MultiplyPoint3x4(v[i]); if (p.y > 1.60f && p.y < 1.66f) { front = Mathf.Max(front, p.z); if (p.z > 0.02f) { middle += p.x; c++; } } } middle = c > 0 ? middle / c : 0f;
             for (int i = 0; i < n; i++)
@@ -73,8 +75,8 @@ namespace WayHome
                 // 턱: 입술 틈 아래가 귀 앞의 턱관절을 축으로 돈다. 목과 뺨으로 갈수록 덜 움직인다
                 float under = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(mouth + .5f, mouth - 3f, y)), ahead = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(f - 95f, f - 50f, z)), neck = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(1512f, 1538f, y)), cheek = 1f - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(24f, 58f, x)) * Mathf.InverseLerp(mouth - 30f, mouth + 4f, y);
                 float k = under * ahead * neck * cheek; if (k > .001f) { Vector3 hinge = new Vector3(p.x, 1.612f, front - .095f); Vector3 q = hinge + Quaternion.Euler(5.2f * k, 0, 0) * (p - hinge); a[i] = back.MultiplyVector(q - p); moved++; }
-                // 눈꺼풀: 눈 위의 얇은 조각이 눈 아래까지 내려오고, 눈은 그 뒤로 납작해진다
-                if (x > 14f && x < 52f && z > f - 62f && y > eye + 1f && y < eye + 12.4f) { b[i] = back.MultiplyVector(new Vector3(0, (eye - 7f + Mathf.Max(0f, y - eye - 6.6f) * .9f - y) * .001f, 0)); blinked++; }
+                // 눈꺼풀: 윗눈꺼풀이 아래로 내려와 덮는다
+                float ex = (x - pupil) / 17f; if (Mathf.Abs(ex) < 1f && z > f - 62f) { float edge = Mathf.Sqrt(1f - ex * ex), hi = eye + 4.6f * edge, lo = eye - 4.2f * edge, crease = eye + 12f; if (y > lo && y < crease) { float to = y > hi ? Mathf.Lerp(lo, crease, (y - hi) / (crease - hi)) : lo; b[i] = back.MultiplyVector(new Vector3(0, (to - y) * .001f, .0007f * edge)); blinked++; } }
             }
             var own = UnityEngine.Object.Instantiate(mesh); own.name = mesh.name + " 표정"; if (moved > 0) { jaw = own.blendShapeCount; own.AddBlendShapeFrame("입", 100f, a, null, null); } if (blinked > 0) { lids = own.blendShapeCount; own.AddBlendShapeFrame("눈", 100f, b, null, null); } skin.sharedMesh = own;
         }

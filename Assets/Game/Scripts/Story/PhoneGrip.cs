@@ -22,7 +22,7 @@ namespace WayHome
 
         void OnEnable() => Close(100f);
         void OnDisable() => Close(0f);
-        void Close(float weight) { if (skin != null && shape >= 0) skin.SetBlendShapeWeight(shape, weight); }
+        void Close(float weight) { if (skin != null && shape >= 0 && shape < skin.sharedMesh.blendShapeCount) skin.SetBlendShapeWeight(shape, weight); }
 
         void Fit(Performer who)
         {
@@ -39,7 +39,7 @@ namespace WayHome
                 if (best < 0) continue; int o = Head + best * Row; move[i] = back.MultiplyVector(At(o + 3)); found++;
             }
             var tri = mesh.triangles; for (int k = 0; k < tri.Length; k += 3) { int x = tri[k], y = tri[k + 1], z = tri[k + 2]; if (move[x] == Vector3.zero && move[y] == Vector3.zero && move[z] == Vector3.zero) continue; Vector3 was = Vector3.Cross(v[y] - v[x], v[z] - v[x]).normalized, now = Vector3.Cross(v[y] + move[y] - v[x] - move[x], v[z] + move[z] - v[x] - move[x]).normalized; turn[x] = turn[y] = turn[z] = now - was; }
-            if (found < n / 2) { Debug.LogWarning($"휴대폰 쥔 손: 점을 {found}/{n}개만 찾았다"); return; }
+            if (found < n / 4) { Debug.LogWarning($"휴대폰 쥔 손: 점을 {found}/{n}개만 찾았다"); return; }
             var own = Instantiate(mesh); own.name = mesh.name; shape = own.blendShapeCount; own.AddBlendShapeFrame(Shape, 100f, move, turn, null); var weights = new float[mesh.blendShapeCount]; for (int i = 0; i < weights.Length; i++) weights[i] = skin.GetBlendShapeWeight(i); skin.sharedMesh = own; for (int i = 0; i < weights.Length; i++) skin.SetBlendShapeWeight(i, weights[i]);
         }
     }

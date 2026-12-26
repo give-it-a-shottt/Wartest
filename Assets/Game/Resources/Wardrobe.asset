@@ -428,3 +428,80 @@ MonoBehaviour:
     - ThighL
     - ShinL
     - FootL
+  - name: ManHeroHome
+    shapes:
+    - {fileID: 6171437532581693272, guid: 7918c939fa0561243b93808d4a8d4130, type: 3}
+    - {fileID: -3533037234747966946, guid: 7918c939fa0561243b93808d4a8d4130, type: 3}
+    - {fileID: -5219921796222639623, guid: 7918c939fa0561243b93808d4a8d4130, type: 3}
+    skins:
+    - {fileID: 2100000, guid: 2046bc3cadf9a26408156ad9eb1640d1, type: 2}
+    - {fileID: 2100000, guid: a83741cc2f3540740a9878873a6df278, type: 2}
+    bones:
+    - Hips
+    - Spine
+    - Chest
+    - Neck
+    - Head
+    - UpperArmR
+    - ForearmR
+    - HandR
+    - UpperArmL
+    - ForearmL
+    - HandL
+    - ThighR
+    - ShinR
+    - FootR
+    - ThighL
+    - ShinL
+    - FootL
+  - name: Sejin
+    shapes:
+    - {fileID: 831633838282371902, guid: ede18b0c61ff9cd40b88c3f96f043891, type: 3}
+    - {fileID: 4782173931034414090, guid: ede18b0c61ff9cd40b88c3f96f043891, type: 3}
+    - {fileID: -6636907902516497441, guid: ede18b0c61ff9cd40b88c3f96f043891, type: 3}
+    skins:
+    - {fileID: 2100000, guid: cfd2b3b44e4c7e0438eadb6b82645717, type: 2}
+    bones:
+    - Hips
+    - Spine
+    - Chest
+    - Neck
+    - Head
+    - UpperArmR
+    - ForearmR
+    - HandR
+    - UpperArmL
+    - ForearmL
+    - HandL
+    - ThighR
+    - ShinR
+    - FootR
+    - ThighL
+    - ShinL
+    - FootL
+  - name: ManOh
+    shapes:
+    - {fileID: 5003500053352461217, guid: 8312fbf1c4975154691208d3c121c3d7, type: 3}
+    - {fileID: -6669465602510591355, guid: 8312fbf1c4975154691208d3c121c3d7, type: 3}
+    - {fileID: -632381378712551118, guid: 8312fbf1c4975154691208d3c121c3d7, type: 3}
+    skins:
+    - {fileID: 2100000, guid: 1249e6998165b324e8151bfecb484557, type: 2}
+    - {fileID: 2100000, guid: a83741cc2f3540740a9878873a6df278, type: 2}
+    bones:
+    - Hips
+    - Spine
+    - Chest
+    - Neck
+    - Head
+    - UpperArmR
+    - ForearmR
+    - HandR
+    - UpperArmL
+    - ForearmL
+    - HandL
+    - ThighR
+    - ShinR
+    - FootR
+    - ThighL
+    - ShinL
+    - FootL

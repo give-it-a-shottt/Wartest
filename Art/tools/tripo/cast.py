@@ -1,0 +1,41 @@
+W=dict
+F=[W(clean=.6),
+ W(eyew=.16,eyeh=.22,space=.0010,browt=-.35,browz=.0012,nosew=-.12,nosef=.0008,mouthw=-.12,lip=.22,cheek=.0022,tone=(1.04,1.03,1.02),clean=.8),
+ W(eyew=-.10,eyeh=-.22,tilt=.16,browt=.40,browz=-.0008,nosew=.26,nosef=-.0012,bridge=.0010,mouthw=.18,lip=-.10,cheek=.0012,tone=(.86,.80,.74),beard=.34,clean=.5),
+ W(eyew=.02,eyeh=-.10,tilt=-.16,space=-.0014,browa=-.10,browt=-.10,nosez=-.0022,nosef=-.0016,nosew=-.06,mouthw=.05,lip=-.28,cheek=-.0028,corner=-.0008,tone=(.95,.91,.88),age=1,beard=.10,clean=.35),
+ W(eyew=-.04,eyeh=.08,space=.0016,browin=.0010,browt=.15,nosew=.36,nosez=.0014,bridge=.0016,mouthw=.02,lip=.40,cheek=.0032,tone=(.92,.86,.80),clean=.9,lipc=(.96,.86,.86)),
+ W(eyew=.10,eyeh=-.05,tilt=.10,browt=-.10,browa=.12,browz=.0006,nosef=-.0020,bridge=-.0016,nosew=-.14,mouthw=-.05,lip=.05,cheek=-.0016,mouthz=.0008,tone=(1.0,.97,.95),clean=.7),
+ W(eyew=-.14,eyeh=-.10,tilt=-.08,space=.0006,browt=.55,browz=.0004,nosew=.14,nosez=-.0010,mouthw=.24,lip=-.20,cheek=.0008,corner=-.0012,mouthz=-.0008,tone=(.80,.74,.69),beard=.45,age=.8,clean=.4),
+ W(eyew=.08,eyeh=.12,tilt=-.05,space=-.0006,browt=-.45,browz=.0016,nosew=.05,nosef=.0006,bridge=.0006,mouthw=.10,lip=.12,corner=.0010,cheek=.0018,tone=(1.06,1.02,.98),clean=1),
+ W(eyew=-.06,eyeh=.16,tilt=-.12,space=.0012,browa=-.14,browt=.05,nosew=.18,nosez=-.0014,nosef=.0010,mouthw=-.10,lip=.30,cheek=.0036,tone=(.98,.92,.86),clean=1),
+ W(eyew=.04,eyeh=-.18,tilt=.06,space=-.0012,browt=.30,browin=-.0008,nosew=-.10,nosef=-.0026,bridge=-.0024,mouthw=.14,lip=-.16,cheek=-.0020,tone=(.88,.83,.78),beard=.22,clean=.6),
+ W(eyew=.20,eyeh=.30,space=.0008,tilt=.10,browt=-.60,browz=.0022,browa=-.05,nosew=-.24,nosef=.0014,nosez=.0008,bridge=.0010,mouthw=-.14,lip=.34,corner=.0008,cheek=-.0012,tone=(1.07,1.04,1.03),clean=1,lipc=(1.0,.90,.90),lash=1),
+ W(eyew=.24,eyeh=.24,space=.0002,tilt=.02,browt=-.55,browz=.0018,nosew=-.18,nosef=.0010,nosez=-.0004,mouthw=-.08,lip=.26,corner=.0010,cheek=.0010,tone=(1.0,.95,.92),clean=1,lipc=(1.0,.91,.91),lash=1)]
+def more(i,**k): d=dict(F[i]); d.update(k); return d
+# 북한군 원본은 찡그린 표정이 강해서 눈썹과 입꼬리를 사람마다 다르게 편다
+calm=lambda d,a,c,t: dict(d,browa=d.get('browa',0)-a,corner=d.get('corner',0)+c,browt=d.get('browt',0)-t)
+CAST=dict(
+ Sejin=W(k='a',face=F[0],wide=.97,cloth=(1,1,1)),
+ ManOh=W(k='a',face=F[1],wide=.92,tall=.985,pack='ManOh',cloth=(1.04,1.03,.99)),
+ ManDoyun=W(k='a',face=F[2],wide=1.05,tall=1.02,pack='ManDoyun',cloth=(.94,.96,.93)),
+ ManHaram=W(k='a',face=F[10],wide=.84,tall=.95,pack='ManHaram',hair='pony',cloth=(1.02,1.03,1.02)),
+ ManGeonu=W(k='a',face=F[4],wide=1.12,tall=1.03,cloth=(.97,.96,.90)),
+ ManJiho=W(k='a',face=F[5],wide=.90,tall=1.01,cloth=(1.0,.98,.90)),
+ ManTaesik=W(k='a',face=F[6],wide=1.09,tall=.99,pack='ManTaesik',cloth=(.92,.92,.86)),
+ ManAlly=W(k='a',face=F[7],wide=1.0,pack='ManAlly',cloth=(.98,1.0,.96)),
+ ManAllyB=W(k='a',face=F[3],wide=1.08,tall=.98,cloth=(.95,.95,.90)),
+ ManAllyC=W(k='a',face=F[8],wide=.93,tall=.98,pack='ManOh',cloth=(1.05,1.03,.96)),
+ ManAllyD=W(k='a',face=F[9],wide=1.02,tall=1.01,cloth=(.93,.95,.94)),
+ ManAllyE=W(k='a',face=F[11],wide=.85,tall=.955,hair='bun',cloth=(1.0,1.02,.98)),
+ ManAllyF=W(k='a',face=more(6,nosew=.30,eyeh=.05,tone=(.90,.84,.79),beard=.25,browt=.2,age=1),wide=1.04,cloth=(.96,.93,.86)),
+ Soldier=W(k='b',face=calm(F[0],.10,.0010,.10),wide=1.0,cloth=(1,1,1)),
+ ManFoeA=W(k='b',face=calm(F[2],.08,.0006,.35),wide=1.03,tall=1.01,pack='ManFoeA',cloth=(.93,.95,.95)),
+ ManFoeB=W(k='b',face=calm(F[4],.24,.0014,.35),wide=1.12,tall=1.03,cloth=(.96,.92,.86)),
+ ManFoeC=W(k='b',face=calm(F[3],.22,.0012,.25),wide=.97,pack='ManFoeB',cloth=(1.03,1.0,.95)),
+ ManFoeD=W(k='b',face=calm(F[6],.02,.0,.25),wide=1.05,cloth=(.90,.90,.90),scar=1),
+ ManFoeE=W(k='b',face=calm(F[1],.38,.0020,.35),wide=.84,tall=.95,cloth=(1.06,1.05,1.0)),
+ ManFoeF=W(k='b',face=calm(F[9],.16,.0010,.25),wide=1.0,cloth=(1.02,.97,.88),scar=1),
+ ManFoeG=W(k='b',face=calm(F[5],.30,.0016,.30),wide=.91,tall=1.01,cloth=(.97,1.0,1.0)),
+ ManFoeH=W(k='b',face=calm(F[7],.30,.0014,.10),wide=.98,pack='ManFoeA',cloth=(1.0,.98,.92)),
+ ManFoeI=W(k='b',face=calm(F[11],.40,.0020,.30),wide=.85,tall=.95,hair='bun',cloth=(1.04,1.02,.98)),
+ ManFoeJ=W(k='b',face=calm(F[8],.34,.0018,.30),wide=.90,tall=.97,cloth=(.94,.94,.90)))
