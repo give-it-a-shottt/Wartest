@@ -9,7 +9,7 @@
 | 3 | `uv.py`, `bake.py` | 그림을 새로 펴서 색, 요철, 그늘을 굽는다 |
 | 4 | `base.py` | 어깨 표식과 파란 테를 지우고 색을 고른다 |
 | 5 | `cast.py`, `people.py`, `build.py` (`go.sh`) | 사람마다 얼굴을 그리고 FBX로 저장한다 |
-| 6 | `far.py`, `home*.py`, `grip.py` | 멀리서 보이는 모델, 맨머리 두 사람, 휴대폰 쥔 손 |
+| 6 | `far.py`, `home*.py`, `grip.py` | 멀리서 보이는 모델, 맨머리 두 사람(`homeface.py`가 턱선과 옆얼굴을 다듬는다), 휴대폰 쥔 손 |
 | 7 | `put.py` | 게임 폴더로 옮긴다 |
 
 - 새 사람은 `cast.py`의 `CAST`에 한 줄을 더하고 `go.sh 이름`을 돌린다.

@@ -1,7 +1,7 @@
 import bpy,sys,numpy as np
 D,M=sys.argv[-2:]
 for n in ('ManHeroHome','ManOhHome'):
-    d=np.load(f'{D}/p_{n}.npz'); bpy.ops.wm.read_factory_settings(use_empty=True); base='ManOhHome'; bpy.ops.import_scene.fbx(filepath=f'{M}/{base}.fbx'); rig=next(o for o in bpy.data.objects if o.type=='ARMATURE'); [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o.type=='MESH']; [bpy.data.meshes.remove(m) for m in list(bpy.data.meshes)]; made=[]; slots=[n,'Gear'] if n.startswith('Man') else [n]
+    d=np.load(f'{D}/q_{n}.npz'); bpy.ops.wm.read_factory_settings(use_empty=True); base='ManOhHome'; bpy.ops.import_scene.fbx(filepath=f'{M}/{base}.fbx'); rig=next(o for o in bpy.data.objects if o.type=='ARMATURE'); [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o.type=='MESH']; [bpy.data.meshes.remove(m) for m in list(bpy.data.meshes)]; made=[]; slots=[n,'Gear'] if n.startswith('Man') else [n]
     for i in range(3):
         v=d[f'v{i}'].tolist(); f=d[f'f{i}'].tolist(); uv=d[f'uv{i}'].reshape(-1); w=d[f'w{i}']; k=len(v); v=[(-x,-z,y) for x,y,z in v]
         if len(slots)>1: v+=[(0,0,1.2),(.001,0,1.2),(0,.001,1.2)]; f.append([k,k+1,k+2]); uv=np.r_[uv,np.zeros(6)]
